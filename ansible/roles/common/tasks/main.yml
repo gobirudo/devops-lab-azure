@@ -1,0 +1,69 @@
+---
+# =====================================================
+# role common - base de TODOS os servidores
+# (a "politica de baseline", como no Intune)
+# =====================================================
+
+# 1) Nome da maquina igual ao do inventario (aparece no prompt)
+- name: Definir hostname
+  ansible.builtin.hostname:
+    name: "{{ inventory_hostname }}"
+
+# 2) Todos se conhecem pelo nome. O loop monta 1 linha por servidor
+#    lendo o inventario (nada de IP repetido em varios lugares)
+- name: Cadastrar servidores no /etc/hosts
+  ansible.builtin.blockinfile:
+    path: /etc/hosts
+    block: |
+      {% for h in groups['prd'] %}
+      {{ hostvars[h].ansible_host }} {{ h }}
+      {% endfor %}
+
+# 3) Mesmo fuso em todos: logs comparaveis entre servidores
+- name: Fuso horario de Sao Paulo
+  community.general.timezone:
+    name: America/Sao_Paulo
+
+# 4) Ferramentas de diagnostico (usadas na secao de troubleshooting)
+#    cache_valid_time: so roda apt update se o ultimo foi ha mais de 1 dia
+- name: Instalar pacotes basicos
+  ansible.builtin.apt:
+    name:
+      - curl
+      - htop
+      - tree
+      - micro
+      - unzip
+      - ncdu
+      - dnsutils
+      - netcat-openbsd
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
+
+# 5) AWS CLI (usado pelo backup para enviar ao S3)
+- name: Instalar AWS CLI
+  community.general.snap:
+    name: aws-cli
+    classic: true
+
+# 6) Garante a chave do MGMT no usuario ubuntu (drift: se alguem apagar, volta)
+- name: Autorizar chave do MGMT
+  ansible.posix.authorized_key:
+    user: adminjuan
+    key: "{{ chave_mgmt }}"
+
+# 7) Hardening do SSH: so chave, root nao loga direto
+#    validate testa a config ANTES de gravar (erro aqui nao derruba o SSH)
+- name: SSH seguro
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/99-hardening.conf
+    mode: "0644"
+    content: |
+      # Gerenciado pelo Ansible - nao editar a mao
+      # Mantemos PasswordAuthentication yes durante o lab caso use senha no Azure
+      PasswordAuthentication yes
+      PermitRootLogin no
+      PubkeyAuthentication yes
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Reiniciar SSH
