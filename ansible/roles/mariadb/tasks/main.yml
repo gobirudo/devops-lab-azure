@@ -1,0 +1,108 @@
+---
+# =====================================================
+# role mariadb - servidor de banco (PRD-DB)
+# Cria db_games (Dashboard Gamer) e db_financas (finops)
+# Root do MariaDB entra pelo socket (quem e root no Linux entra sem senha)
+# =====================================================
+
+# 1) Banco + biblioteca que o Ansible usa para criar bancos/usuarios
+- name: Instalar MariaDB
+  ansible.builtin.apt:
+    name:
+      - mariadb-server
+      - python3-pymysql
+    state: present
+
+# 2) Ligado agora e no boot
+- name: MariaDB ligado
+  ansible.builtin.service:
+    name: mariadb
+    state: started
+    enabled: true
+
+# 3) Escutar no IP privado (padrao de fabrica e so 127.0.0.1)
+#    Quem pode entrar continua limitado pelo SG e pelo usuario
+- name: Escutar no IP privado
+  ansible.builtin.copy:
+    dest: /etc/mysql/mariadb.conf.d/99-gobirudo.cnf
+    mode: "0644"
+    content: |
+      # Gerenciado pelo Ansible
+      [mysqld]
+      bind-address = {{ ansible_host }}
+  notify: Reiniciar MariaDB
+
+# 4) Limpeza de fabrica (igual mysql_secure_installation)
+- name: Remover usuarios anonimos
+  community.mysql.mysql_user:
+    name: ""
+    host_all: true
+    state: absent
+    login_unix_socket: /run/mysqld/mysqld.sock
+
+- name: Remover banco test
+  community.mysql.mysql_db:
+    name: test
+    state: absent
+    login_unix_socket: /run/mysqld/mysqld.sock
+
+# 5) Os 2 bancos (utf8mb4 aceita acento e emoji)
+- name: Criar bancos
+  community.mysql.mysql_db:
+    name: "{{ item.nome }}"
+    encoding: utf8mb4
+    collation: "{{ item.collation }}"
+    state: present
+    login_unix_socket: /run/mysqld/mysqld.sock
+  loop:
+    - { nome: db_games, collation: utf8mb4_unicode_ci }
+    - { nome: db_financas, collation: utf8mb4_general_ci }
+
+# 6) Um usuario por app, cada um so enxerga o seu banco (menor privilegio)
+#    host = so aceita login vindo da sub-rede do WEB
+- name: Criar usuarios dos apps
+  community.mysql.mysql_user:
+    name: "{{ item.usuario }}"
+    host: "{{ web_rede }}"
+    password: "{{ item.senha }}"
+    priv: "{{ item.priv }}"
+    state: present
+    login_unix_socket: /run/mysqld/mysqld.sock
+  loop:
+    - { usuario: app_games, senha: "{{ vault_games_db_senha }}", priv: "db_games.*:SELECT,INSERT,UPDATE,DELETE" }
+    - { usuario: finops, senha: "{{ vault_finops_db_senha }}", priv: "db_financas.*:ALL" }
+  no_log: true
+
+# 7) Leva os scripts SQL dos 2 apps para o DB
+#    playbook_dir = ansible/playbooks -> ../../apps = raiz do repo
+- name: Copiar SQL dos apps
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../apps/{{ item }}/sql/"
+    dest: "/opt/sql/{{ item }}/"
+    mode: "0640"
+  loop:
+    - dashgamer
+    - finops
+
+# 8) Dashboard Gamer: scripts com INSERT simples DUPLICAM se rodar 2x.
+#    Por isso o "carimbo": se existe, nao importa de novo
+- name: Ver carimbo do dashgamer
+  ansible.builtin.stat:
+    path: /opt/sql/dashgamer/.importado
+  register: carimbo
+
+- name: Importar SQL do dashgamer (so 1 vez)
+  ansible.builtin.shell: cat /opt/sql/dashgamer/*.sql | mariadb db_games
+  when: not carimbo.stat.exists
+
+- name: Criar carimbo do dashgamer
+  ansible.builtin.file:
+    path: /opt/sql/dashgamer/.importado
+    state: touch
+    mode: "0640"
+  when: not carimbo.stat.exists
+
+# 9) finops: scripts idempotentes (IF NOT EXISTS / INSERT IGNORE), pode rodar sempre
+- name: Importar SQL do finops
+  ansible.builtin.shell: cat /opt/sql/finops/*.sql | mariadb db_financas
+  changed_when: false

@@ -1,0 +1,6 @@
+---
+# Handler (eletricista): so roda se uma task com notify MUDOU algo
+- name: Reiniciar SSH
+  ansible.builtin.service:
+    name: ssh
+    state: restarted

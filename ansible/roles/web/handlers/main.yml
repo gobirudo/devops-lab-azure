@@ -1,0 +1,4 @@
+---
+# Testa a config ANTES (apache2ctl configtest) e so reinicia se estiver ok
+- name: Reiniciar Apache
+  ansible.builtin.shell: apache2ctl configtest && systemctl restart apache2

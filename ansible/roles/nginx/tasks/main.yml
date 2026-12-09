@@ -1,0 +1,137 @@
+---
+# =====================================================
+# role nginx - PRD-EDGE (o garcom)
+# Recebe o visitante, cuida do HTTPS e repassa ao PRD-WEB
+# O certificado (Let's Encrypt) e gerenciado AQUI
+# =====================================================
+
+# 1) Nginx + certbot (cliente do Let's Encrypt)
+- name: Instalar Nginx e Certbot
+  ansible.builtin.apt:
+    name:
+      - nginx
+      - certbot
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
+
+# 2) Pasta onde o certbot deixa o "desafio" que prova que o dominio e seu
+- name: Pasta do desafio ACME
+  ansible.builtin.file:
+    path: /var/www/letsencrypt
+    state: directory
+    mode: "0755"
+
+# 3) Desliga a pagina padrao do Nginx
+- name: Remover site default
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Recarregar Nginx
+
+# 4) Ajustes globais: limite de tentativas no login, compressao, cache TLS
+- name: Config global do gobirudo
+  ansible.builtin.copy:
+    dest: /etc/nginx/conf.d/gobirudo.conf
+    mode: "0644"
+    content: |
+      # Gerenciado pelo Ansible
+      # Ate 10 tentativas por minuto por IP nas paginas de login (anti forca bruta)
+      limit_req_zone $binary_remote_addr zone=login:1m rate=10r/m;
+      # Compactar texto (gzip on ja vem ligado no nginx.conf do Ubuntu)
+      gzip_types text/css application/javascript image/svg+xml application/json;
+      # Nao mostrar a versao do Nginx nas paginas de erro
+      server_tokens off;
+      # Reaproveitar sessoes TLS (HTTPS mais rapido)
+      ssl_session_cache shared:SSL:10m;
+  notify: Recarregar Nginx
+
+# 5) Porta 80 de cada site: responde o desafio e manda o resto para https
+- name: Sites porta 80
+  ansible.builtin.copy:
+    dest: "/etc/nginx/sites-available/{{ item.nome }}-http"
+    mode: "0644"
+    content: |
+      # Gerenciado pelo Ansible - porta 80 do {{ item.dominio }}
+      server {
+          listen 80;
+          server_name {{ item.dominio }};
+          # Let's Encrypt busca o arquivo de prova aqui
+          location /.well-known/acme-challenge/ {
+              root /var/www/letsencrypt;
+          }
+          # Todo o resto vai para https
+          location / {
+              return 301 https://$host$request_uri;
+          }
+      }
+  loop: "{{ sites }}"
+  notify: Recarregar Nginx
+
+- name: Ativar sites porta 80
+  ansible.builtin.file:
+    src: "/etc/nginx/sites-available/{{ item.nome }}-http"
+    dest: "/etc/nginx/sites-enabled/{{ item.nome }}-http"
+    state: link
+  loop: "{{ sites }}"
+  notify: Recarregar Nginx
+
+# 6) Recarrega AGORA (e nao no fim) para o desafio ja funcionar
+- name: Aplicar porta 80 antes do certbot
+  ansible.builtin.meta: flush_handlers
+
+# 7) Pede o certificado SO se ainda nao existe (creates = idempotente)
+#    deploy-hook: quando renovar sozinho, recarrega o Nginx
+- name: Pedir certificado Let's Encrypt
+  ansible.builtin.command: >
+    certbot certonly --webroot -w /var/www/letsencrypt
+    -d {{ item.dominio }}
+    --non-interactive --agree-tos --register-unsafely-without-email
+    --deploy-hook "systemctl reload nginx"
+  args:
+    creates: "/etc/letsencrypt/live/{{ item.dominio }}/fullchain.pem"
+  loop: "{{ sites }}"
+
+# 8) Porta 443 de cada site: cadeado + repasse para o PRD-WEB
+- name: Sites porta 443
+  ansible.builtin.copy:
+    dest: "/etc/nginx/sites-available/{{ item.nome }}-https"
+    mode: "0644"
+    content: |
+      # Gerenciado pelo Ansible - HTTPS do {{ item.dominio }}
+      server {
+          listen 443 ssl http2;
+          server_name {{ item.dominio }};
+
+          # Certificado e chave (renovados sozinhos pelo timer do certbot)
+          ssl_certificate /etc/letsencrypt/live/{{ item.dominio }}/fullchain.pem;
+          ssl_certificate_key /etc/letsencrypt/live/{{ item.dominio }}/privkey.pem;
+          ssl_protocols TLSv1.2 TLSv1.3;
+
+          # Navegador passa a usar so https neste dominio por 1 ano
+          add_header Strict-Transport-Security "max-age=31536000" always;
+
+          # Paginas de login: com limite de tentativas
+          location ~ login\.php$ {
+              limit_req zone=login burst=5 nodelay;
+              proxy_pass http://PRD-WEB;
+              include /etc/nginx/proxy_params;
+          }
+
+          # Todo o resto: repassa para a cozinha
+          # proxy_params manda o Host original (o Apache escolhe o site por ele)
+          location / {
+              proxy_pass http://PRD-WEB;
+              include /etc/nginx/proxy_params;
+          }
+      }
+  loop: "{{ sites }}"
+  notify: Recarregar Nginx
+
+- name: Ativar sites 443
+  ansible.builtin.file:
+    src: "/etc/nginx/sites-available/{{ item.nome }}-https"
+    dest: "/etc/nginx/sites-enabled/{{ item.nome }}-https"
+    state: link
+  loop: "{{ sites }}"
+  notify: Recarregar Nginx

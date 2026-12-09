@@ -1,0 +1,34 @@
+---
+# =====================================================
+# site.yml - PLAYBOOK MESTRE (o ambiente inteiro, na ordem)
+# Uso: ansible-playbook playbooks/site.yml
+# So um grupo: ansible-playbook playbooks/site.yml --limit web
+# =====================================================
+
+# 1) Base em todos (nome, hosts, fuso, pacotes, SSH)
+- name: Base em todos os servidores
+  hosts: prd
+  become: true
+  roles:
+    - common
+
+# 2) Banco antes do site (o site precisa do banco)
+- name: Servidor de banco
+  hosts: db
+  become: true
+  roles:
+    - mariadb
+
+# 3) Cozinha: os 2 sites PHP
+- name: Servidor web
+  hosts: web
+  become: true
+  roles:
+    - web
+
+# 4) Garcom por ultimo: so publica quando a cozinha esta pronta
+- name: Proxy reverso com HTTPS
+  hosts: edge
+  become: true
+  roles:
+    - nginx
