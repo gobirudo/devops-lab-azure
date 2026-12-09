@@ -1,0 +1,119 @@
+<?php
+/*
+ * Login do admin: sessão protegida, token CSRF e freio contra força bruta.
+ */
+
+const PROXY_CONFIAVEL  = '10.10.10.11';  // SRV-EDGE (Nginx)
+const SESSAO_MINUTOS   = 30;
+const MAX_TENTATIVAS   = 5;
+const JANELA_MINUTOS   = 15;
+
+function iniciarSessao(): void
+{
+    if (session_status() === PHP_SESSION_ACTIVE) return;
+
+    session_name('gg_admin');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path'     => '/admin',
+        'httponly' => true,       // JavaScript não lê o cookie
+        'samesite' => 'Strict',   // outro site não consegue usar sua sessão
+        'secure'   => !empty($_SERVER['HTTPS']),
+    ]);
+    session_start();
+}
+
+function usuarioLogado(): ?string
+{
+    iniciarSessao();
+    if (empty($_SESSION['usuario'])) return null;
+
+    if (time() - ($_SESSION['ativo_em'] ?? 0) > SESSAO_MINUTOS * 60) {
+        encerrarSessao();
+        return null;
+    }
+    $_SESSION['ativo_em'] = time();
+    return $_SESSION['usuario'];
+}
+
+function exigirLogin(): string
+{
+    $usuario = usuarioLogado();
+    if ($usuario === null) {
+        header('Location: /admin/login.php');
+        exit;
+    }
+    return $usuario;
+}
+
+function entrar(string $usuario): void
+{
+    iniciarSessao();
+    session_regenerate_id(true);   // troca o ID para evitar sequestro de sessão
+    $_SESSION['usuario']  = $usuario;
+    $_SESSION['ativo_em'] = time();
+}
+
+function encerrarSessao(): void
+{
+    iniciarSessao();
+    $_SESSION = [];
+    setcookie(session_name(), '', ['expires' => time() - 3600, 'path' => '/admin']);
+    session_destroy();
+}
+
+/* ---------- CSRF ---------- */
+
+function tokenCsrf(): string
+{
+    iniciarSessao();
+    if (empty($_SESSION['csrf'])) {
+        $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf'];
+}
+
+function campoCsrf(): string
+{
+    return '<input type="hidden" name="csrf" value="' . tokenCsrf() . '">';
+}
+
+function validarCsrf(): void
+{
+    iniciarSessao();
+    if (!hash_equals($_SESSION['csrf'] ?? '', (string) ($_POST['csrf'] ?? ''))) {
+        http_response_code(400);
+        exit('Formulário expirado. Volte e recarregue a página.');
+    }
+}
+
+/* ---------- Força bruta ---------- */
+
+function ipCliente(): string
+{
+    $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+    // Só confia no cabeçalho se a requisição veio do nosso Nginx
+    if ($ip === PROXY_CONFIAVEL && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+        $lista = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']);
+        $real  = trim(end($lista));
+        if (filter_var($real, FILTER_VALIDATE_IP)) return $real;
+    }
+    return $ip;
+}
+
+function loginBloqueado(PDO $pdo, string $ip): bool
+{
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM login_tentativas WHERE ip = ? AND criado_em > NOW() - INTERVAL ? MINUTE');
+    $stmt->execute([$ip, JANELA_MINUTOS]);
+    return (int) $stmt->fetchColumn() >= MAX_TENTATIVAS;
+}
+
+function registrarFalha(PDO $pdo, string $ip): void
+{
+    $pdo->prepare('INSERT INTO login_tentativas (ip) VALUES (?)')->execute([$ip]);
+}
+
+function limparFalhas(PDO $pdo, string $ip): void
+{
+    $pdo->prepare('DELETE FROM login_tentativas WHERE ip = ? OR criado_em < NOW() - INTERVAL 1 DAY')->execute([$ip]);
+}

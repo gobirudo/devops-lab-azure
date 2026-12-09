@@ -1,0 +1,222 @@
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@800&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+    --bg: #07080f;
+    --card: #111526;
+    --card-2: #171c33;
+    --linha: #262c4a;
+    --texto: #e8ecff;
+    --suave: #8b93b8;
+    --ouro: #f5c542;
+    --azul: #58a6ff;
+    --verde: #3fb950;
+    --roxo: #c084fc;
+    --vermelho: #f85149;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--texto);
+    font: 14px/1.45 Inter, system-ui, sans-serif;
+    background: radial-gradient(1000px 500px at 10% -10%, #1b1f4a 0, transparent 60%), var(--bg);
+}
+
+a { color: var(--azul); }
+
+.marca {
+    font: 800 1.05rem Cinzel, serif;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-decoration: none;
+    background: linear-gradient(90deg, #e3b341, #fff6d5, #a371f7, #58a6ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.sub { display: block; margin: 4px 0 22px; color: var(--ouro); font-size: .65rem; letter-spacing: 3px; text-transform: uppercase; }
+
+/* ---------- Layout ---------- */
+
+body.admin { display: grid; grid-template-columns: 220px minmax(0, 1fr); }
+
+.lateral {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    padding: 20px 14px;
+    border-right: 1px solid var(--linha);
+    background: #0a0c18;
+}
+.lateral nav a {
+    display: block;
+    margin-bottom: 4px;
+    padding: 9px 12px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    color: var(--suave);
+    text-decoration: none;
+}
+.lateral nav a:hover { color: var(--texto); background: #ffffff08; }
+.lateral nav a[aria-current="page"] { color: var(--ouro); border-color: #f5c54244; background: #f5c54214; }
+
+.sair { margin-top: auto; }
+.sair button { padding: 8px 12px; border: 0; background: none; color: var(--suave); font: inherit; cursor: pointer; }
+.sair button:hover { color: var(--vermelho); }
+
+.conteudo { padding: 22px 28px 40px; min-width: 0; }
+
+.cab { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.cab h1 { margin: 0; font-size: 1.3rem; }
+.cab .btn { margin-left: auto; }
+
+/* ---------- Componentes ---------- */
+
+.btn {
+    display: inline-block;
+    padding: 9px 16px;
+    border: 1px solid var(--linha);
+    border-radius: 10px;
+    background: #ffffff0d;
+    color: var(--texto);
+    font: 600 .9rem Inter, sans-serif;
+    text-decoration: none;
+    cursor: pointer;
+}
+.btn.pri { border: 0; background: linear-gradient(135deg, #f5c542, #e09b14); color: #1a1200; }
+.btn.pri:hover { filter: brightness(1.08); }
+
+.flash { margin: 0 0 16px; padding: 10px 14px; border-radius: 10px; }
+.flash-ok   { background: #3fb95018; border: 1px solid #3fb95055; color: #7ee787; }
+.flash-erro { background: #f8514918; border: 1px solid #f8514955; color: #ffa198; }
+
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+.kpis div { padding: 12px; border: 1px solid var(--linha); border-radius: 14px; background: var(--card); }
+.kpis strong { display: block; font: 800 1.4rem Cinzel, serif; }
+.kpis span { color: var(--suave); font-size: .68rem; letter-spacing: 2px; text-transform: uppercase; }
+.roxo { color: var(--roxo); } .vermelho { color: var(--vermelho); }
+
+.caixa {
+    margin-bottom: 18px;
+    padding: 16px;
+    border: 1px solid var(--linha);
+    border-radius: 16px;
+    background: linear-gradient(160deg, var(--card-2), var(--card));
+}
+
+.filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.filtros input { flex: 1; min-width: 200px; }
+.chip { padding: 6px 12px; border: 1px solid var(--linha); border-radius: 999px; color: var(--suave); font-size: .78rem; text-decoration: none; }
+.chip.on { color: var(--ouro); border-color: #f5c54266; }
+
+/* ---------- Tabela ---------- */
+
+.tabela { width: 100%; border-collapse: collapse; }
+.tabela th { padding: 8px; border-bottom: 1px solid var(--linha); color: var(--suave); font-size: .68rem; letter-spacing: 2px; text-align: left; text-transform: uppercase; }
+.tabela td { padding: 8px; border-bottom: 1px solid #ffffff08; vertical-align: middle; }
+.tabela tr:hover td { background: #ffffff05; }
+.tabela .nome { display: block; color: var(--texto); font-weight: 600; text-decoration: none; }
+.tabela a.nome:hover { color: var(--ouro); }
+.tabela small { color: var(--suave); }
+.tabela .vazio { padding: 24px; color: var(--suave); text-align: center; }
+
+.thumb { display: block; width: 34px; height: 46px; border-radius: 5px; object-fit: cover; }
+.thumb-vazia { background: repeating-linear-gradient(45deg, #ffffff10 0 6px, transparent 6px 12px); border: 1px dashed var(--linha); }
+
+.st { padding: 2px 9px; border-radius: 999px; font-size: .72rem; }
+.st-zerado   { background: #3fb95022; color: var(--verde); }
+.st-jogando  { background: #58a6ff22; color: var(--azul); }
+.st-wishlist { background: #c084fc22; color: var(--roxo); }
+.st-dropado  { background: #f8514922; color: var(--vermelho); }
+
+.acoes { white-space: nowrap; text-align: right; }
+.acoes a, .acoes button { margin-left: 6px; padding: 4px 6px; border: 0; border-radius: 6px; background: none; color: var(--suave); font-size: 1rem; text-decoration: none; cursor: pointer; }
+.acoes a:hover, .acoes button:hover { color: var(--texto); background: #ffffff10; }
+.acoes form { display: inline; }
+
+/* ---------- Formulários ---------- */
+
+input, select, textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--linha);
+    border-radius: 10px;
+    background: #0b0e1d;
+    color: var(--texto);
+    font: inherit;
+}
+input:focus, select:focus, textarea:focus { outline: 2px solid #f5c54255; border-color: var(--ouro); }
+
+.formulario label, .caixa-login label {
+    display: block;
+    margin-bottom: 12px;
+    color: var(--suave);
+    font-size: .7rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+}
+.formulario label input, .formulario label select, .formulario label textarea,
+.caixa-login label input { margin-top: 5px; letter-spacing: normal; text-transform: none; font-size: .9rem; }
+[data-so] { transition: opacity .2s; }
+
+.dois { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+
+.form-grade { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 24px; }
+.form-capa .rotulo { display: block; margin-bottom: 6px; color: var(--suave); font-size: .7rem; letter-spacing: 1.5px; text-transform: uppercase; }
+.preview {
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    aspect-ratio: 3 / 4;
+    margin-bottom: 12px;
+    border: 2px dashed var(--linha);
+    border-radius: 12px;
+    color: var(--suave);
+}
+.preview img { width: 100%; height: 100%; object-fit: cover; }
+.arquivo input { padding: 7px; }
+.dica { color: var(--suave); font-size: .75rem; }
+
+.rodape-form { display: flex; justify-content: flex-end; margin-top: 8px; }
+.estreito { max-width: 760px; }
+
+.linha-form { display: grid; grid-template-columns: 1fr 1fr 2fr auto; gap: 12px; align-items: end; }
+.linha-form label { margin: 0; }
+
+/* ---------- Login ---------- */
+
+.tela-login { display: grid; place-items: center; padding: 20px; }
+.caixa-login {
+    width: min(360px, 100%);
+    padding: 28px;
+    border: 1px solid var(--linha);
+    border-radius: 18px;
+    background: linear-gradient(160deg, var(--card-2), var(--card));
+    box-shadow: 0 20px 60px -20px #000;
+}
+.caixa-login .btn { width: 100%; margin-top: 6px; }
+.voltar { display: block; margin-top: 14px; color: var(--suave); font-size: .8rem; text-align: center; text-decoration: none; }
+
+/* ---------- Responsivo ---------- */
+
+@media (max-width: 860px) {
+    body.admin { grid-template-columns: 1fr; }
+    .lateral { position: static; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; height: auto; }
+    .lateral .sub { margin: 0; }
+    .lateral nav { display: flex; flex-wrap: wrap; gap: 4px; width: 100%; }
+    .lateral nav a { margin: 0; }
+    .sair { margin: 0 0 0 auto; }
+    .conteudo { padding: 16px; }
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .form-grade, .dois, .tres, .linha-form { grid-template-columns: 1fr; }
+    .tabela th:nth-child(3), .tabela td:nth-child(3) { display: none; }
+}
+
+/* Caixinha "Jogo online" no formulario */
+label.check { display: flex; align-items: center; gap: 8px; }
+label.check input { width: auto; margin: 0; }

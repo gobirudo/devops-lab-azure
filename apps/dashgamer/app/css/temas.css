@@ -1,0 +1,383 @@
+/* =========================================================
+   TEMAS EXTRAS + SELETOR DE TEMAS
+   Cada tema troca variáveis (cores, fontes, cantos), o fundo
+   decorado e as partículas (--particula-emoji). O layout lê tudo.
+   ========================================================= */
+
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&family=Playfair+Display:ital,wght@1,700;1,800&family=Bungee&family=Audiowide&family=Righteous&family=Baloo+2:wght@600;800&display=swap');
+
+/* ---------- 🐱 Gatinho: pastel, fofo, patinhas ---------- */
+[data-tema="gatinho"] {
+    --bg: #fdeef4;
+    --bg-a: #ffe1ec;
+    --bg-b: #e8defc;
+    --card: #fff7fa;
+    --card-2: #ffffff;
+    --texto: #4a2a3f;
+    --suave: #9a6f88;
+    --linha: #f6cfe0;
+    --vidro: rgba(255, 245, 250, .88);
+    --raio: 22px;
+    --fonte-titulo: 'Fredoka', sans-serif;
+    --fonte-corpo: 'Nunito', system-ui, sans-serif;
+    --titulo-grad: linear-gradient(90deg, #ff7eb6, #c48bff, #ff9a8b, #ff7eb6);
+    --raios-cor: rgba(255, 126, 182, .18);
+    --particula: 255, 126, 182;
+    --particula-emoji: "🐾 🐱 💗 🧶";
+    --particula-sentido: 1;
+    --sobre-borda: #ffffff;
+    --sombra-carta: 0 14px 30px -16px rgba(200, 80, 140, .45);
+    --lend: #e0559b;
+    --epic: #9b5de5;
+    --raro: #3a86ff;
+    --comum: #9a6f88;
+    --sem: #c9a9bb;
+    --texto-base: 1.02rem;
+}
+
+/* ---------- 🌸 Jardim: flores, verde e creme ---------- */
+[data-tema="jardim"] {
+    --bg: #f3f7ec;
+    --bg-a: #fff6e8;
+    --bg-b: #dcefd6;
+    --card: #fbfdf6;
+    --card-2: #ffffff;
+    --texto: #243b26;
+    --suave: #5f7a5c;
+    --linha: #cfe2c6;
+    --vidro: rgba(250, 253, 244, .88);
+    --raio: 18px;
+    --fonte-titulo: 'Playfair Display', serif;
+    --fonte-corpo: 'Nunito', system-ui, sans-serif;
+    --titulo-grad: linear-gradient(90deg, #d6336c, #f08c00, #e64980, #2f9e44, #d6336c);
+    --raios-cor: rgba(240, 140, 0, .14);
+    --particula: 230, 73, 128;
+    --particula-emoji: "🌸 🌼 🍃 🌷";
+    --particula-sentido: -1;
+    --sobre-borda: #ffffff;
+    --sombra-carta: 0 14px 28px -16px rgba(47, 90, 40, .45);
+    --lend: #e67700;
+    --epic: #c2255c;
+    --raro: #1c7ed6;
+    --comum: #5f7a5c;
+    --sem: #a3b89e;
+    --texto-base: 1.02rem;
+}
+
+/* ---------- 🦖 Jurássico: selva, âmbar e fósseis ---------- */
+[data-tema="jurassico"] {
+    --bg: #0d1a0f;
+    --bg-a: #1f3a1c;
+    --bg-b: #3a2a0c;
+    --card: #142318;
+    --card-2: #1b2e1d;
+    --texto: #eef5df;
+    --suave: #9fb58f;
+    --linha: #2c4a2a;
+    --vidro: rgba(14, 26, 15, .82);
+    --raio: 12px;
+    --fonte-titulo: 'Bungee', sans-serif;
+    --fonte-corpo: 'Nunito', system-ui, sans-serif;
+    --titulo-grad: linear-gradient(90deg, #f59f00, #ffd43b, #82c91e, #f59f00);
+    --raios-cor: rgba(245, 159, 0, .16);
+    --particula: 130, 201, 30;
+    --particula-emoji: "🦖 🦕 🌿 🥚";
+    --particula-sentido: 1;
+    --sobre-borda: #0d1a0f;
+    --sombra-carta: 0 14px 30px -12px rgba(0, 0, 0, .85);
+    --lend: #fab005;
+    --epic: #e8590c;
+    --raro: #82c91e;
+    --comum: #9fb58f;
+    --sem: #4b5e45;
+}
+
+/* ---------- 🚀 Espacial: galáxia, planetas e foguetes ---------- */
+[data-tema="espacial"] {
+    --bg: #03041a;
+    --bg-a: #1a1060;
+    --bg-b: #4a0f4f;
+    --card: #0b0d2b;
+    --card-2: #12163d;
+    --texto: #eef0ff;
+    --suave: #9aa3d9;
+    --linha: #232a66;
+    --vidro: rgba(5, 6, 30, .8);
+    --raio: 16px;
+    --fonte-titulo: 'Audiowide', sans-serif;
+    --fonte-corpo: 'Inter', system-ui, sans-serif;
+    --titulo-grad: linear-gradient(90deg, #74c0fc, #e599f7, #ffd8a8, #74c0fc);
+    --raios-cor: rgba(116, 192, 252, .14);
+    --particula: 200, 220, 255;
+    --particula-emoji: "🚀 ⭐ 🪐 ✨ ☄️";
+    --particula-sentido: 1;
+    --sobre-borda: #03041a;
+    --sombra-carta: 0 0 28px -10px rgba(116, 192, 252, .45);
+    --lend: #ffd43b;
+    --epic: #e599f7;
+    --raro: #74c0fc;
+    --comum: #9aa3d9;
+    --sem: #3b4277;
+}
+
+/* ---------- 🌊 Oceano: azul profundo e bolhas ---------- */
+[data-tema="oceano"] {
+    --bg: #021a2b;
+    --bg-a: #04506e;
+    --bg-b: #032f4a;
+    --card: #06283d;
+    --card-2: #0a3350;
+    --texto: #e6fbff;
+    --suave: #8fc4d6;
+    --linha: #0f4c6b;
+    --vidro: rgba(2, 26, 43, .8);
+    --raio: 20px;
+    --fonte-titulo: 'Righteous', sans-serif;
+    --fonte-corpo: 'Nunito', system-ui, sans-serif;
+    --titulo-grad: linear-gradient(90deg, #3bc9db, #99e9f2, #ffd8a8, #3bc9db);
+    --raios-cor: rgba(153, 233, 242, .12);
+    --particula: 153, 233, 242;
+    --particula-emoji: "🫧 🐠 🐚 🫧";
+    --particula-sentido: 1;
+    --sobre-borda: #021a2b;
+    --sombra-carta: 0 16px 34px -14px rgba(0, 0, 0, .8);
+    --lend: #ffc078;
+    --epic: #da77f2;
+    --raro: #3bc9db;
+    --comum: #8fc4d6;
+    --sem: #2f5f78;
+}
+
+/* ---------- 🍭 Doces: candy pastel ---------- */
+[data-tema="doces"] {
+    --bg: #fff4e6;
+    --bg-a: #ffe3f1;
+    --bg-b: #d7f8ef;
+    --card: #fffafc;
+    --card-2: #ffffff;
+    --texto: #4b2a4f;
+    --suave: #9a7298;
+    --linha: #f8d4e8;
+    --vidro: rgba(255, 250, 252, .88);
+    --raio: 26px;
+    --fonte-titulo: 'Baloo 2', sans-serif;
+    --fonte-corpo: 'Nunito', system-ui, sans-serif;
+    --titulo-grad: linear-gradient(90deg, #ff6fa5, #ffb347, #6ee7b7, #7c9cff, #ff6fa5);
+    --raios-cor: rgba(255, 111, 165, .16);
+    --particula: 255, 111, 165;
+    --particula-emoji: "🍭 🍬 🧁 🍩";
+    --particula-sentido: -1;
+    --sobre-borda: #ffffff;
+    --sombra-carta: 0 14px 28px -16px rgba(180, 70, 130, .45);
+    --lend: #f76707;
+    --epic: #d6336c;
+    --raro: #4263eb;
+    --comum: #9a7298;
+    --sem: #d3b5cf;
+    --texto-base: 1.02rem;
+}
+
+/* ---------- Fundos decorados ---------- */
+
+[data-tema="gatinho"] body::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cg fill='%23ff7eb6' fill-opacity='.13'%3E%3Cellipse cx='30' cy='38' rx='9' ry='7'/%3E%3Ccircle cx='21' cy='28' r='3.4'/%3E%3Ccircle cx='27' cy='24' r='3.4'/%3E%3Ccircle cx='34' cy='24' r='3.4'/%3E%3Ccircle cx='40' cy='28' r='3.4'/%3E%3Cellipse cx='70' cy='78' rx='7' ry='5.5'/%3E%3Ccircle cx='63' cy='70' r='2.6'/%3E%3Ccircle cx='68' cy='67' r='2.6'/%3E%3Ccircle cx='74' cy='67' r='2.6'/%3E%3Ccircle cx='78' cy='70' r='2.6'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 90px 90px;
+    mask-image: none;
+}
+
+[data-tema="jardim"] body::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='110' viewBox='0 0 110 110'%3E%3Cg fill-opacity='.16'%3E%3Cg fill='%23e64980' transform='translate(28 30)'%3E%3Ccircle cx='0' cy='-7' r='5'/%3E%3Ccircle cx='7' cy='0' r='5'/%3E%3Ccircle cx='0' cy='7' r='5'/%3E%3Ccircle cx='-7' cy='0' r='5'/%3E%3C/g%3E%3Ccircle cx='28' cy='30' r='3.5' fill='%23f59f00'/%3E%3Cg fill='%23f08c00' transform='translate(80 78)'%3E%3Ccircle cx='0' cy='-5' r='3.6'/%3E%3Ccircle cx='5' cy='0' r='3.6'/%3E%3Ccircle cx='0' cy='5' r='3.6'/%3E%3Ccircle cx='-5' cy='0' r='3.6'/%3E%3C/g%3E%3Cpath d='M60 20q8 6 0 16q-8-10 0-16z' fill='%232f9e44'/%3E%3Cpath d='M20 86q9 2 6 12q-9-4-6-12z' fill='%232f9e44'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 110px 110px;
+    mask-image: none;
+}
+
+[data-tema="jurassico"] body::before {
+    background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='%2382c91e' fill-opacity='.07'%3E%3Cpath d='M20 140c10-40 30-70 60-90-20 30-35 60-40 95z'/%3E%3Cpath d='M120 30c-6 25-20 45-40 58 14-20 24-40 28-62z'/%3E%3C/g%3E%3Cg fill='%23fab005' fill-opacity='.08'%3E%3Cellipse cx='120' cy='120' rx='9' ry='12'/%3E%3C/g%3E%3C/svg%3E");
+    background-size: 160px 160px;
+    mask-image: linear-gradient(to bottom, transparent, black 40%);
+}
+
+[data-tema="espacial"] body::before {
+    background-image:
+        radial-gradient(1.5px 1.5px at 20px 30px, #fff, transparent),
+        radial-gradient(1px 1px at 90px 70px, #cfe3ff, transparent),
+        radial-gradient(2px 2px at 150px 120px, #fff, transparent),
+        radial-gradient(1px 1px at 60px 160px, #ffd8a8, transparent),
+        radial-gradient(1.5px 1.5px at 180px 20px, #e599f7, transparent);
+    background-size: 200px 200px;
+    mask-image: none;
+    opacity: .7;
+}
+[data-tema="espacial"] body::after {
+    content: '';
+    position: fixed;
+    right: -120px;
+    bottom: -120px;
+    z-index: 0;
+    width: 380px;
+    height: 380px;
+    border-radius: 50%;
+    pointer-events: none;
+    background: radial-gradient(circle at 35% 30%, #b197fc, #5f3dc4 45%, #1a1060 75%);
+    box-shadow: 0 0 120px 20px rgba(151, 117, 250, .35);
+    opacity: .55;
+}
+
+[data-tema="oceano"] body::before {
+    background-image:
+        repeating-radial-gradient(circle at 50% -40%, transparent 0 40px, rgba(153, 233, 242, .05) 40px 42px),
+        linear-gradient(100deg, transparent 30%, rgba(153, 233, 242, .07) 45%, transparent 60%);
+    background-size: auto, 100% 100%;
+    mask-image: linear-gradient(to bottom, black, transparent 90%);
+}
+
+[data-tema="doces"] body::before {
+    background-image: repeating-linear-gradient(-45deg, rgba(255, 111, 165, .07) 0 18px, transparent 18px 36px, rgba(110, 231, 183, .08) 36px 54px, transparent 54px 72px);
+    mask-image: none;
+}
+
+/* ---------- Ajustes para temas claros ---------- */
+
+:is([data-tema="gatinho"], [data-tema="jardim"], [data-tema="doces"]) .insignia-nome { text-shadow: none; }
+:is([data-tema="gatinho"], [data-tema="jardim"], [data-tema="doces"]) .insignia[aria-pressed="true"] .insignia-nome { color: var(--c3); }
+:is([data-tema="gatinho"], [data-tema="jardim"], [data-tema="doces"]) .raridade-lendario .face::before { mix-blend-mode: multiply; opacity: .08; }
+:is([data-tema="gatinho"], [data-tema="jardim"], [data-tema="doces"]) .nota { text-shadow: none; box-shadow: none; }
+:is([data-tema="gatinho"], [data-tema="jardim"], [data-tema="doces"]) .genero { color: color-mix(in srgb, var(--cat) 70%, black); }
+:is([data-tema="gatinho"], [data-tema="jardim"], [data-tema="doces"]) .player-video { box-shadow: 0 6px 18px -10px rgba(0, 0, 0, .4); }
+
+/* Títulos com fonte arredondada ficam melhores sem tanto espaçamento */
+:is([data-tema="gatinho"], [data-tema="doces"], [data-tema="jurassico"]) .hero-titulo,
+:is([data-tema="gatinho"], [data-tema="doces"], [data-tema="jurassico"]) .marca { letter-spacing: 1px; }
+
+/* =========================================================
+   SELETOR DE TEMAS (lista suspensa)
+   ========================================================= */
+
+.seletor-tema { position: relative; }
+
+.seletor-botao {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 38px;
+    padding: 0 14px 0 8px;
+    border: 1px solid var(--linha);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--card) 80%, transparent);
+    color: var(--texto);
+    font: 700 .82rem var(--fonte-corpo);
+    cursor: pointer;
+    transition: border-color .2s, box-shadow .2s, background .2s;
+}
+.seletor-botao:hover,
+.seletor-botao[aria-expanded="true"] {
+    border-color: var(--lend);
+    background: color-mix(in srgb, var(--lend) 14%, var(--card));
+    box-shadow: 0 0 18px color-mix(in srgb, var(--lend) 35%, transparent);
+}
+.seletor-botao .orbe { width: 22px; height: 22px; }
+.seletor-botao .seta { font-size: .7em; transition: transform .2s; }
+.seletor-botao[aria-expanded="true"] .seta { transform: rotate(180deg); }
+
+.seletor-lista {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 60;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    width: 420px;
+    padding: 12px;
+    border: 1px solid var(--linha);
+    border-radius: 18px;
+    background: var(--card-2);
+    box-shadow: 0 24px 60px -18px rgba(0, 0, 0, .6);
+    transform-origin: top right;
+    animation: abrir-lista .18s ease-out;
+}
+.seletor-lista[hidden] { display: none; }
+@keyframes abrir-lista { from { opacity: 0; transform: scale(.96) translateY(-6px); } }
+
+.seletor-lista .tema-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: auto;
+    padding: 10px;
+    border: 1px solid var(--linha);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--card) 60%, transparent);
+    color: var(--texto);
+    text-align: left;
+    letter-spacing: 0;
+    transition: transform .15s, border-color .15s, background .15s, box-shadow .15s;
+}
+.seletor-lista .tema-btn:hover {
+    transform: translateY(-2px);
+    border-color: var(--raro);
+    background: color-mix(in srgb, var(--raro) 14%, var(--card));
+    box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--raro) 60%, transparent);
+}
+.seletor-lista .tema-btn[aria-pressed="true"] {
+    border-color: var(--lend);
+    background: color-mix(in srgb, var(--lend) 18%, var(--card));
+}
+.seletor-lista .orbe { width: 30px; height: 30px; flex: none; display: grid; place-items: center; font-size: 15px; }
+.tema-info strong { display: block; font-size: .85rem; }
+.tema-info small { color: var(--suave); font-size: .72rem; font-weight: 500; }
+
+/* Orbes dos temas novos */
+.orbe-gatinho   { background: radial-gradient(circle at 35% 30%, #ffd6e8, #ff7eb6); }
+.orbe-jardim    { background: radial-gradient(circle at 35% 30%, #fff3bf, #e64980 60%, #2f9e44); }
+.orbe-jurassico { background: radial-gradient(circle at 35% 30%, #ffe066, #82c91e 55%, #2b8a3e); }
+.orbe-espacial  { background: radial-gradient(circle at 35% 30%, #e5dbff, #7048e8 50%, #03041a); }
+.orbe-oceano    { background: radial-gradient(circle at 35% 30%, #c5f6fa, #1098ad 55%, #0b3d5c); }
+.orbe-doces     { background: conic-gradient(#ff6fa5 0 25%, #fff 0 33%, #6ee7b7 0 58%, #fff 0 66%, #7c9cff 0 91%, #fff 0); }
+
+@media (max-width: 720px) {
+    .seletor-lista { position: fixed; top: 64px; left: 12px; right: 12px; width: auto; }
+    .seletor-botao .nome-tema { display: none; }
+}
+
+/* =========================================================
+   HOVER MAIS VIVO (menu, links e botões)
+   ========================================================= */
+
+.menu a:hover {
+    color: var(--texto);
+    background: color-mix(in srgb, var(--raro) 16%, transparent);
+    border-color: color-mix(in srgb, var(--raro) 45%, transparent);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--raro) 25%, transparent);
+}
+.layout-btn:hover {
+    color: var(--texto);
+    background: color-mix(in srgb, var(--raro) 18%, transparent);
+    border-color: color-mix(in srgb, var(--raro) 45%, transparent);
+}
+.bloco-cab a { padding: 2px 8px; border-radius: 999px; transition: background .2s, color .2s; }
+.bloco-cab a:hover { color: var(--texto); background: color-mix(in srgb, var(--raro) 20%, transparent); text-decoration: none; }
+.mini:hover, .wish-item:not(.wish-vaga):hover {
+    border-color: var(--raro);
+    box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--raro) 70%, transparent);
+}
+.wish-item { transition: border-color .2s, box-shadow .2s, transform .2s; }
+.wish-item:not(.wish-vaga):hover { transform: translateX(3px); }
+
+/* Nomes inteiros nos cards pequenos (até 2 linhas) */
+.top10 .mini strong {
+    min-height: 2.5em;
+    line-height: 1.25;
+    font-size: .74em;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+.top10 .podio strong { min-height: 0; font-size: .95em; -webkit-line-clamp: 3; }
+
+/* Barra de rolagem discreta na wishlist */
+.bloco-wish .wish { scrollbar-width: thin; scrollbar-color: var(--linha) transparent; }
+.bloco-wish .wish::-webkit-scrollbar { width: 6px; }
+.bloco-wish .wish::-webkit-scrollbar-thumb { background: var(--linha); border-radius: 6px; }
