@@ -92,7 +92,7 @@ require __DIR__ . '/partials/topo.php';
 
     <main class="home-principal">
         <section class="bloco agora-destaque">
-            <div class="bloco-cab"><h2>🎮 Jogando agora</h2><a href="/colecao.php">coleção</a></div>
+            <div class="bloco-cab"><h2>🎮 Jogando agora!</h2><a href="/colecao.php">coleção</a></div>
             <?php if ($agoras): ?>
                 <div class="agora-duplo">
                 <?php foreach ($agoras as $agora): $capaAgora = capaUrl($agora['imagem']); ?>
