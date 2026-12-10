@@ -18,6 +18,8 @@
   become: true
   roles:
     - mariadb
+    - { role: backup, tags: backup }
+    - { role: backup, tags: backup }
 
 # 3) Cozinha: os 2 sites PHP
 - name: Servidor web
@@ -25,6 +27,8 @@
   become: true
   roles:
     - web
+    - { role: backup, tags: backup }
+    - { role: backup, tags: backup }
 
 # 4) Garcom por ultimo: so publica quando a cozinha esta pronta
 - name: Proxy reverso com HTTPS

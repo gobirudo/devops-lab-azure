@@ -1,0 +1,102 @@
+---
+- name: Pasta local de backup
+  ansible.builtin.file:
+    path: /var/backups/gobirudo
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Instalar dependencias basicas
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+      - apt-transport-https
+      - lsb-release
+      - gnupg
+    state: present
+    update_cache: true
+
+- name: Chave e repositorio oficial do Azure CLI
+  ansible.builtin.shell:
+    executable: /bin/bash
+    cmd: |
+      set -euo pipefail
+      mkdir -p /etc/apt/keyrings
+      curl -sLS https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor | tee /etc/apt/keyrings/microsoft.gpg > /dev/null
+      chmod go+r /etc/apt/keyrings/microsoft.gpg
+      AZ_DIST=$(lsb_release -cs)
+      cat <<REPO > /etc/apt/sources.list.d/azure-cli.sources
+      Types: deb
+      URIs: https://packages.microsoft.com/repos/azure-cli/
+      Suites: ${AZ_DIST}
+      Components: main
+      Architectures: $(dpkg --print-architecture)
+      Signed-by: /etc/apt/keyrings/microsoft.gpg
+      REPO
+      apt-get update -y && apt-get install -y azure-cli
+    creates: /usr/bin/az
+
+- name: Script de backup para Azure Blob
+  ansible.builtin.copy:
+    dest: /usr/local/bin/backup-gobirudo.sh
+    owner: root
+    group: root
+    mode: "0750"
+    content: |
+      #!/bin/bash
+      set -euo pipefail
+
+      export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      export TZ="America/Sao_Paulo"
+
+      STORAGE_ACCOUNT="gobirudobackupprd"
+      CONTAINER="backups"
+      PASTA="/var/backups/gobirudo"
+      DATA=$(date +%Y-%m-%d_%H-%M)
+      MAQUINA=$(hostname)
+      DIAS_LOCAL=7
+
+      echo "=========================================="
+      echo "[$(date '+%Y-%m-%d %H:%M:%S')] BACKUP INICIADO | HOST: $MAQUINA"
+      echo "------------------------------------------"
+
+      if command -v mariadb-dump >/dev/null 2>&1; then
+        for BANCO in db_games db_financas; do
+          ARQ="$PASTA/${BANCO}_${DATA}.sql.gz"
+          mariadb-dump --single-transaction --routines --triggers "$BANCO" | gzip > "$ARQ"
+          echo "  [OK] DB   -> $(basename "$ARQ") ($(du -h "$ARQ" | cut -f1))"
+        done
+      fi
+
+      if [ -d /var/www/uploads_loja ]; then
+        ARQ="$PASTA/uploads_${DATA}.tar.gz"
+        tar -czf "$ARQ" -C /var/www uploads_loja
+        echo "  [OK] FILE -> $(basename "$ARQ") ($(du -h "$ARQ" | cut -f1))"
+      fi
+
+      REMOVIDOS=$(find "$PASTA" -type f -mtime +"$DIAS_LOCAL" -print -delete | wc -l)
+      echo "  [INFO] Retencao local (${DIAS_LOCAL}d): ${REMOVIDOS} arquivo(s) removido(s)"
+
+      az login --identity --only-show-errors >/dev/null
+      az storage blob upload-batch \
+        --account-name "$STORAGE_ACCOUNT" \
+        --auth-mode login \
+        --destination "$CONTAINER" \
+        --destination-path "$MAQUINA" \
+        --source "$PASTA" \
+        --overwrite \
+        --only-show-errors >/dev/null
+
+      echo "  [OK] BLOB -> $STORAGE_ACCOUNT/$CONTAINER/$MAQUINA"
+      echo "[$(date '+%Y-%m-%d %H:%M:%S')] BACKUP FINALIZADO"
+      echo "=========================================="
+
+- name: Agendar backup diario as 23h
+  ansible.builtin.cron:
+    name: "Backup gobirudo para Azure Blob"
+    user: root
+    minute: "0"
+    hour: "23"
+    job: "/usr/local/bin/backup-gobirudo.sh >> /var/log/backup-gobirudo.log 2>&1"
