@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Arquitetura do lab DevOps · gobirudo</title>
-<meta name="description" content="Lab DevOps no Azure: hub-and-spoke, DEV e PRD, Jenkins, Ansible, Entra ID, backup em Blob e um app on-premises em Docker.">
+<meta name="description" content="Lab DevOps no Azure: hub-and-spoke, DEV e PRD, Jenkins, Ansible, Entra ID, backup em Blob e acesso remoto pelo navegador.">
 <meta name="theme-color" content="#060a12">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060a12'/%3E%3Ccircle cx='32' cy='18' r='7' fill='%2322d3ee'/%3E%3Ccircle cx='14' cy='46' r='6' fill='%233ddc84'/%3E%3Ccircle cx='32' cy='46' r='6' fill='%23a78bfa'/%3E%3Ccircle cx='50' cy='46' r='6' fill='%23ff9f43'/%3E%3Cpath d='M32 25v15M28 23 16 40M36 23l12 17' stroke='%23e8eef7' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -182,7 +182,7 @@ footer .row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 <header class="top wrap">
   <span class="kick"><i></i>gobirudo · lab devops · azure</span>
   <h1>Arquitetura do <span class="g">lab DevOps</span></h1>
-  <p class="lead">Rede hub-and-spoke no Azure com DEV e PRD separados, esteira Jenkins, infraestrutura como código com Ansible, login com Entra ID, backup em Blob e um app pessoal rodando on-premises em Docker. Montado, quebrado e reconstruído do zero.</p>
+  <p class="lead">Rede hub-and-spoke no Azure com DEV e PRD separados, esteira Jenkins, infraestrutura como código com Ansible, login com Entra ID, acesso remoto pelo navegador com Guacamole e backup automático em Blob. Montado, quebrado e reconstruído do zero.</p>
   <div class="stats">
     <div class="s" style="--c:var(--edge)"><b>10</b><span>VMs Linux e Windows</span></div>
     <div class="s" style="--c:var(--dev)"><b>5</b><span>VNets em hub-and-spoke</span></div>
@@ -208,7 +208,7 @@ footer .row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
   <div class="stage">
     <p class="hint">Arraste para o lado para ver o mapa inteiro →</p>
     <div class="scroll">
-      <svg id="svg" viewBox="0 0 1400 1030" role="img" aria-label="Diagrama da arquitetura do lab no Azure">
+      <svg id="svg" viewBox="0 0 1400 846" role="img" aria-label="Diagrama da arquitetura do lab no Azure">
         <defs>
           <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
           <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
@@ -297,7 +297,7 @@ footer .row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
     <div class="card sec" style="--c:var(--ponte)"><span class="ic">6</span><h3>Bastion pelo navegador</h3><p>Guacamole publicado atrás do Entra: RDP e SSH de qualquer lugar, sem VPN e sem abrir porta de RDP.</p></div>
     <div class="card sec" style="--c:var(--prd)"><span class="ic">7</span><h3>Menor privilégio no banco</h3><p>Um usuário por aplicação, preso ao próprio banco e à sub-rede do app. A 3306 só aceita o servidor de aplicação.</p></div>
     <div class="card sec" style="--c:var(--sto)"><span class="ic">8</span><h3>Sem segredo no código</h3><p>Senhas no Ansible Vault, backup com Managed Identity (sem chave de acesso) e credenciais do Jenkins fora do repositório.</p></div>
-    <div class="card sec" style="--c:var(--home)"><span class="ic">9</span><h3>Dado sensível fora da nuvem</h3><p>O controle financeiro pessoal roda numa VM local sem internet. Na nuvem fica só uma demo com dados fictícios.</p></div>
+    <div class="card sec" style="--c:var(--mgmt)"><span class="ic">9</span><h3>SSH só com chave</h3><p>A role common desliga login por senha e o root direto em todas as VMs, e testa a config antes de gravar.</p></div>
   </div>
 </section>
 
@@ -306,9 +306,9 @@ footer .row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
   <div class="h2"><span class="n">06</span><h2>Backup e recuperação</h2></div>
   <p class="sub">Toda noite, sem ninguém apertar botão. E testado do jeito certo: destruindo o servidor.</p>
   <div class="tl">
-    <div class="card" style="--c:var(--home)"><div class="hr">22:00</div><h3>Finops local</h3><p>Cron na VM do Hyper-V gera o dump do MariaDB do container e guarda os últimos dias.</p></div>
-    <div class="card" style="--c:var(--home)"><div class="hr">22:30</div><h3>Cópia para o notebook</h3><p>Tarefa Agendada do Windows puxa o arquivo por SCP com chave dedicada.</p></div>
-    <div class="card" style="--c:var(--sto)"><div class="hr">23:00</div><h3>Produção no Azure</h3><p>SRV-DB (bancos) e SRV-APP (uploads) enviam para o Blob Storage com Managed Identity. 7 dias guardados localmente.</p></div>
+    <div class="card" style="--c:var(--sto)"><div class="hr">23:00</div><h3>Bancos</h3><p>Cron no SRV-DB faz o dump do db_games e do db_financas.</p></div>
+    <div class="card" style="--c:var(--sto)"><div class="hr">23:00</div><h3>Uploads</h3><p>Cron no SRV-APP empacota as capas e arquivos enviados pelos sites.</p></div>
+    <div class="card" style="--c:var(--sto)"><div class="hr">7 d</div><h3>Envio ao Blob</h3><p>Os dois vão para o Blob Storage com Managed Identity, sem chave na VM. 7 dias ficam também na própria VM.</p></div>
     <div class="card" style="--c:var(--sto)"><div class="hr">30 d</div><h3>Ciclo de vida</h3><p>Regra de lifecycle no Storage Account apaga backups antigos sozinha.</p></div>
   </div>
   <div class="card dr"><span class="big">Teste de desastre</span><span class="muted">Apagar o SRV-DB inteiro, recriar a VM pelo portal, rodar o Ansible e restaurar o último dump do Blob. Medir quanto tempo levou (RTO) e quanto dado se perdeu (RPO).</span></div>
@@ -321,7 +321,7 @@ footer .row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
   <div class="stack">
     <span>Azure VNet · Peering · NSG · NAT Gateway</span><span>Microsoft Entra ID</span><span>Azure Blob Storage</span><span>Managed Identity</span>
     <span>Ubuntu Server</span><span>Windows</span><span>Nginx</span><span>Let's Encrypt</span><span>oauth2-proxy</span><span>Apache + PHP-FPM</span><span>MariaDB</span>
-    <span>Ansible + Vault</span><span>Jenkins</span><span>Git + GitHub</span><span>Docker Compose</span><span>Caddy</span><span>Apache Guacamole</span><span>Hyper-V</span><span>cron</span><span>Bash</span>
+    <span>Ansible + Vault</span><span>Jenkins</span><span>Git + GitHub</span><span>Docker Compose</span><span>Apache Guacamole</span><span>cron</span><span>Bash</span>
   </div>
 </section>
 </main>
@@ -347,7 +347,6 @@ const ZONES = [
   [378,470,310,322,C.dev,'VNET-004 · DEV','RG-004 · 10.40.0.0/16','vnet'],
   [710,470,310,322,C.ponte,'VNET-003 · ponte','RG-003 · 10.30.0.0/16','vnet'],
   [1042,470,312,322,C.sec,'VNET-005 · dev/secops','RG-005 · 10.50.0.0/16','vnet'],
-  [24,850,1352,166,C.home,'On-premises · notebook (fora da nuvem)','Hyper-V · rede local, sem internet','sub'],
 ];
 
 /* nos: id,x,y,w,h,cor,nome,papel,ip,letra */
@@ -371,8 +370,6 @@ const NODES = [
   {id:'secops',x:1068,y:530,w:262,h:76,c:C.sec,name:'SRV-DEV-SECOPS',role:'Linux · ferramentas',ip:'10.50.1.4',ic:'S'},
   {id:'dwin',x:1068,y:656,w:262,h:76,c:C.sec,name:'SRV-DEV-WIN',role:'Windows · VSCode',ip:'10.50.2.4',ic:'W'},
 
-  {id:'fin',x:56,y:900,w:420,h:96,c:C.home,name:'LOC-FINOPS',role:'Docker: caddy · php-apache · mariadb',ip:'192.168.100.10 · sem gateway',ic:'F'},
-  {id:'note',x:620,y:900,w:300,h:96,c:C.home,name:'Notebook',role:'disco de backup diário',ip:'Tarefa Agendada',ic:'⛁'},
 ];
 
 /* caminhos: id,fluxo,d,label,[lx,ly] */
@@ -405,7 +402,6 @@ const PATHS = [
   // backup
   ['b1','backup','M70 564 H58 V290 H68','',0,0],
   ['b2','backup','M70 682 H58 V290 H68','23h · MI',88,370],
-  ['b3','backup','M476 948 H620','22h30 · scp',548,938],
 ];
 
 /* passos de cada fluxo */
@@ -415,7 +411,7 @@ const FLOWS = {
     'O EDGE entrega cada site ao backend certo: PRD para o público, DEV e Guacamole só depois do login Entra ID.',
     'O SRV-MGMT é o almoxarifado: o Jenkins puxa o código do GitHub e o Ansible configura todas as VMs por SSH.',
     'O administrador entra pelo MGMT (só o IP dele) ou pelo Guacamole no navegador.',
-    'Toda noite os dados de produção vão para o Blob, e o app pessoal faz backup no notebook.']},
+    'Toda noite os bancos e os uploads de produção vão para o Blob, sem chave guardada em lugar nenhum.']},
   visit:{tag:'Fluxo · visitante',t:'Abrir dashgamer.gobirudo.online',s:[
     'O DNS responde o registro A com o IP público do SRV-EDGE.',
     'O NSG do EDGE libera 80/443 vindo da internet. A porta 80 só redireciona para HTTPS.',
@@ -448,7 +444,6 @@ const FLOWS = {
     '23h: cron no SRV-DB faz o dump dos dois bancos e no SRV-APP empacota os uploads.',
     'Os arquivos vão para o Blob com Managed Identity: nenhuma chave guardada na VM.',
     'Ficam 7 dias na VM e uma regra de ciclo de vida limpa o Blob.',
-    '22h e 22h30: o app pessoal faz backup na VM local e o Windows copia para o notebook.',
     'Teste de desastre: destruir o SRV-DB, reconstruir com Ansible e restaurar do Blob.']},
 };
 
@@ -470,8 +465,6 @@ const INFO = {
   win:{r:'Windows Server para administração.',k:{Aceita:['Guacamole 3389','MGMT 22'],Nega:['resto da VNet']}},
   secops:{r:'Ferramentas de segurança (Lynis, Trivy, nmap).',k:{Subnet:'SUBNET-005A',Aceita:['Guacamole 22','MGMT 22'],Nega:['SUBNET-005B','resto da VNet']}},
   dwin:{r:'Estação do dev: VSCode, clona o repo e dá push na develop.',k:{Subnet:'SUBNET-005B',Aceita:['Guacamole 3389'],Nega:['SUBNET-005A','resto da VNet']}},
-  fin:{r:'Controle financeiro pessoal, fora da nuvem.',k:{Roda:'Docker Compose: caddy (HTTPS interno) · php:8.3-apache · mariadb:11.4',Rede:'só a rede de casa, sem gateway',Backup:'cron 22h na VM'}},
-  note:{r:'O destino do backup do app pessoal.',k:{Como:'Tarefa Agendada às 22h30, scp com chave dedicada'}},
 };
 
 /* nomes das redes para a secao 02 */
@@ -481,7 +474,6 @@ const NETS = [
   ['VNET-004 · DEV',C.dev,'10.40.0.0/16',[['SRV-DEV-APP','Apache + PHP-FPM'],['SRV-DEV-DB','MariaDB']],'Sai pela NAT-004. Só com login Entra.'],
   ['VNET-003 · ponte',C.ponte,'10.30.0.0/16',[['SRV-Guacamole','acesso pelo navegador'],['SRV-WIN','Windows Server']],'Sai pela NAT-003. Publicado atrás do Entra.'],
   ['VNET-005 · dev/secops',C.sec,'10.50.0.0/16',[['SRV-DEV-SECOPS','SUBNET-005A'],['SRV-DEV-WIN','SUBNET-005B']],'Duas subnets que se negam. Pareada com hub e ponte.'],
-  ['On-premises',C.home,'192.168.100.0/24',[['LOC-FINOPS','Docker Compose'],['Notebook','backup diário']],'Fora da nuvem, sem internet.'],
 ];
 
 /* ===================== desenho ===================== */
@@ -491,7 +483,7 @@ function el(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(
 
 // zonas
 const gz=$('#zones');
-el('rect',{x:0,y:0,width:1400,height:1030,fill:'url(#dots)',opacity:.55},gz);
+el('rect',{x:0,y:0,width:1400,height:846,fill:'url(#dots)',opacity:.55},gz);
 for(const [x,y,w,h,c,t,s,st] of ZONES){
   if(st==='sub'){
     el('rect',{x,y,width:w,height:h,rx:22,fill:'rgba(10,18,34,.55)',stroke:c,'stroke-opacity':.45,'stroke-width':1.5,'stroke-dasharray':'2 7','stroke-linecap':'round'},gz);
@@ -576,7 +568,7 @@ for(const n of NODES){
 }
 
 /* quais nos participam de cada fluxo */
-const FNODES={visit:['user','dns','edge','app','db','dapp','ddb'],login:['user','edge','entra','dapp','guac'],cicd:['adm','gh','mgmt','edge','app','db','dapp','ddb','guac','win','secops','dwin'],admin:['adm','mgmt','edge','guac','win','secops','dwin'],backup:['app','db','blob','fin','note']};
+const FNODES={visit:['user','dns','edge','app','db','dapp','ddb'],login:['user','edge','entra','dapp','guac'],cicd:['adm','gh','mgmt','edge','app','db','dapp','ddb','guac','win','secops','dwin'],admin:['adm','mgmt','edge','guac','win','secops','dwin'],backup:['app','db','blob']};
 
 /* ===================== interacao ===================== */
 function setFlow(f){
