@@ -19,6 +19,8 @@ require __DIR__ . '/conexao.php';   // $pdo (usuarios ficam no banco)
 // Senha do juan que veio do cofre (arquivo fora do site). Vale enquanto
 // a senha dele no banco estiver vazia (antes de trocar no Admin).
 $cfg_login = require '/etc/gobirudo-finops/login.php';
+// Botao "Entrar com conta Microsoft" so aparece onde o Entra esta ligado
+$entra_ativo = !empty($cfg_login['entra']);
 
 $erro    = '';
 $entrou  = false;          // true = mostra a animacao do cadeado abrindo

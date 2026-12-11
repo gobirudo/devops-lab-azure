@@ -106,8 +106,30 @@
       return [
           'usuario' => 'juan',
           'hash'    => '{{ vault_finops_login_senha | password_hash('sha512', 'finopssalt2026', rounds=5000) }}',
+          // Login com conta Entra (botao "Entrar com conta Microsoft")
+          // entra   = liga o botao (entra_login no group_vars do ambiente)
+          // edge_ip = IP do SRV-EDGE: so dele o PHP aceita o cabecalho X-Entra-Email
+          'entra'   => {{ entra_login | default(false) | bool | ternary('true', 'false') }},
+          'edge_ip' => '{{ hostvars[groups['edge'][0]]['ansible_host'] }}',
       ];
   no_log: true
+
+# Login Entra do admin do dashgamer (mesma ideia do finops, sem segredo)
+- name: entra.php do dashgamer
+  ansible.builtin.copy:
+    dest: /etc/gobirudo-games/entra.php
+    owner: root
+    group: www-data
+    mode: "0640"
+    content: |
+      <?php
+      // Gerenciado pelo Ansible - NAO editar a mao
+      // entra   = mostra o botao "Entrar com conta Microsoft" no /admin/login
+      // edge_ip = IP do SRV-EDGE: so dele o PHP aceita o cabecalho X-Entra-Email
+      return [
+          'entra'   => {{ entra_login | default(false) | bool | ternary('true', 'false') }},
+          'edge_ip' => '{{ hostvars[groups['edge'][0]]['ansible_host'] }}',
+      ];
 
 # 7) Um vhost por site. O Apache escolhe pelo nome pedido (ServerName).
 #    Licao aprendida: o 1o arquivo em ordem alfabetica vira o site padrao.
@@ -188,6 +210,41 @@
   ansible.builtin.file:
     src: /etc/apache2/conf-available/urls-limpas.conf
     dest: /etc/apache2/conf-enabled/urls-limpas.conf
+    state: link
+  ignore_errors: "{{ ansible_check_mode }}"
+  notify: Reiniciar Apache
+
+# 10) Seguranca do Apache (revisao de 11/12)
+#     zz- no nome: carrega DEPOIS do security.conf do Ubuntu e vence ele
+- name: Config de seguranca do Apache
+  ansible.builtin.copy:
+    dest: /etc/apache2/conf-available/zz-gobirudo-seguranca.conf
+    mode: "0644"
+    content: |
+      # Gerenciado pelo Ansible - revisao de seguranca
+      # Nao contar versao do Apache/sistema em erros e cabecalhos
+      ServerTokens Prod
+      ServerSignature Off
+      # Metodo TRACE desligado (so serve para debug e ataque)
+      TraceEnable Off
+      # Sem listagem de pasta (ex.: /css/ nao mostra a lista de arquivos)
+      <Directory /var/www/>
+          Options -Indexes
+      </Directory>
+      # Pasta de capas: so imagem. Mesmo que alguem consiga subir um .php
+      # aqui, o Apache NUNCA executa nem entrega (defesa extra)
+      <Directory /var/www/uploads_loja>
+          Options -Indexes -ExecCGI
+          <FilesMatch "\.(php|phtml|phar|php[0-9])$">
+              Require all denied
+          </FilesMatch>
+      </Directory>
+  notify: Reiniciar Apache
+
+- name: Ativar config de seguranca do Apache
+  ansible.builtin.file:
+    src: /etc/apache2/conf-available/zz-gobirudo-seguranca.conf
+    dest: /etc/apache2/conf-enabled/zz-gobirudo-seguranca.conf
     state: link
   ignore_errors: "{{ ansible_check_mode }}"
   notify: Reiniciar Apache

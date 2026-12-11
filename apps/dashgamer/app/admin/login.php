@@ -13,6 +13,16 @@ if (usuarioLogado() !== null) {
 
 $erro = null;
 
+// Volta do login Entra que nao deu certo (admin/entra.php manda o motivo)
+$errosEntra = [
+    'indisponivel' => 'Login Microsoft indisponível. Use usuário e senha.',
+    'sem-conta'    => 'Essa conta Microsoft não está ligada a nenhum usuário.',
+];
+if (isset($errosEntra[$_GET['entra'] ?? ''])) {
+    $erro = $errosEntra[$_GET['entra']];
+}
+$entraAtivo = !empty(configEntra()['entra']);
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     validarCsrf();
     $pdo = conectar();
@@ -62,6 +72,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <label>Usuário <input name="usuario" required maxlength="40" autocomplete="username" autofocus></label>
     <label>Senha <input type="password" name="senha" required autocomplete="current-password"></label>
     <button type="submit" class="btn pri">Entrar</button>
+    <?php if ($entraAtivo): ?>
+    <!-- 2a opcao: conta Entra (Microsoft). O login acima continua como plano B. -->
+    <div class="login-ou"><span>ou</span></div>
+    <a class="btn login-entra" href="/admin/entra">
+        <svg viewBox="0 0 21 21" width="16" height="16" aria-hidden="true">
+            <rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/>
+            <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
+        </svg>
+        Entrar com conta Microsoft
+    </a>
+    <?php endif; ?>
     <a href="/" class="voltar">← voltar ao site</a>
 </form>
 </body>

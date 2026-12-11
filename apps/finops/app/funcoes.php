@@ -108,3 +108,43 @@ function nome_pessoa($codigo, array $pessoas) {
     }
     return implode('/', $nomes);
 }
+
+// ---------------------------------------------------------------------
+// ICONE DA CATEGORIA (desenho SVG pequeno ao lado do nome)
+// icone_categoria('Saúde') -> <svg ...>coracao com cruz</svg>
+// - A chave do mapa e SEM acento e minuscula: 'Saúde', 'SAUDE' e 'saude'
+//   caem no mesmo desenho.
+// - stroke="currentColor": o desenho pega a cor do texto, e o CSS
+//   (.icone-cat) poe a cor do tema. Nada de imagem externa.
+// - Categoria nova sem desenho no mapa: usa a "etiqueta" generica.
+// ---------------------------------------------------------------------
+function icone_categoria($nome) {
+    // Desenhos 24x24 (so os "tracos"; o <svg> em volta e igual para todos)
+    $mapa = [
+        'aluguel'      => '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+        'luz'          => '<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>',
+        'estudo'       => '<path d="M2 9l10-5 10 5-10 5-10-5z"/><path d="M6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5"/><path d="M22 9v6"/>',
+        'extra'        => '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3z"/>',
+        'guardar'      => '<path d="M19 12a7 5.5 0 1 1-14 0 7 5.5 0 0 1 14 0z"/><path d="M8 17v3M16 17v3"/><path d="M10 8.5h4"/><circle cx="16" cy="11" r=".6"/><path d="M19 11h2"/>',
+        'investimento' => '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+        'salario'      => '<path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/><path d="M3 7l2-3h11"/><circle cx="17" cy="14" r="1"/>',
+        'cartao'       => '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+        'internet'     => '<path d="M2 9a15 15 0 0 1 20 0"/><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r=".8"/>',
+        'agua'         => '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+        'mercado'      => '<path d="M2 3h3l2.5 12h11l2-8H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/>',
+        'transporte'   => '<path d="M5 17H3v-5l2-5h14l2 5v5h-2"/><path d="M3 12h18"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9.5 17h5"/>',
+        'saude'        => '<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/><path d="M12 9v5M9.5 11.5h5"/>',
+        'assinaturas'  => '<path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
+    ];
+    // Generico (categoria sem desenho): etiqueta de preco com furinho
+    $generico = '<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.3"/>';
+
+    // Tira acento e deixa minusculo: "Saúde" -> "saude", "ÁGUA" -> "agua"
+    $chave = strtr(mb_strtolower(trim((string) $nome), 'UTF-8'),
+        ['á' => 'a', 'à' => 'a', 'â' => 'a', 'ã' => 'a', 'é' => 'e', 'ê' => 'e',
+         'í' => 'i', 'ó' => 'o', 'ô' => 'o', 'õ' => 'o', 'ú' => 'u', 'ç' => 'c']);
+
+    return '<svg class="icone-cat" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"'
+         . ' stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+         . ($mapa[$chave] ?? $generico) . '</svg>';
+}

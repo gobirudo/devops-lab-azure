@@ -2,7 +2,7 @@
 # =====================================================
 # role nginx - SRV-EDGE (o garcom)
 # Recebe o visitante, cuida do HTTPS, pede login Entra quando
-# o site tem "entra: true" e repassa ao backend (SRV-APP, SRV-DEV-APP...)
+# o site tem "entra: true" (so nas rotas de entra_rotas, se tiver) e repassa ao backend (SRV-APP, SRV-DEV-APP...)
 # Lista de sites: group_vars/all/vars.yml (variavel sites)
 # =====================================================
 
@@ -115,6 +115,15 @@
 
           # Navegador passa a usar so https neste dominio por 1 ano
           add_header Strict-Transport-Security "max-age=31536000" always;
+          # Cabecalhos de seguranca (revisao 11/12):
+          # nosniff = navegador nao "adivinha" tipo de arquivo (evita rodar script disfarcado)
+          add_header X-Content-Type-Options "nosniff" always;
+          # SAMEORIGIN = outro site nao consegue abrir o nosso dentro de um iframe (clickjacking)
+          add_header X-Frame-Options "SAMEORIGIN" always;
+          # Ao clicar num link externo, nao manda o caminho completo da pagina
+          add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+          # Esconde a versao do PHP que o backend anuncia (X-Powered-By)
+          proxy_hide_header X-Powered-By;
       {% if item.entra %}
 
           # ---------- Login Entra ID (oauth2-proxy em 127.0.0.1:4180) ----------
@@ -139,10 +148,33 @@
               proxy_set_header Content-Length "";
               proxy_pass_request_body off;
           }
-          # Toda pagina deste site passa pelo porteiro
+      {% if item.entra_rotas | default([]) | length == 0 %}
+          # Sem entra_rotas: TODA pagina deste site passa pelo porteiro
           auth_request /oauth2/auth;
           # Nao logado (401)? Vai para o login da Microsoft e volta para a mesma pagina
           error_page 401 = /oauth2/start?rd=$scheme://$host$request_uri;
+      {% else %}
+          # Com entra_rotas: SO estas rotas passam pelo porteiro, o resto e publico.
+          # Hoje e a rota do botao "Entrar com conta Microsoft": o login normal
+          # (usuario e senha) fica aberto como plano B.
+          # Ficam ANTES das outras regex: no Nginx a 1a regex que casa vence.
+          # Sem limit_req aqui: anonimo nem chega no PHP (para no Entra antes).
+      {% for rota in item.entra_rotas %}
+          location ~ {{ rota }} {
+              # Pergunta ao porteiro antes de repassar
+              auth_request /oauth2/auth;
+              # Nao logado (401)? Login da Microsoft e volta para a mesma pagina
+              error_page 401 = /oauth2/start?rd=$scheme://$host$request_uri;
+              # Quem logou: o porteiro responde X-Auth-Request-Email (set_xauthrequest)
+              auth_request_set $entra_email $upstream_http_x_auth_request_email;
+              proxy_pass http://{{ item.backend }};
+              include /etc/nginx/proxy_params;
+              # O PHP le este cabecalho. Quem escreve e o Nginx (sobrescreve o
+              # que vier do navegador), entao ninguem consegue falsificar.
+              proxy_set_header X-Entra-Email $entra_email;
+          }
+      {% endfor %}
+      {% endif %}
       {% endif %}
 
           # Paginas de login (com ou sem .php): limite de tentativas
@@ -150,6 +182,8 @@
               limit_req zone=login burst=5 nodelay;
               proxy_pass http://{{ item.backend }};
               include /etc/nginx/proxy_params;
+              # Apaga X-Entra-Email vindo de fora (valor vazio = nao repassa)
+              proxy_set_header X-Entra-Email "";
           }
 
           # Todo o resto: repassa para a cozinha do ambiente
@@ -157,6 +191,8 @@
           location / {
               proxy_pass http://{{ item.backend }};
               include /etc/nginx/proxy_params;
+              # Apaga X-Entra-Email vindo de fora (so a rota do Entra escreve ele)
+              proxy_set_header X-Entra-Email "";
               # WebSocket e streaming (Guacamole): conexao longa, sem buffer
               proxy_http_version 1.1;
               proxy_set_header Upgrade $http_upgrade;

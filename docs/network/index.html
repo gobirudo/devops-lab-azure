@@ -89,7 +89,7 @@ button:focus-visible{outline:2px solid var(--edge);outline-offset:2px}
 .steps li:not(:last-child)::after{content:"";position:absolute;left:12px;top:30px;bottom:4px;width:2px;background:color-mix(in srgb,var(--sc) 30%,transparent)}
 #node h3{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #node .ip{font:600 14px "JetBrains Mono",monospace;color:var(--nc,var(--edge));background:color-mix(in srgb,var(--nc,var(--edge)) 12%,transparent);border:1px solid color-mix(in srgb,var(--nc,var(--edge)) 40%,transparent);padding:2px 8px;border-radius:8px}
-.kv{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 12px;margin-top:12px;font-size:15px}
+.kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px 12px;margin-top:12px;font-size:15px}
 .kv dt{color:var(--mute)}
 .kv dd{margin:0}
 .pills{display:flex;flex-wrap:wrap;gap:6px}
@@ -358,8 +358,8 @@ const NODES = [
   {id:'gh',x:846,y:22,w:220,h:82,c:C.git,name:'GitHub',role:'repositório monorepo',ip:'develop · main',ic:'⎇'},
   {id:'entra',x:1140,y:22,w:236,h:82,c:C.entra,name:'Entra ID',role:'login Microsoft + MFA',ip:'OIDC',ic:'⛨'},
 
-  {id:'edge',x:452,y:226,w:240,h:128,c:C.edge,name:'SRV-EDGE',role:'Nginx · TLS · oauth2-proxy',ip:'10.10.1.5 · IP público',ic:'N'},
-  {id:'mgmt',x:712,y:226,w:240,h:128,c:C.mgmt,name:'SRV-MGMT',role:'Ansible · Jenkins · Git',ip:'10.10.1.4 · IP público',ic:'A'},
+  {id:'edge',x:452,y:226,w:240,h:128,c:C.edge,name:'SRV-EDGE',role:'Nginx · TLS · oauth2-proxy',ip:'10.10.1.5 (privado)',ic:'N'},
+  {id:'mgmt',x:712,y:226,w:240,h:128,c:C.mgmt,name:'SRV-MGMT',role:'Ansible · Jenkins · Git',ip:'10.10.1.4 (privado)',ic:'A'},
   {id:'blob',x:68,y:226,w:256,h:96,c:C.sto,name:'Blob · backups',role:'dumps + uploads',ip:'Managed Identity',ic:'⛁'},
 
   {id:'app',x:70,y:522,w:262,h:84,c:C.prd,name:'SRV-APP',role:'Apache + PHP-FPM',ip:'10.20.1.4',ic:'P'},
@@ -459,8 +459,8 @@ const INFO = {
   adm:{r:'O administrador, de casa ou do trabalho.',k:{Caminhos:'SSH no MGMT (só o IP dele) · Guacamole pelo navegador',Jenkins:'túnel SSH até a 8080'}},
   gh:{r:'Monorepo com apps/, ansible/ e Jenkinsfile.',k:{Branches:'develop → DEV · main → PRD',Aprovação:'merge do PR'}},
   entra:{r:'Tenant do lab. App registrado para o oauth2-proxy.',k:{Protege:'dev-dashgamer · dev-financas · guac',Regra:'só usuário atribuído ao app, com MFA'}},
-  edge:{r:'O garçom: único servidor aberto ao mundo.',k:{Roda:'Nginx · Certbot · oauth2-proxy',Aceita:['Internet 80/443','MGMT 22'],Nega:['resto da VNet'],Roles:'common · nginx · oauth2proxy'}},
-  mgmt:{r:'O almoxarifado: de onde sai toda configuração.',k:{Roda:'Ansible · Jenkins · Git',Aceita:['IP do admin 22','Guacamole 22'],Nega:['8080 para todos','resto da VNet'],Roles:'common'}},
+  edge:{r:'O garçom: único servidor aberto ao mundo.',k:{'IP público':'sim (não exibido aqui)',Roda:'Nginx · Certbot · oauth2-proxy',Aceita:['Internet 80/443','MGMT 22'],Nega:['resto da VNet'],Roles:'common · nginx · oauth2proxy'}},
+  mgmt:{r:'O almoxarifado: de onde sai toda configuração.',k:{'IP público':'sim, SSH só do IP do admin',Roda:'Ansible · Jenkins · Git',Aceita:['IP do admin 22','Guacamole 22'],Nega:['8080 para todos','resto da VNet'],Roles:'common'}},
   blob:{r:'Storage Account no RG-006, container de backups.',k:{Escreve:'SRV-DB e SRV-APP via Managed Identity',Limpeza:'regra de ciclo de vida'}},
   app:{r:'A cozinha de produção: dashgamer e financas.',k:{Roda:'Apache · PHP-FPM',Aceita:['EDGE 80','MGMT 80/22'],Nega:['resto da VNet'],Roles:'common · web · backup'}},
   db:{r:'A despensa de produção.',k:{Roda:'MariaDB · db_games · db_financas',Aceita:['SRV-APP 3306','MGMT 22'],Nega:['resto da VNet'],Roles:'common · mariadb · backup'}},
@@ -567,7 +567,7 @@ for(const n of NODES){
   el('text',{x:tx,y:cy+(big?6:7),class:'n-role'},g,n.role);
   el('text',{x:tx,y:cy+(big?28:25),class:'n-ip',fill:n.c},g,n.ip);
   if(big){
-    const tags=n.id==='edge'?['443','TLS','Entra']:['Jenkins','Ansible','Vault'];
+    const tags=n.id==='edge'?['IP público','443','TLS']:['IP público','Ansible'];
     let ox=tx;for(const t of tags){const w=t.length*7.4+14;el('rect',{x:ox,y:cy+38,width:w,height:20,rx:10,fill:n.c,'fill-opacity':.12,stroke:n.c,'stroke-opacity':.4},g);el('text',{x:ox+w/2,y:cy+52,'text-anchor':'middle',class:'n-ip',fill:n.c,style:'font-size:11.5px'},g,t);ox+=w+6}
   }
   nodeEls[n.id]=g;

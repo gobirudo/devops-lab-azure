@@ -3,10 +3,24 @@
  * Login do admin: sessão protegida, token CSRF e freio contra força bruta.
  */
 
-const PROXY_CONFIAVEL  = '10.10.10.11';  // SRV-EDGE (Nginx)
+const PROXY_CONFIAVEL  = '10.10.10.11';  // SRV-EDGE antigo (so se faltar o entra.php)
 const SESSAO_MINUTOS   = 30;
 const MAX_TENTATIVAS   = 5;
 const JANELA_MINUTOS   = 15;
+
+/* Config do login Entra, escrita pelo Ansible em /etc/gobirudo-games/entra.php
+ * entra   = true mostra o botao "Entrar com conta Microsoft"
+ * edge_ip = IP do SRV-EDGE (unico que pode mandar o cabecalho X-Entra-Email) */
+function configEntra(): array
+{
+    static $cfg = null;
+    if ($cfg === null) {
+        $arquivo = '/etc/gobirudo-games/entra.php';
+        $cfg = is_file($arquivo) ? (array) require $arquivo : [];
+        $cfg += ['entra' => false, 'edge_ip' => ''];
+    }
+    return $cfg;
+}
 
 function iniciarSessao(): void
 {
@@ -18,7 +32,9 @@ function iniciarSessao(): void
         'path'     => '/admin',
         'httponly' => true,       // JavaScript não lê o cookie
         'samesite' => 'Strict',   // outro site não consegue usar sua sessão
-        'secure'   => !empty($_SERVER['HTTPS']),
+        // Sempre Secure: o Apache recebe HTTP do Nginx (HTTPS fica no EDGE),
+        // entao $_SERVER['HTTPS'] vinha vazio e o cookie ia SEM Secure
+        'secure'   => true,
     ]);
     session_start();
 }
@@ -93,7 +109,8 @@ function ipCliente(): string
 {
     $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
     // Só confia no cabeçalho se a requisição veio do nosso Nginx
-    if ($ip === PROXY_CONFIAVEL && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+    $proxy = configEntra()['edge_ip'] ?: PROXY_CONFIAVEL;
+    if ($ip === $proxy && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
         $lista = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']);
         $real  = trim(end($lista));
         if (filter_var($real, FILTER_VALIDATE_IP)) return $real;
