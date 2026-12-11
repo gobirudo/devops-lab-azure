@@ -2228,3 +2228,29 @@ body {
 
 /* 43. Projecao so leitura: as 2 ultimas linhas (aporte e rendimento) menores */
 .conta-sobra li:nth-last-child(-n+2) { font-size: 11px; }
+
+/* =====================================================================
+   44. ICONES DAS CATEGORIAS (icone_categoria em funcoes.php)
+   O desenho usa stroke="currentColor"; aqui ele ganha a cor de destaque
+   do tema (--azul muda em cada tema, claro ou escuro). Apagar esta secao
+   = icones ficam da cor do texto, nada quebra.
+   ===================================================================== */
+.icone-cat { flex: none; width: 14px; height: 14px; color: var(--azul); }
+
+/* Etiqueta da tabela de Contas: icone + nome lado a lado */
+.etiqueta { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.etiqueta .icone-cat { margin-left: -1px; }
+
+/* Painel > Gastos por categoria: icone antes do nome (coluna um pouco maior) */
+.barras li { grid-template-columns: 104px 1fr 96px; }
+.barra-nome { display: flex; align-items: center; gap: 6px; }
+.barra-nome .icone-cat { width: 13px; height: 13px; }
+
+/* Formulario: icone dentro do menu de categoria, no canto esquerdo */
+.cat-escolha { position: relative; display: block; }
+.cat-escolha .cat-icone {
+  position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  display: flex; pointer-events: none;   /* clique passa direto para o menu */
+}
+.cat-escolha .cat-icone .icone-cat { width: 16px; height: 16px; }
+.formulario .cat-escolha select { padding-left: 32px; }
