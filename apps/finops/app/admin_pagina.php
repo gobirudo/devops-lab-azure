@@ -48,7 +48,7 @@ if (!isset($usuarios)) { exit; }
       <div class="rolagem">
         <table class="tabela tabela-admin">
           <thead>
-            <tr><th>Usuario</th><th>Tipo</th><th>Tema</th><th class="dir">Contas</th><th class="dir">Cartao</th><th>Criado</th><th>Nova senha</th><th></th></tr>
+            <tr><th>Usuario</th><th>Tipo</th><th>Tema</th><th class="dir">Contas</th><th class="dir">Cartao</th><th>Criado</th><th>Conta Entra</th><th>Nova senha</th><th></th></tr>
           </thead>
           <tbody>
           <?php foreach ($usuarios as $u): ?>
@@ -67,6 +67,15 @@ if (!isset($usuarios)) { exit; }
               <td class="dir"><?= e($u['contas']) ?></td>
               <td class="dir"><?= e($u['cartao']) ?></td>
               <td><?= e(date('d/m/Y', strtotime($u['criado_em']))) ?></td>
+              <td>
+                <!-- Conta Microsoft que entra como este usuario (vazio = desliga) -->
+                <form method="post" class="admin-senha admin-entra">
+                  <input type="hidden" name="acao" value="entra">
+                  <input type="hidden" name="id" value="<?= e($u['id']) ?>">
+                  <input type="email" name="email_entra" value="<?= e($u['email_entra'] ?? '') ?>" placeholder="nome@empresa.com" autocomplete="off">
+                  <button class="duplicar">Salvar</button>
+                </form>
+              </td>
               <td>
                 <form method="post" class="admin-senha">
                   <input type="hidden" name="acao" value="senha">
@@ -100,8 +109,11 @@ if (!isset($usuarios)) { exit; }
         <label>Usuario
           <input type="text" name="usuario" maxlength="40" pattern="[a-zA-Z0-9._\-]{3,40}" required>
         </label>
-        <label>Senha
-          <input type="password" name="senha" minlength="6" autocomplete="new-password" required>
+        <label>Senha <small>(vazia = entra so pela conta Entra)</small>
+          <input type="password" name="senha" minlength="6" autocomplete="new-password">
+        </label>
+        <label>Conta Entra <small>(opcional, e-mail Microsoft)</small>
+          <input type="email" name="email_entra" maxlength="255" placeholder="nome@empresa.com" autocomplete="off">
         </label>
         <label>Tipo
           <select name="tipo">

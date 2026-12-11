@@ -1387,6 +1387,19 @@ body {
 }
 [data-escuro] .login-caixa { border-color: rgba(255, 255, 255, .08); }
 
+/* 2a opcao de login: "ou" + botao da conta Microsoft (Entra) */
+.login-ou { display: flex; align-items: center; gap: 10px; margin: 16px 0 12px; color: var(--apagado); font-size: 12px; }
+.login-ou::before, .login-ou::after { content: ""; flex: 1; height: 1px; background: var(--campo); }
+.login-entra {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  height: 44px; border-radius: 10px; border: 1px solid var(--campo);
+  background: color-mix(in srgb, #ffffff 55%, var(--branco)); color: var(--texto);
+  font-weight: 600; font-size: 14px; text-decoration: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.login-entra:hover { border-color: var(--marinho2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--marinho2) 15%, transparent); }
+.admin-entra input { width: 210px; }
+
 /* =====================================================================
    34. TOPO CAPRICHADO: todos os controles com a MESMA altura (40px),
    mesmo "vidro", mesmos cantos; icones finos nas abas e no Sair.

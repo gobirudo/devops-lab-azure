@@ -1,5 +1,5 @@
 <?php
-/* Espera: $titulo, $ativo (jogos|perfil|musicas), $usuario */
+/* Espera: $titulo, $ativo (jogos|perfil|musicas|usuarios), $usuario */
 $flash = $_SESSION['flash'] ?? null;
 unset($_SESSION['flash']);
 
@@ -7,6 +7,7 @@ $menuAdmin = [
     'jogos'   => ['/admin/',             '🃏 Jogos'],
     'perfil'  => ['/admin/perfil.php',   '👤 Bio'],
     'musicas' => ['/admin/musicas.php',  '♪ Músicas'],
+    'usuarios' => ['/admin/usuarios.php', '🔑 Usuários'],
 ];
 ?>
 <!doctype html>

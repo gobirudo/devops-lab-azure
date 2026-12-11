@@ -28,16 +28,16 @@ session_set_cookie_params([
 session_name('finops');
 session_start();
 
-// Pagina de login e sair nao precisam estar logado
+// Pagina de login, login Entra e sair nao precisam estar logado
 $pagina = basename($_SERVER['SCRIPT_NAME']);
-if (empty($_SESSION['logado']) && !in_array($pagina, ['login.php', 'sair.php'], true)) {
+if (empty($_SESSION['logado']) && !in_array($pagina, ['login.php', 'entra.php', 'sair.php'], true)) {
     header('Location: login.php');
     exit;
 }
 
 // Cracha antigo (de antes dos varios usuarios) nao tem o numero do dono:
 // pede login de novo para saber de quem sao os dados.
-if (!empty($_SESSION['logado']) && empty($_SESSION['uid']) && !in_array($pagina, ['login.php', 'sair.php'], true)) {
+if (!empty($_SESSION['logado']) && empty($_SESSION['uid']) && !in_array($pagina, ['login.php', 'entra.php', 'sair.php'], true)) {
     $_SESSION = [];
     header('Location: login.php');
     exit;
