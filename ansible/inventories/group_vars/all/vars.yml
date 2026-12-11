@@ -8,21 +8,26 @@ storage_account: gobirudobackupprd
 backup_container: backups
 
 # Sites que o EDGE publica (role nginx)
-# backend = VM que atende | entra = exige login Entra ID antes
+# backend     = VM que atende
+# entra       = true liga o login Entra ID neste site
+# entra_rotas = ONDE o Entra pede login (lista de regex do Nginx).
+#               O resto do site fica publico e o app decide sozinho.
+#               Sem entra_rotas (ou lista vazia) = o site INTEIRO pede Entra.
+#   dashgamer: '^/admin(/|$)'      = area secreta /admin (login do rodape)
+#   financas : '^/login(\.php)?$'  = so a pagina de login do app
+#              (o resto ja manda pro login pela sessao do PHP)
+# Sites PRD seguem sem Entra (entra: false) ate testar no DEV.
 sites:
   - { nome: dashgamer, dominio: dashgamer.gobirudo.online, backend: SRV-APP, entra: false }
   - { nome: financas, dominio: financas.gobirudo.online, backend: SRV-APP, entra: false }
-  - { nome: dev-dashgamer, dominio: dev-dashgamer.gobirudo.online, backend: SRV-DEV-APP, entra: true }
-  - { nome: dev-financas, dominio: dev-financas.gobirudo.online, backend: SRV-DEV-APP, entra: true }
+  - { nome: dev-dashgamer, dominio: dev-dashgamer.gobirudo.online, backend: SRV-DEV-APP, entra: true, entra_rotas: ['^/admin(/|$)'] }
+  - { nome: dev-financas, dominio: dev-financas.gobirudo.online, backend: SRV-DEV-APP, entra: true, entra_rotas: ['^/login(\.php)?$'] }
 
 # Chave do MGMT (Ansible e Jenkins)
 chave_mgmt: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFvWqYb0k90hm7ux9ldcAm5yL7aHnYxQB4OnPW4FG+do ansible@PRD-MGMT"
 
 # Chave do PC do Juan (login de admin)
 chave_pc: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN2Ss452VbkCeDwAijSUliDcK/QutZchQlbiKzW3bU4P juan-casa"
-
-# Login Entra ID (oauth2-proxy no EDGE) - IDs nao sao segredo
-# Versao do oauth2-proxy (github.com/oauth2-proxy/oauth2-proxy/releases)
 
 # Login Entra ID (oauth2-proxy no EDGE) - IDs nao sao segredo
 entra_tenant_id: "b0e8e487-0a44-4998-a56f-b5344c836c49"
