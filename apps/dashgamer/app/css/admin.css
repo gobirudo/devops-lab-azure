@@ -200,6 +200,12 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #f5c54255; border
     box-shadow: 0 20px 60px -20px #000;
 }
 .caixa-login .btn { width: 100%; margin-top: 6px; }
+/* 2a opcao de login: "ou" + botao da conta Microsoft (Entra) */
+.login-ou { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; color: var(--suave); font-size: .75rem; }
+.login-ou::before, .login-ou::after { content: ""; flex: 1; height: 1px; background: var(--linha); }
+.btn.login-entra { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; text-decoration: none; }
+.form-entra { display: flex; gap: 6px; align-items: center; }
+.form-entra input { min-width: 200px; }
 .voltar { display: block; margin-top: 14px; color: var(--suave); font-size: .8rem; text-align: center; text-decoration: none; }
 
 /* ---------- Responsivo ---------- */

@@ -145,21 +145,24 @@
           # Nao logado (401)? Vai para o login da Microsoft e volta para a mesma pagina
           error_page 401 = /oauth2/start?rd=$scheme://$host$request_uri;
       {% else %}
-          # Com entra_rotas: SO estas rotas passam pelo porteiro, o resto e publico
-          # (o app continua com o login proprio dele depois do Entra).
+          # Com entra_rotas: SO estas rotas passam pelo porteiro, o resto e publico.
+          # Hoje e a rota do botao "Entrar com conta Microsoft": o login normal
+          # (usuario e senha) fica aberto como plano B.
           # Ficam ANTES das outras regex: no Nginx a 1a regex que casa vence.
           # Sem limit_req aqui: anonimo nem chega no PHP (para no Entra antes).
-          # Futuro "2 logins" (local + Entra): basta trocar a rota daqui por
-          # uma rota so do botao Entra (ex.: '^/entrar/entra') e deixar o
-          # login local publico.
       {% for rota in item.entra_rotas %}
           location ~ {{ rota }} {
               # Pergunta ao porteiro antes de repassar
               auth_request /oauth2/auth;
               # Nao logado (401)? Login da Microsoft e volta para a mesma pagina
               error_page 401 = /oauth2/start?rd=$scheme://$host$request_uri;
+              # Quem logou: o porteiro responde X-Auth-Request-Email (set_xauthrequest)
+              auth_request_set $entra_email $upstream_http_x_auth_request_email;
               proxy_pass http://{{ item.backend }};
               include /etc/nginx/proxy_params;
+              # O PHP le este cabecalho. Quem escreve e o Nginx (sobrescreve o
+              # que vier do navegador), entao ninguem consegue falsificar.
+              proxy_set_header X-Entra-Email $entra_email;
           }
       {% endfor %}
       {% endif %}
@@ -170,6 +173,8 @@
               limit_req zone=login burst=5 nodelay;
               proxy_pass http://{{ item.backend }};
               include /etc/nginx/proxy_params;
+              # Apaga X-Entra-Email vindo de fora (valor vazio = nao repassa)
+              proxy_set_header X-Entra-Email "";
           }
 
           # Todo o resto: repassa para a cozinha do ambiente
@@ -177,6 +182,8 @@
           location / {
               proxy_pass http://{{ item.backend }};
               include /etc/nginx/proxy_params;
+              # Apaga X-Entra-Email vindo de fora (so a rota do Entra escreve ele)
+              proxy_set_header X-Entra-Email "";
               # WebSocket e streaming (Guacamole): conexao longa, sem buffer
               proxy_http_version 1.1;
               proxy_set_header Upgrade $http_upgrade;

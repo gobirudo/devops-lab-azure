@@ -9,3 +9,6 @@ web_rede: "10.20.1.%"
 # Nomes dos sites neste ambiente (ServerName no Apache)
 dominio_games: dashgamer.gobirudo.online
 dominio_financas: financas.gobirudo.online
+# Botao "Entrar com conta Microsoft" nos logins dos apps (Entra ID)
+# true so onde o site tem entra: true na lista sites (group_vars/all)
+entra_login: false

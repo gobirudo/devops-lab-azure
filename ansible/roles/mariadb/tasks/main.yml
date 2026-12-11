@@ -102,6 +102,13 @@
     mode: "0640"
   when: not carimbo.stat.exists
 
+# 8b) Dashboard Gamer: a pasta sql/sempre/ tem so scripts idempotentes
+#     (IF NOT EXISTS) que rodam em TODO deploy, mesmo com o carimbo.
+#     E assim que mudancas novas (ex.: coluna email_entra) chegam no banco.
+- name: SQL do dashgamer que roda sempre (pasta sempre/)
+  ansible.builtin.shell: cat /opt/sql/dashgamer/sempre/*.sql | mariadb db_games
+  changed_when: false
+
 # 9) finops: scripts idempotentes (IF NOT EXISTS / INSERT IGNORE), pode rodar sempre
 - name: Importar SQL do finops
   ansible.builtin.shell: cat /opt/sql/finops/*.sql | mariadb db_financas

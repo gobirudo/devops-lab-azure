@@ -59,6 +59,10 @@
       skip_provider_button = true
       # Modo "porteiro": so responde 202 (ok) ou 401 (nao logado) ao Nginx
       upstreams = ["static://202"]
+      # Na resposta 202 manda tambem quem logou (X-Auth-Request-Email).
+      # O Nginx pega esse valor e repassa ao PHP como X-Entra-Email,
+      # so na rota do botao "Entrar com conta Microsoft".
+      set_xauthrequest = true
   no_log: true
   notify: Reiniciar oauth2-proxy
 

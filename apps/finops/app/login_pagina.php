@@ -1,7 +1,8 @@
 <?php
 // =====================================================================
 // login_pagina.php = SO O HTML da tela de login
-// Variaveis que vem do login.php: $erro, $entrou, $usuario
+// Variaveis que vem do login.php (ou entra.php): $erro, $entrou, $usuario,
+// $entra_ativo (mostra o botao da conta Microsoft)
 // =====================================================================
 ?>
 <!DOCTYPE html>
@@ -48,6 +49,17 @@
       <?php endif; ?>
       <button class="salvar login-botao">Entrar</button>
     </form>
+    <?php if (!empty($entra_ativo)): ?>
+    <!-- 2a opcao: conta Entra (Microsoft). O login acima continua como plano B. -->
+    <div class="login-ou"><span>ou</span></div>
+    <a class="login-entra" href="entra">
+      <svg viewBox="0 0 21 21" width="18" height="18" aria-hidden="true">
+        <rect x="1" y="1" width="9" height="9" fill="#f25022"/><rect x="11" y="1" width="9" height="9" fill="#7fba00"/>
+        <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/><rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
+      </svg>
+      Entrar com conta Microsoft
+    </a>
+    <?php endif; ?>
     <?php endif; ?>
   </main>
 

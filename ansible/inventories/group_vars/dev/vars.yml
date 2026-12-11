@@ -6,3 +6,6 @@ db_host: 10.40.1.5
 web_rede: "10.40.1.%"
 dominio_games: dev-dashgamer.gobirudo.online
 dominio_financas: dev-financas.gobirudo.online
+# Botao "Entrar com conta Microsoft" nos logins dos apps (Entra ID)
+# true so onde o site tem entra: true na lista sites (group_vars/all)
+entra_login: true
