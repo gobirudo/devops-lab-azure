@@ -97,6 +97,6 @@
   ansible.builtin.cron:
     name: "Backup gobirudo para Azure Blob"
     user: root
-    minute: "0"
-    hour: "23"
+    minute: "35"
+    hour: "08"
     job: "/usr/local/bin/backup-gobirudo.sh >> /var/log/backup-gobirudo.log 2>&1"
