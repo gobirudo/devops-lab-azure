@@ -1,6 +1,6 @@
 ---
 # =====================================================
-# role web - PRD-WEB (a cozinha)
+# role web - SRV-APP e SRV-DEV-APP (a cozinha)
 # Apache recebe do Nginx e passa o PHP para o PHP-FPM
 # Dois sites no mesmo Apache, separados pelo NOME (ServerName)
 # =====================================================
@@ -118,7 +118,7 @@
     content: |
       # Gerenciado pelo Ansible
       <VirtualHost *:80>
-          ServerName dashgamer.gobirudo.online
+          ServerName {{ dominio_games }}
           DocumentRoot /var/www/dashgamer
           # Capas ficam FORA do codigo (deploy nao apaga)
           Alias /uploads /var/www/uploads_loja
@@ -136,7 +136,7 @@
     content: |
       # Gerenciado pelo Ansible
       <VirtualHost *:80>
-          ServerName financas.gobirudo.online
+          ServerName {{ dominio_financas }}
           DocumentRoot /var/www/finops
           ErrorLog ${APACHE_LOG_DIR}/financas_error.log
           CustomLog ${APACHE_LOG_DIR}/financas_access.log combined

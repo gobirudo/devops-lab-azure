@@ -1,13 +1,10 @@
-# =====================================================
-# .gitignore - arquivos que o Git deve IGNORAR
-# =====================================================
 # Senha do cofre do Ansible (NUNCA no repo)
 .vault_pass
 *.vault_pass
 # Logs e restos do Ansible
 *.log
 *.retry
-# Dumps e backups locais (dados reais nao vao pro GitHub)
+# Dumps e backups locais (dado real nao vai pro GitHub)
 *.sql.gz
 *.tar.gz
 migracao/

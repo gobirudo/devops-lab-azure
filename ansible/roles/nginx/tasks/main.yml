@@ -1,8 +1,9 @@
 ---
 # =====================================================
-# role nginx - PRD-EDGE (o garcom)
-# Recebe o visitante, cuida do HTTPS e repassa ao PRD-WEB
-# O certificado (Let's Encrypt) e gerenciado AQUI
+# role nginx - SRV-EDGE (o garcom)
+# Recebe o visitante, cuida do HTTPS, pede login Entra quando
+# o site tem "entra: true" e repassa ao backend (SRV-APP, SRV-DEV-APP...)
+# Lista de sites: group_vars/all/vars.yml (variavel sites)
 # =====================================================
 
 # 1) Nginx + certbot (cliente do Let's Encrypt)
@@ -29,7 +30,7 @@
     state: absent
   notify: Recarregar Nginx
 
-# 4) Ajustes globais: limite de tentativas no login, compressao, cache TLS
+# 4) Ajustes globais: limite no login, compressao, cache TLS
 - name: Config global do gobirudo
   ansible.builtin.copy:
     dest: /etc/nginx/conf.d/gobirudo.conf
@@ -38,12 +39,17 @@
       # Gerenciado pelo Ansible
       # Ate 10 tentativas por minuto por IP nas paginas de login (anti forca bruta)
       limit_req_zone $binary_remote_addr zone=login:1m rate=10r/m;
-      # Compactar texto (gzip on ja vem ligado no nginx.conf do Ubuntu)
+      # Compactar texto
       gzip_types text/css application/javascript image/svg+xml application/json;
       # Nao mostrar a versao do Nginx nas paginas de erro
       server_tokens off;
       # Reaproveitar sessoes TLS (HTTPS mais rapido)
       ssl_session_cache shared:SSL:10m;
+      # WebSocket (o Guacamole usa): so pede "upgrade" quando o navegador pede
+      map $http_upgrade $connection_upgrade {
+          default upgrade;
+          ''      close;
+      }
   notify: Recarregar Nginx
 
 # 5) Porta 80 de cada site: responde o desafio e manda o resto para https
@@ -76,12 +82,11 @@
   loop: "{{ sites }}"
   notify: Recarregar Nginx
 
-# 6) Recarrega AGORA (e nao no fim) para o desafio ja funcionar
+# 6) Recarrega AGORA para o desafio ja funcionar
 - name: Aplicar porta 80 antes do certbot
   ansible.builtin.meta: flush_handlers
 
-# 7) Pede o certificado SO se ainda nao existe (creates = idempotente)
-#    deploy-hook: quando renovar sozinho, recarrega o Nginx
+# 7) Certificado SO se ainda nao existe (creates = idempotente)
 - name: Pedir certificado Let's Encrypt
   ansible.builtin.command: >
     certbot certonly --webroot -w /var/www/letsencrypt
@@ -92,13 +97,13 @@
     creates: "/etc/letsencrypt/live/{{ item.dominio }}/fullchain.pem"
   loop: "{{ sites }}"
 
-# 8) Porta 443 de cada site: cadeado + repasse para o PRD-WEB
+# 8) Porta 443 de cada site: cadeado + (login Entra) + repasse ao backend
 - name: Sites porta 443
   ansible.builtin.copy:
     dest: "/etc/nginx/sites-available/{{ item.nome }}-https"
     mode: "0644"
     content: |
-      # Gerenciado pelo Ansible - HTTPS do {{ item.dominio }}
+      # Gerenciado pelo Ansible - HTTPS do {{ item.dominio }} -> {{ item.backend }}
       server {
           listen 443 ssl http2;
           server_name {{ item.dominio }};
@@ -110,19 +115,50 @@
 
           # Navegador passa a usar so https neste dominio por 1 ano
           add_header Strict-Transport-Security "max-age=31536000" always;
+      {% if item.entra %}
 
-          # Paginas de login: com limite de tentativas
-          location ~ login\.php$ {
+          # ---------- Login Entra ID (oauth2-proxy em 127.0.0.1:4180) ----------
+          # Rotas do proprio porteiro: inicio do login, retorno da Microsoft, sair
+          location /oauth2/ {
+              auth_request off;
+              proxy_pass http://127.0.0.1:4180;
+              proxy_set_header Host $host;
+              proxy_set_header X-Real-IP $remote_addr;
+              proxy_set_header X-Forwarded-Proto $scheme;
+              proxy_set_header X-Auth-Request-Redirect $request_uri;
+          }
+          # Pergunta rapida "esta logado?" (202 = sim, 401 = nao)
+          location = /oauth2/auth {
+              auth_request off;
+              proxy_pass http://127.0.0.1:4180;
+              proxy_set_header Host $host;
+              proxy_set_header X-Forwarded-Proto $scheme;
+              proxy_set_header Content-Length "";
+              proxy_pass_request_body off;
+          }
+          # Toda pagina deste site passa pelo porteiro
+          auth_request /oauth2/auth;
+          # Nao logado (401)? Vai para o login da Microsoft e volta para a mesma pagina
+          error_page 401 = /oauth2/start?rd=$scheme://$host$request_uri;
+      {% endif %}
+
+          # Paginas de login (com ou sem .php): limite de tentativas
+          location ~ /login(\.php)?$ {
               limit_req zone=login burst=5 nodelay;
-              proxy_pass http://PRD-WEB;
+              proxy_pass http://{{ item.backend }};
               include /etc/nginx/proxy_params;
           }
 
-          # Todo o resto: repassa para a cozinha
+          # Todo o resto: repassa para a cozinha do ambiente
           # proxy_params manda o Host original (o Apache escolhe o site por ele)
           location / {
-              proxy_pass http://PRD-WEB;
+              proxy_pass http://{{ item.backend }};
               include /etc/nginx/proxy_params;
+              # WebSocket e streaming (Guacamole): conexao longa, sem buffer
+              proxy_http_version 1.1;
+              proxy_set_header Upgrade $http_upgrade;
+              proxy_set_header Connection $connection_upgrade;
+              proxy_buffering off;
           }
       }
   loop: "{{ sites }}"

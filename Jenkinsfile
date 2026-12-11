@@ -58,6 +58,7 @@ pipeline {
                         sshUserPrivateKey(credentialsId: 'ansible-ssh', keyFileVariable: 'SSH_KEY')
                     ]) {
                         sh '''
+                            export ANSIBLE_VAULT_PASSWORD_FILE="$VAULT_FILE"
                             echo "===== 3. SIMULACAO (--check) ====="
                             ansible-playbook playbooks/site.yml --limit 'prd:!mgmt' --vault-password-file "$VAULT_FILE" --private-key "$SSH_KEY" --check --diff
                             echo "===== 4. DEPLOY ====="

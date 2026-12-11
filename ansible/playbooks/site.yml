@@ -1,34 +1,31 @@
 ---
 # =====================================================
 # site.yml - PLAYBOOK MESTRE (o ambiente inteiro, na ordem)
-# Uso: ansible-playbook playbooks/site.yml
-# So um grupo: ansible-playbook playbooks/site.yml --limit web
+# So PRD:    ansible-playbook playbooks/site.yml --limit prd
+# So DEV:    ansible-playbook playbooks/site.yml --limit dev
+# So backup: ansible-playbook playbooks/site.yml --tags backup
 # =====================================================
 
-# 1) Base em todos (nome, hosts, fuso, pacotes, SSH)
-- name: Base em todos os servidores
-  hosts: prd
+# 1) Base em todas as Linux (Windows fica fora)
+- name: Base em todos os servidores Linux
+  hosts: "all:!windows"
   become: true
   roles:
     - common
 
-# 2) Banco antes do site (o site precisa do banco)
-- name: Servidor de banco
+# 2) Bancos (SRV-DB e, depois, SRV-DEV-DB)
+- name: Servidores de banco
   hosts: db
   become: true
   roles:
     - mariadb
-    - { role: backup, tags: backup }
-    - { role: backup, tags: backup }
 
-# 3) Cozinha: os 2 sites PHP
-- name: Servidor web
+# 3) Cozinhas: os 2 sites PHP (SRV-APP e, depois, SRV-DEV-APP)
+- name: Servidores web
   hosts: web
   become: true
   roles:
     - web
-    - { role: backup, tags: backup }
-    - { role: backup, tags: backup }
 
 # 4) Garcom por ultimo: so publica quando a cozinha esta pronta
 - name: Proxy reverso com HTTPS
@@ -36,3 +33,10 @@
   become: true
   roles:
     - nginx
+
+# 5) Backup SO de producao: (db OU web) E prd
+- name: Backup para Azure Blob (so PRD)
+  hosts: "db:web:&prd"
+  become: true
+  roles:
+    - { role: backup, tags: backup }
