@@ -153,3 +153,41 @@
     - dashgamer
     - financas
   notify: Reiniciar Apache
+
+# 9) URLs limpas: /colecao em vez de /colecao.php (vale para os 2 apps)
+- name: Ligar mod_rewrite
+  ansible.builtin.command: a2enmod rewrite
+  args:
+    creates: /etc/apache2/mods-enabled/rewrite.load
+  notify: Reiniciar Apache
+
+- name: Regras de URL limpa
+  ansible.builtin.copy:
+    dest: /etc/apache2/conf-available/urls-limpas.conf
+    mode: "0644"
+    content: |
+      # Gerenciado pelo Ansible - URLs sem .php
+      # Um bloco igual para cada pasta de app (o for abaixo repete)
+      {% for app in ['dashgamer', 'finops'] %}
+      <Directory /var/www/{{ app }}>
+          RewriteEngine On
+          # 1) Pediu /pagina.php por GET? Manda (301) para /pagina
+          #    POST fica de fora: formulario de login continua funcionando
+          RewriteCond %{REQUEST_METHOD} =GET
+          RewriteCond %{THE_REQUEST} \s/+([^?\s]*?)\.php[\s?]
+          RewriteRule ^ /%1 [R=301,L,NE]
+          # 2) Pediu /pagina (e nao e pasta)? Entrega pagina.php por dentro
+          RewriteCond %{REQUEST_FILENAME} !-d
+          RewriteCond %{REQUEST_FILENAME}.php -f
+          RewriteRule ^(.+)$ $1.php [L]
+      </Directory>
+      {% endfor %}
+  notify: Reiniciar Apache
+
+- name: Ativar regras de URL limpa
+  ansible.builtin.file:
+    src: /etc/apache2/conf-available/urls-limpas.conf
+    dest: /etc/apache2/conf-enabled/urls-limpas.conf
+    state: link
+  ignore_errors: "{{ ansible_check_mode }}"
+  notify: Reiniciar Apache
