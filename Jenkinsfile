@@ -1,34 +1,36 @@
 // =====================================================
-// Jenkinsfile - a "ordem de servico" da esteira
-// Jenkins le este arquivo do repo e executa os estagios na ordem.
-// Se um estagio falhar, os seguintes NAO rodam (site fica como estava).
+// Jenkinsfile - a "ordem de servico" da esteira (multibranch)
+// develop -> publica no DEV | main -> publica em PRD
+// Se um estagio falhar, os seguintes NAO rodam (site fica como estava)
 // =====================================================
 pipeline {
-    // Roda no proprio Jenkins (PRD-MGMT)
     agent any
 
-    // Gatilho: olha a main no GitHub a cada ~5 min (H = minuto espalhado)
+    // Olha o GitHub a cada ~5 min (H = minuto espalhado)
     triggers {
         pollSCM('H/5 * * * *')
     }
 
     options {
-        // Hora em cada linha do log
         timestamps()
-        // Nunca 2 deploys ao mesmo tempo
         disableConcurrentBuilds()
-        // Guarda so os ultimos 20 builds (disco do MGMT)
         buildDiscarder(logRotator(numToKeepStr: '20'))
     }
 
     environment {
-        // Lab: nao perguntar yes/no no SSH
         ANSIBLE_HOST_KEY_CHECKING = 'False'
-        // Cores no log do Jenkins
         ANSIBLE_FORCE_COLOR = 'true'
+        // Para onde vai: main = producao (sem o MGMT), resto = DEV
+        ALVO = "${env.BRANCH_NAME == 'main' ? 'prd:!mgmt' : 'dev'}"
     }
 
     stages {
+        stage('0. Destino') {
+            steps {
+                echo "Branch ${env.BRANCH_NAME} -> publica em: ${env.ALVO}"
+            }
+        }
+
         // 1) Erro de sintaxe em qualquer PHP para tudo aqui
         stage('1. Validar PHP') {
             steps {
@@ -47,9 +49,7 @@ pipeline {
             }
         }
 
-        // 3) Ensaio: mostra o que MUDARIA, sem mudar nada (--check --diff)
-        // 4) Deploy de verdade
-        // O MGMT fica de fora (prd:!mgmt): o usuario jenkins nao tem sudo nele
+        // 3) Ensaio (--check --diff) e 4) deploy de verdade, so no ALVO
         stage('3. Simular e 4. Deploy') {
             steps {
                 dir('ansible') {
@@ -59,29 +59,39 @@ pipeline {
                     ]) {
                         sh '''
                             export ANSIBLE_VAULT_PASSWORD_FILE="$VAULT_FILE"
-                            echo "===== 3. SIMULACAO (--check) ====="
-                            ansible-playbook playbooks/site.yml --limit 'prd:!mgmt' --vault-password-file "$VAULT_FILE" --private-key "$SSH_KEY" --check --diff
-                            echo "===== 4. DEPLOY ====="
-                            ansible-playbook playbooks/site.yml --limit 'prd:!mgmt' --vault-password-file "$VAULT_FILE" --private-key "$SSH_KEY"
+                            export ANSIBLE_PRIVATE_KEY_FILE="$SSH_KEY"
+                            echo "===== 3. SIMULACAO (--check) em $ALVO ====="
+                            ansible-playbook playbooks/site.yml --limit "$ALVO" --check --diff
+                            echo "===== 4. DEPLOY em $ALVO ====="
+                            ansible-playbook playbooks/site.yml --limit "$ALVO"
                         '''
                     }
                 }
             }
         }
 
-        // 5) Teste de fumaca: os sites respondem de verdade?
-        // -f = falha se o site devolver erro (500, 502...)
-        stage('5. Teste de fumaca') {
+        // 5) Teste de fumaca do DEV: por dentro (DEV tem login Entra por fora)
+        //    -f = falha se o site devolver erro (4xx/5xx)
+        stage('5. Fumaca DEV') {
+            when { not { branch 'main' } }
             steps {
-                sh 'curl -fsS https://dashgamer.gobirudo.online/health.php'
-                sh 'curl -fsS -o /dev/null -w "finops HTTP %{http_code}\\n" https://financas.gobirudo.online/login.php'
+                sh 'curl -fsS -o /dev/null -w "dashgamer DEV HTTP %{http_code}\\n" -H "Host: dev-dashgamer.gobirudo.online" http://SRV-DEV-APP/health.php'
+                sh 'curl -fsS -o /dev/null -w "finops DEV HTTP %{http_code}\\n" -H "Host: dev-financas.gobirudo.online" http://SRV-DEV-APP/login.php'
+            }
+        }
+
+        // 5) Teste de fumaca de PRD: pela internet, igual ao visitante
+        stage('5. Fumaca PRD') {
+            when { branch 'main' }
+            steps {
+                sh 'curl -fsSL -o /dev/null -w "dashgamer PRD HTTP %{http_code}\\n" https://dashgamer.gobirudo.online/health.php'
+                sh 'curl -fsSL -o /dev/null -w "finops PRD HTTP %{http_code}\\n" https://financas.gobirudo.online/login.php'
             }
         }
     }
 
-    // Depois de tudo: mensagem final
     post {
-        success { echo 'DEPLOY OK: os 2 sites responderam.' }
+        success { echo "DEPLOY OK em ${env.ALVO}" }
         failure { echo 'FALHOU: abra o estagio vermelho e leia as ultimas linhas.' }
     }
 }
