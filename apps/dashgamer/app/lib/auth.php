@@ -32,7 +32,9 @@ function iniciarSessao(): void
         'path'     => '/admin',
         'httponly' => true,       // JavaScript não lê o cookie
         'samesite' => 'Strict',   // outro site não consegue usar sua sessão
-        'secure'   => !empty($_SERVER['HTTPS']),
+        // Sempre Secure: o Apache recebe HTTP do Nginx (HTTPS fica no EDGE),
+        // entao $_SERVER['HTTPS'] vinha vazio e o cookie ia SEM Secure
+        'secure'   => true,
     ]);
     session_start();
 }
