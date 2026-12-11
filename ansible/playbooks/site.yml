@@ -32,6 +32,7 @@
   hosts: edge
   become: true
   roles:
+    - oauth2proxy
     - nginx
 
 # 5) Backup SO de producao: (db OU web) E prd

@@ -12,9 +12,20 @@ backup_container: backups
 sites:
   - { nome: dashgamer, dominio: dashgamer.gobirudo.online, backend: SRV-APP, entra: false }
   - { nome: financas, dominio: financas.gobirudo.online, backend: SRV-APP, entra: false }
+  - { nome: dev-dashgamer, dominio: dev-dashgamer.gobirudo.online, backend: SRV-DEV-APP, entra: true }
+  - { nome: dev-financas, dominio: dev-financas.gobirudo.online, backend: SRV-DEV-APP, entra: true }
 
 # Chave do MGMT (Ansible e Jenkins)
 chave_mgmt: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFvWqYb0k90hm7ux9ldcAm5yL7aHnYxQB4OnPW4FG+do ansible@PRD-MGMT"
 
 # Chave do PC do Juan (login de admin)
 chave_pc: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN2Ss452VbkCeDwAijSUliDcK/QutZchQlbiKzW3bU4P juan-casa"
+
+# Login Entra ID (oauth2-proxy no EDGE) - IDs nao sao segredo
+# Versao do oauth2-proxy (github.com/oauth2-proxy/oauth2-proxy/releases)
+
+# Login Entra ID (oauth2-proxy no EDGE) - IDs nao sao segredo
+entra_tenant_id: "b0e8e487-0a44-4998-a56f-b5344c836c49"
+entra_client_id: "516522a6-3953-4d45-8c01-9003223046ba"
+# Versao do oauth2-proxy (github.com/oauth2-proxy/oauth2-proxy/releases)
+oauth2_versao: "v7.15.6"

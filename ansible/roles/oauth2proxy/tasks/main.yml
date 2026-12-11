@@ -1,0 +1,90 @@
+---
+# =====================================================
+# role oauth2proxy - SRV-EDGE (o porteiro do login)
+# O Nginx pergunta a ele "esta logado?" antes de abrir um site
+# Ele manda quem nao esta logado para o login da Microsoft (Entra ID)
+# =====================================================
+
+# 1) Usuario proprio, sem login (se o programa for invadido, nao e root)
+- name: Usuario do oauth2-proxy
+  ansible.builtin.user:
+    name: oauth2-proxy
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+
+# 2) Baixa a versao escolhida em vars.yml (creates = so baixa 1 vez)
+- name: Baixar oauth2-proxy
+  ansible.builtin.unarchive:
+    src: "https://github.com/oauth2-proxy/oauth2-proxy/releases/download/{{ oauth2_versao }}/oauth2-proxy-{{ oauth2_versao }}.linux-amd64.tar.gz"
+    dest: /opt
+    remote_src: true
+    creates: "/opt/oauth2-proxy-{{ oauth2_versao }}.linux-amd64/oauth2-proxy"
+
+# 3) Atalho fixo: trocar de versao = mudar so a variavel
+- name: Atalho /opt/oauth2-proxy
+  ansible.builtin.file:
+    src: "/opt/oauth2-proxy-{{ oauth2_versao }}.linux-amd64"
+    dest: /opt/oauth2-proxy
+    state: link
+  notify: Reiniciar oauth2-proxy
+
+# 4) Config (tem segredo: 0640 e no_log para nao aparecer no log)
+- name: Config do oauth2-proxy
+  ansible.builtin.copy:
+    dest: /etc/oauth2-proxy.cfg
+    owner: root
+    group: oauth2-proxy
+    mode: "0640"
+    content: |
+      # Gerenciado pelo Ansible
+      # So escuta local: quem fala com ele e o Nginx da mesma maquina
+      http_address = "127.0.0.1:4180"
+      # Esta atras do Nginx: confia nos cabecalhos X-Forwarded-*
+      reverse_proxy = true
+      # Login da Microsoft (Entra ID) do seu tenant
+      provider = "entra-id"
+      oidc_issuer_url = "https://login.microsoftonline.com/{{ entra_tenant_id }}/v2.0"
+      oidc_email_claim = "preferred_username"
+      client_id = "{{ entra_client_id }}"
+      client_secret = "{{ vault_oauth2_client_secret }}"
+      # Cookie de sessao: criptografado, so HTTPS, vale para *.gobirudo.online
+      cookie_secret = "{{ vault_oauth2_cookie_secret }}"
+      cookie_secure = true
+      cookie_domains = [".gobirudo.online"]
+      whitelist_domains = [".gobirudo.online"]
+      # Quem entra e decidido no Entra (Assignment required), nao aqui
+      email_domains = ["*"]
+      # Vai direto para a Microsoft, sem tela intermediaria
+      skip_provider_button = true
+      # Modo "porteiro": so responde 202 (ok) ou 401 (nao logado) ao Nginx
+      upstreams = ["static://202"]
+  no_log: true
+  notify: Reiniciar oauth2-proxy
+
+# 5) Servico do systemd (sobe sozinho no boot)
+- name: Servico oauth2-proxy
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/oauth2-proxy.service
+    mode: "0644"
+    content: |
+      # Gerenciado pelo Ansible
+      [Unit]
+      Description=oauth2-proxy (login Entra ID)
+      After=network-online.target
+
+      [Service]
+      User=oauth2-proxy
+      ExecStart=/opt/oauth2-proxy/oauth2-proxy --config=/etc/oauth2-proxy.cfg
+      Restart=on-failure
+
+      [Install]
+      WantedBy=multi-user.target
+  notify: Reiniciar oauth2-proxy
+
+- name: oauth2-proxy ligado
+  ansible.builtin.systemd:
+    name: oauth2-proxy
+    enabled: true
+    state: started
+    daemon_reload: true
