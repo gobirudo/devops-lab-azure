@@ -184,7 +184,7 @@ if (!isset($atual)) { exit; }
         <ul class="barras">
           <?php foreach ($por_categoria as $nome => $valor): ?>
           <li title="<?= e($nome . ': ' . reais($valor)) ?>" data-nome="<?= e($nome) ?>" data-valor="<?= e(round($valor, 2)) ?>">
-            <span class="barra-nome"><?= e($nome) ?></span>
+            <span class="barra-nome"><?= icone_categoria($nome) ?><?= e($nome) ?></span>
             <span class="barra-trilho"><span class="barra" style="width: <?= round($valor / $maior_categoria * 100, 1) ?>%"></span></span>
             <span class="barra-valor"><?= e(reais($valor)) ?></span>
           </li>

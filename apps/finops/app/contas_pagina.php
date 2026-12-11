@@ -120,7 +120,7 @@ if (!isset($lancamentos)) { exit; }
             <td class="col-sel"></td>
             <td>Fatura</td>
             <td><a class="link-cartao" href="cartao.php?mes=<?= e($mes) ?>">Cartao (parte de <?= e($pessoas[1]) ?>) &#8599;</a></td>
-            <td><span class="etiqueta">Cartao</span></td>
+            <td><span class="etiqueta"><?= icone_categoria('Cartao') ?>Cartao</span></td>
             <td class="dir valor-saida"><?= e('- ' . reais($cartao_juan)) ?></td>
             <td class="meio">
               <!-- Pago/Pendente do cartao: vale para este mes (tabela cartao_pago) -->
@@ -140,7 +140,8 @@ if (!isset($lancamentos)) { exit; }
               <td class="col-sel"><input type="checkbox" class="sel" name="selecionados[]" value="<?= e($l['id']) ?>" form="form-selecionados"></td>
               <td class="apagado"><?= e(date('d/m', strtotime($l['data']))) ?></td>
               <td><?= e($l['descricao']) ?></td>
-              <td><span class="etiqueta"><?= e($l['categoria']) ?></span></td>
+              <!-- Icone ao lado do nome (icone_categoria em funcoes.php; ja vem pronto, sem e()) -->
+              <td><span class="etiqueta"><?= icone_categoria($l['categoria']) ?><?= e($l['categoria']) ?></span></td>
               <!-- Entrada = verde, saida = vermelho -->
               <td class="dir valor-<?= e($l['tipo']) ?>"><?= e(($l['tipo'] === 'entrada' ? '+ ' : '- ') . reais($l['valor'])) ?></td>
               <td class="meio">
@@ -208,11 +209,16 @@ if (!isset($lancamentos)) { exit; }
             </select>
           </label>
           <label>Categoria
-            <select name="categoria_id">
-              <?php foreach ($categorias as $c): ?>
-              <option value="<?= e($c['id']) ?>" <?= campo('categoria_id') == $c['id'] ? 'selected' : '' ?>><?= e($c['nome']) ?></option>
-              <?php endforeach; ?>
-            </select>
+            <!-- Icone da categoria escolhida ao lado do menu. Cada <option> leva
+                 o seu desenho em data-icone; o categoria-icone.js troca ao mudar. -->
+            <span class="cat-escolha">
+              <span class="cat-icone"></span>
+              <select name="categoria_id">
+                <?php foreach ($categorias as $c): ?>
+                <option value="<?= e($c['id']) ?>" data-icone="<?= e(icone_categoria($c['nome'])) ?>" <?= campo('categoria_id') == $c['id'] ? 'selected' : '' ?>><?= e($c['nome']) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </span>
           </label>
         </div>
         <label class="check"><input type="checkbox" name="pago" <?= campo('pago') ? 'checked' : '' ?>> Ja esta pago (PG)</label>
@@ -232,6 +238,8 @@ if (!isset($lancamentos)) { exit; }
 <!-- Seletor de mes: clicar no nome do mes abre a grade de meses -->
 <script src="<?= versao('seletor-mes.js') ?>"></script>
 <script src="<?= versao('selecao.js') ?>"></script>
+<!-- Icone ao lado do menu de categoria do formulario -->
+<script src="<?= versao('categoria-icone.js') ?>"></script>
 <script src="<?= versao('efeitos.js') ?>"></script>
 <!-- abas.js: abas Painel | Contas | Cartao tipo "porta de correr" -->
 <script src="<?= versao('abas.js') ?>"></script>
