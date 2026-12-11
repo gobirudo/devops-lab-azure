@@ -60,8 +60,7 @@
     state: link
   notify: Recarregar Nginx
 
-# 4) Pastas: painel (HTML) e banco do GoAccess (guarda o historico
-#    mesmo depois que o logrotate apaga logs antigos)
+# 4) Pasta do painel (HTML)
 - name: Pastas do painel e do historico
   ansible.builtin.file:
     path: "{{ item }}"
@@ -69,12 +68,12 @@
     mode: "0755"
   loop:
     - /var/www/stats
-    - /var/lib/goaccess
 
-# 5) Script que gera o painel
+# 5) Script que gera os paineis: 1 por site + 1 geral + pagina de entrada
+#    Le o log atual + os girados (.1, .gz): ~14 dias de historico (logrotate)
+#    grep "^dominio:" = so as linhas daquele site
 #    --exclude-ip      = ignora seus IPs (cofre)
 #    --ignore-crawlers = ignora robos conhecidos (Google, Bing...)
-#    --persist/--restore = soma com o historico salvo em /var/lib/goaccess
 - name: Script do painel
   ansible.builtin.copy:
     dest: /usr/local/bin/painel-visitas.sh
@@ -82,16 +81,39 @@
     content: |
       #!/bin/bash
       # Gerenciado pelo Ansible (role goaccess)
-      # Gera /var/www/stats/index.html a partir do log de visitas
-      goaccess /var/log/nginx/visitas.log \
-        --log-format=VCOMBINED \
-        --ignore-crawlers \
-      {% for ip in vault_meus_ips | default([]) %}
-        --exclude-ip={{ ip }} \
+      # Gera /var/www/stats/*.html a partir do log de visitas
+      SAIDA=/var/www/stats
+      # Opcoes iguais para todos os paineis
+      OPCOES="--log-format=VCOMBINED --ignore-crawlers {% for ip in vault_meus_ips | default([]) %}--exclude-ip={{ ip }} {% endfor %}"
+      # Todas as linhas dos ultimos dias (zcat -f le .gz e texto normal)
+      todas() { zcat -f /var/log/nginx/visitas.log* 2>/dev/null; }
+
+      # Painel geral (todos os sites juntos)
+      todas | goaccess - $OPCOES --html-report-title="Visitas - todos os sites" -o $SAIDA/geral.html
+
+      # Um painel por site
+      {% for s in (sites | rejectattr('nome', 'equalto', 'stats') | list) + goaccess_extras %}
+      todas | grep "^{{ s.dominio }}:" | goaccess - $OPCOES --html-report-title="Visitas - {{ s.dominio }}" -o $SAIDA/{{ s.nome }}.html
       {% endfor %}
-        --persist --restore --db-path=/var/lib/goaccess \
-        --html-report-title="Visitas gobirudo.online" \
-        -o /var/www/stats/index.html
+
+      # Pagina de entrada com os links
+      cat > $SAIDA/index.html <<'HTML'
+      <!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Visitas gobirudo.online</title>
+      <style>
+      body{background:#0d1117;color:#e6edf3;font-family:sans-serif;max-width:640px;margin:40px auto;padding:0 16px}
+      a{display:block;background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;margin:10px 0;color:#58a6ff;text-decoration:none;font-size:18px}
+      a:hover{border-color:#58a6ff}
+      </style></head><body>
+      <h1>📊 Visitas por site</h1>
+      <p>Ultimos ~14 dias, sem robos e sem os seus IPs. Atualiza a cada 10 min.</p>
+      <a href="geral.html">🌐 Todos os sites juntos</a>
+      {% for s in (sites | rejectattr('nome', 'equalto', 'stats') | list) + goaccess_extras %}
+      <a href="{{ s.nome }}.html">{{ s.dominio }}</a>
+      {% endfor %}
+      </body></html>
+      HTML
   no_log: true
 
 # 6) Roda a cada 10 minutos

@@ -1,0 +1,6 @@
+---
+# Sites com vhost manual no EDGE (fora da lista "sites"), que tambem
+# ganham painel proprio. Os da lista "sites" entram sozinhos.
+goaccess_extras:
+  - { nome: diagrama, dominio: diagrama.gobirudo.online }
+  - { nome: blueprint, dominio: blueprint.gobirudo.online }
