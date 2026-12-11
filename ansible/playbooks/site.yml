@@ -1,26 +1,26 @@
 ---
 # =====================================================
 # site.yml - PLAYBOOK MESTRE (o ambiente inteiro, na ordem)
-# So PRD:  ansible-playbook playbooks/site.yml --limit prd
-# So DEV:  ansible-playbook playbooks/site.yml --limit dev
+# So PRD:    ansible-playbook playbooks/site.yml --limit prd
+# So DEV:    ansible-playbook playbooks/site.yml --limit dev
 # So backup: ansible-playbook playbooks/site.yml --tags backup
 # =====================================================
 
-# 1) Base em TODAS as maquinas (PRD e DEV)
-- name: Base em todos os servidores
-  hosts: all
+# 1) Base em todas as Linux (Windows fica fora)
+- name: Base em todos os servidores Linux
+  hosts: "all:!windows"
   become: true
   roles:
     - common
 
-# 2) Bancos (PRD-DB e, quando existir, DEV-DB)
+# 2) Bancos (SRV-DB e, depois, SRV-DEV-DB)
 - name: Servidores de banco
   hosts: db
   become: true
   roles:
     - mariadb
 
-# 3) Cozinhas: os 2 sites PHP (PRD-WEB e DEV-WEB)
+# 3) Cozinhas: os 2 sites PHP (SRV-APP e, depois, SRV-DEV-APP)
 - name: Servidores web
   hosts: web
   become: true
@@ -34,8 +34,7 @@
   roles:
     - nginx
 
-# 5) Backup SO de producao
-#    db:web:&prd = (grupo db OU grupo web) E que esteja no grupo prd
+# 5) Backup SO de producao: (db OU web) E prd
 - name: Backup para Azure Blob (so PRD)
   hosts: "db:web:&prd"
   become: true

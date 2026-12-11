@@ -15,7 +15,7 @@
   ansible.builtin.blockinfile:
     path: /etc/hosts
     block: |
-      {% for h in groups['prd'] %}
+      {% for h in groups['all'] %}
       {{ hostvars[h].ansible_host }} {{ h }}
       {% endfor %}
 
@@ -41,14 +41,16 @@
     update_cache: true
     cache_valid_time: 86400
 
-
-# 6) Garante a chave do MGMT no usuario ubuntu (drift: se alguem apagar, volta)
-- name: Autorizar chave do MGMT
+# 5) Garante as chaves do MGMT e do PC no adminjuan (drift: se alguem apagar, volta)
+- name: Autorizar chaves do MGMT e do PC
   ansible.posix.authorized_key:
     user: adminjuan
-    key: "{{ chave_mgmt }}"
+    key: "{{ item }}"
+  loop:
+    - "{{ chave_mgmt }}"
+    - "{{ chave_pc }}"
 
-# 7) Hardening do SSH: so chave, root nao loga direto
+# 6) Hardening do SSH: so chave, root nao loga direto
 #    validate testa a config ANTES de gravar (erro aqui nao derruba o SSH)
 - name: SSH seguro
   ansible.builtin.copy:
@@ -56,8 +58,8 @@
     mode: "0644"
     content: |
       # Gerenciado pelo Ansible - nao editar a mao
-      # Mantemos PasswordAuthentication yes durante o lab caso use senha no Azure
-      PasswordAuthentication yes
+      # Senha desligada: entra so com chave (ou Entra ID)
+      PasswordAuthentication no
       PermitRootLogin no
       PubkeyAuthentication yes
     validate: /usr/sbin/sshd -t -f %s

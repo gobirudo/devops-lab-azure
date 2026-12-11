@@ -1,6 +1,6 @@
 ---
 # =====================================================
-# role mariadb - servidor de banco (PRD-DB)
+# role mariadb - servidor de banco (SRV-DB e SRV-DEV-DB)
 # Cria db_games (Dashboard Gamer) e db_financas (finops)
 # Root do MariaDB entra pelo socket (quem e root no Linux entra sem senha)
 # =====================================================
@@ -21,7 +21,7 @@
     enabled: true
 
 # 3) Escutar no IP privado (padrao de fabrica e so 127.0.0.1)
-#    Quem pode entrar continua limitado pelo SG e pelo usuario
+#    Quem pode entrar continua limitado pelo NSG e pelo usuario
 - name: Escutar no IP privado
   ansible.builtin.copy:
     dest: /etc/mysql/mariadb.conf.d/99-gobirudo.cnf
