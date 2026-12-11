@@ -34,6 +34,7 @@
   roles:
     - oauth2proxy
     - nginx
+    - goaccess
 
 # 5) Backup SO de producao: (db OU web) E prd
 - name: Backup para Azure Blob (so PRD)
