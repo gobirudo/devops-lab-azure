@@ -27,6 +27,8 @@ $menuAdmin = [
         <?php foreach ($menuAdmin as $chave => [$href, $nome]): ?>
             <a href="<?= $href ?>"<?= $chave === $ativo ? ' aria-current="page"' : '' ?>><?= $nome ?></a>
         <?php endforeach; ?>
+        <?php /* Painel de visitas (GoAccess no SRV-EDGE, pede login Microsoft) */ ?>
+        <a href="https://stats.gobirudo.online/" target="_blank" rel="noopener">📊 Visitas</a>
         <a href="/" target="_blank">↗ Ver site</a>
     </nav>
     <form method="post" action="/admin/sair.php" class="sair">

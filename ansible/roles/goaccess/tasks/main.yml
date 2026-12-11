@@ -1,0 +1,102 @@
+---
+# =====================================================
+# role goaccess - SRV-EDGE (o contador de visitas)
+# O Nginx anota cada visita em /var/log/nginx/visitas.log (com o dominio).
+# A cada 10 min o GoAccess le esse log e gera um painel HTML em /var/www/stats.
+# O painel abre em https://stats.gobirudo.online, atras do login Microsoft
+# (item "stats" na lista sites, group_vars/all/vars.yml).
+# Seus IPs ficam FORA da contagem: lista vault_meus_ips no cofre (vault.yml).
+# =====================================================
+
+# 1) Instala o GoAccess (vem no apt do Ubuntu)
+- name: Instalar GoAccess
+  ansible.builtin.apt:
+    name: goaccess
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
+
+# 2) Log extra com o DOMINIO na frente (o access.log padrao nao diz qual site)
+#    Formato VCOMBINED do GoAccess: "dominio:porta ip - usuario [data] ..."
+#    O access.log normal continua igual; este e um 2o arquivo.
+#    O logrotate do Nginx (/var/log/nginx/*.log) ja gira este arquivo tambem.
+- name: Log de visitas no Nginx
+  ansible.builtin.copy:
+    dest: /etc/nginx/conf.d/visitas.conf
+    mode: "0644"
+    content: |
+      # Gerenciado pelo Ansible (role goaccess)
+      # Formato com o dominio ($host) na frente, para separar por site
+      log_format visitas '$host:$server_port $remote_addr - $remote_user [$time_local] '
+                         '"$request" $status $body_bytes_sent '
+                         '"$http_referer" "$http_user_agent"';
+      # Todo site grava aqui (alem do access.log normal)
+      access_log /var/log/nginx/visitas.log visitas;
+  notify: Recarregar Nginx
+
+# 3) Servidor interno (so 127.0.0.1) que entrega o painel.
+#    Quem fala com o mundo e o server 443 do stats (role nginx), que
+#    pede login Microsoft e repassa para ca.
+- name: Servidor local do painel
+  ansible.builtin.copy:
+    dest: /etc/nginx/sites-available/stats-local
+    mode: "0644"
+    content: |
+      # Gerenciado pelo Ansible (role goaccess)
+      server {
+          # So a propria maquina alcanca esta porta
+          listen 127.0.0.1:8090;
+          root /var/www/stats;
+          index index.html;
+          # Nao conta quem olha o painel (usa so o access.log normal)
+          access_log /var/log/nginx/access.log;
+      }
+  notify: Recarregar Nginx
+
+- name: Ativar servidor local do painel
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/stats-local
+    dest: /etc/nginx/sites-enabled/stats-local
+    state: link
+  notify: Recarregar Nginx
+
+# 4) Pastas: painel (HTML) e banco do GoAccess (guarda o historico
+#    mesmo depois que o logrotate apaga logs antigos)
+- name: Pastas do painel e do historico
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - /var/www/stats
+    - /var/lib/goaccess
+
+# 5) Script que gera o painel
+#    --exclude-ip      = ignora seus IPs (cofre)
+#    --ignore-crawlers = ignora robos conhecidos (Google, Bing...)
+#    --persist/--restore = soma com o historico salvo em /var/lib/goaccess
+- name: Script do painel
+  ansible.builtin.copy:
+    dest: /usr/local/bin/painel-visitas.sh
+    mode: "0750"
+    content: |
+      #!/bin/bash
+      # Gerenciado pelo Ansible (role goaccess)
+      # Gera /var/www/stats/index.html a partir do log de visitas
+      goaccess /var/log/nginx/visitas.log \
+        --log-format=VCOMBINED \
+        --ignore-crawlers \
+      {% for ip in vault_meus_ips | default([]) %}
+        --exclude-ip={{ ip }} \
+      {% endfor %}
+        --persist --restore --db-path=/var/lib/goaccess \
+        --html-report-title="Visitas gobirudo.online" \
+        -o /var/www/stats/index.html
+  no_log: true
+
+# 6) Roda a cada 10 minutos
+- name: Cron do painel
+  ansible.builtin.cron:
+    name: painel-visitas
+    minute: "*/10"
+    job: /usr/local/bin/painel-visitas.sh >/dev/null 2>&1
