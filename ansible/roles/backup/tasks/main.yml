@@ -51,8 +51,8 @@
       export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
       export TZ="America/Sao_Paulo"
 
-      STORAGE_ACCOUNT="gobirudobackupprd"
-      CONTAINER="backups"
+      STORAGE_ACCOUNT="{{ storage_account }}"
+      CONTAINER="{{ backup_container }}"
       PASTA="/var/backups/gobirudo"
       DATA=$(date +%Y-%m-%d_%H-%M)
       MAQUINA=$(hostname)

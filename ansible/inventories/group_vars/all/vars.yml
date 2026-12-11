@@ -7,7 +7,7 @@
 db_host: 10.20.1.5
 
 # Rede de onde o banco aceita login dos sites (sub-rede do WEB)
-# % = qualquer final (192.168.20.qualquer)
+# % = qualquer final (10.20.1.qualquer)
 web_rede: "10.20.1.%"
 
 # Sites publicados: nome curto e dominio (usados no Apache e no Nginx)
@@ -17,8 +17,9 @@ sites:
   - nome: financas
     dominio: financas.gobirudo.online
 
-# Bucket S3 de backup (Etapa 0.2)
-backup_bucket: gobirudo-backup-infrastructure-prd
+# Storage Account e container do backup (Azure Blob)
+storage_account: gobirudobackupprd
+backup_container: backups
 
 # Chave publica do MGMT (Ansible garante ela no ubuntu de todas as VMs)
 chave_mgmt: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFvWqYb0k90hm7ux9ldcAm5yL7aHnYxQB4OnPW4FG+do ansible@PRD-MGMT"
