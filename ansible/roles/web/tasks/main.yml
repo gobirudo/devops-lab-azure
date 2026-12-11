@@ -189,4 +189,5 @@
     src: /etc/apache2/conf-available/urls-limpas.conf
     dest: /etc/apache2/conf-enabled/urls-limpas.conf
     state: link
+  ignore_errors: "{{ ansible_check_mode }}"
   notify: Reiniciar Apache
