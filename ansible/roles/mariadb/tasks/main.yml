@@ -70,7 +70,9 @@
     login_unix_socket: /run/mysqld/mysqld.sock
   loop:
     - { usuario: app_games, senha: "{{ vault_games_db_senha }}", priv: "db_games.*:SELECT,INSERT,UPDATE,DELETE" }
-    - { usuario: finops, senha: "{{ vault_finops_db_senha }}", priv: "db_financas.*:ALL" }
+    # finops tinha ALL; o app so le/grava dados. Criar/alterar tabela e
+    # papel dos .sql, que rodam como root pelo socket (revisao 11/12)
+    - { usuario: finops, senha: "{{ vault_finops_db_senha }}", priv: "db_financas.*:SELECT,INSERT,UPDATE,DELETE" }
   no_log: true
 
 # 7) Leva os scripts SQL dos 2 apps para o DB

@@ -51,9 +51,15 @@
       # Cookie de sessao: criptografado, so HTTPS, vale para *.gobirudo.online
       cookie_secret = "{{ vault_oauth2_cookie_secret }}"
       cookie_secure = true
+      # JavaScript nao le o cookie e outro site nao usa ele (revisao 11/12)
+      cookie_httponly = true
+      cookie_samesite = "lax"
+      # Login Microsoft vale 12 h (padrao era 7 dias)
+      cookie_expire = "12h"
       cookie_domains = [".gobirudo.online"]
       whitelist_domains = [".gobirudo.online"]
-      # Quem entra e decidido no Entra (Assignment required), nao aqui
+      # Quem entra e decidido no Entra (Assignment required = SIM no portal)
+      # e, nos apps, so quem tem email_entra ligado na tabela usuarios
       email_domains = ["*"]
       # Vai direto para a Microsoft, sem tela intermediaria
       skip_provider_button = true

@@ -115,6 +115,15 @@
 
           # Navegador passa a usar so https neste dominio por 1 ano
           add_header Strict-Transport-Security "max-age=31536000" always;
+          # Cabecalhos de seguranca (revisao 11/12):
+          # nosniff = navegador nao "adivinha" tipo de arquivo (evita rodar script disfarcado)
+          add_header X-Content-Type-Options "nosniff" always;
+          # SAMEORIGIN = outro site nao consegue abrir o nosso dentro de um iframe (clickjacking)
+          add_header X-Frame-Options "SAMEORIGIN" always;
+          # Ao clicar num link externo, nao manda o caminho completo da pagina
+          add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+          # Esconde a versao do PHP que o backend anuncia (X-Powered-By)
+          proxy_hide_header X-Powered-By;
       {% if item.entra %}
 
           # ---------- Login Entra ID (oauth2-proxy em 127.0.0.1:4180) ----------
