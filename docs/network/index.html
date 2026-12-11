@@ -3,505 +3,612 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Caminho do pacote</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<title>Arquitetura do lab DevOps · gobirudo</title>
+<meta name="description" content="Lab DevOps no Azure: hub-and-spoke, DEV e PRD, Jenkins, Ansible, Entra ID, backup em Blob e um app on-premises em Docker.">
+<meta name="theme-color" content="#060a12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060a12'/%3E%3Ccircle cx='32' cy='18' r='7' fill='%2322d3ee'/%3E%3Ccircle cx='14' cy='46' r='6' fill='%233ddc84'/%3E%3Ccircle cx='32' cy='46' r='6' fill='%23a78bfa'/%3E%3Ccircle cx='50' cy='46' r='6' fill='%23ff9f43'/%3E%3Cpath d='M32 25v15M28 23 16 40M36 23l12 17' stroke='%23e8eef7' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE everyday, aula de rede em dois níveis: leigo (analogias) e profissional (raiz)
-   IDEA o diagrama neon da VPC-PRD ganha vida: um pacote viaja salto a salto, com cabeçalho e porteiros
-   PICTURE a VPC inteira em SVG largo, com trilha brilhante, pacote animado e bloqueios marcados
-   COLOUR fundo azul-noite fixo, verde pública, ciano app, azul dados, âmbar crachá, laranja NAT, vermelho ataque
-   TYPE Inter 800 títulos + Inter texto, JetBrains Mono para IPs, portas e tabelas
-   LAYOUT título, seletor de modo e abas no topo, cena larga, controles, narração + painéis lado a lado; no celular empilha */
-:root{color-scheme:dark;--bg:#0c131e;--panel:#131c2a;--panel2:#18233a;--line:#25344b;--ink:#e8eef7;--mute:#97a8bf;--pub:#3ddc84;--app:#22d3ee;--data:#4aa3ff;--sg:#ffb547;--nat:#ff9f43;--ans:#c8f04a;--bad:#ff4d6d;--eice:#ff7ad9;--sc:var(--app)}
+/* =====================================================
+   Arquitetura do lab DevOps (Azure) - pagina publica
+   Fonte da verdade: blueprint do lab
+   Sem segredos, sem IP publico, sem senha (pagina aberta)
+   ===================================================== */
+:root{
+  color-scheme:dark;
+  --bg:#060a12;--bg2:#0a1120;--panel:#0e1626;--panel2:#132036;--line:#1f2d45;--line2:#2a3b58;
+  --ink:#e8eef7;--mute:#93a4bd;--dim:#5d6f8a;
+  --edge:#22d3ee;--mgmt:#c8f04a;--prd:#3ddc84;--dev:#a78bfa;--ponte:#ff9f43;--sec:#ff5fa2;
+  --sto:#4aa3ff;--entra:#5b9dff;--git:#e8eef7;--home:#ffcc4d;--bad:#ff4d6d;
+  --visit:#22d3ee;--login:#5b9dff;--cicd:#c8f04a;--admin:#ff9f43;--backup:#ffcc4d;
+  --sc:var(--edge);
+}
 *{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
 html,body{background:var(--bg)}
-body{color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
-.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-.wrap{max-width:1240px;margin:0 auto}
+body{margin:0;color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(900px 500px at 15% -10%,rgba(34,211,238,.13),transparent 60%),
+    radial-gradient(800px 500px at 95% 10%,rgba(167,139,250,.12),transparent 60%),
+    radial-gradient(700px 600px at 50% 110%,rgba(61,220,132,.08),transparent 60%);}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.35;
+  background-image:linear-gradient(rgba(120,150,200,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(120,150,200,.07) 1px,transparent 1px);
+  background-size:44px 44px;mask-image:linear-gradient(#000,transparent 70%)}
+main,header,footer{position:relative;z-index:1}
+.wrap{max-width:1280px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
 .mono,code{font-family:"JetBrains Mono",ui-monospace,monospace}
-h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;font-weight:800}
-.lead{color:var(--mute);max-width:68ch;margin:0 0 18px}
-.mode{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin:0 0 16px}
-.mode button{font:700 15px Inter,sans-serif;color:var(--mute);background:none;border:0;border-radius:9px;min-height:44px;padding:0 18px;cursor:pointer}
-.mode button small{display:block;font-weight:400;font-size:13px;margin-top:-4px}
-.mode button[aria-pressed=true]{background:var(--ink);color:#0c131e}
-.mode button[aria-pressed=true] small{color:#3b4a60}
-.tabs{display:flex;flex-wrap:wrap;gap:8px}
-.tab{font:600 15px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:10px 16px 10px 12px;min-height:44px;cursor:pointer;display:flex;align-items:center;gap:8px}
-.tab i{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
-.tab:hover{border-color:var(--c)}
-.tab[aria-selected=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--panel));box-shadow:0 0 0 1px var(--c) inset}
-button:focus-visible{outline:2px solid var(--sc);outline-offset:2px}
-.stage{background:#0a1019;border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.scroll{overflow-x:auto;scrollbar-width:thin}
-#scene{display:block;width:100%;min-width:860px;height:auto}
-.hint{display:none;color:var(--mute);font-size:13px;padding:6px 12px 0}
-@media(max-width:880px){.hint{display:block}}
-.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px;border-top:1px solid var(--line);background:var(--panel)}
-.ctl button{font:600 15px Inter,sans-serif;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 16px;cursor:pointer}
-.ctl button:hover{border-color:var(--sc)}
-.ctl #play{background:var(--sc);color:#071019;border-color:var(--sc);min-width:120px}
-.ctl .sp{margin-left:auto;display:flex;gap:4px;align-items:center;color:var(--mute);font-size:14px}
-.ctl .sp button{padding:0 12px}
-.ctl .sp button[aria-pressed=true]{border-color:var(--sc);color:var(--sc)}
-.bar{height:3px;background:var(--line)}
-.bar b{display:block;height:100%;width:0;background:var(--sc);box-shadow:0 0 8px var(--sc);transition:width .3s}
-.info{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin-top:16px}
-@media(max-width:820px){.info{grid-template-columns:minmax(0,1fr)}}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
-.cnt{color:var(--sc);font:600 14px Inter,sans-serif;margin:0 0 4px}
-#tt{font-size:clamp(22px,2.6vw,28px);line-height:1.15;letter-spacing:-.01em;margin:0 0 10px}
-#nn{margin:0 0 12px;max-width:72ch}
-body.pro #nn{font-size:15.5px}
-.ana{border-left:3px solid var(--sc);background:color-mix(in srgb,var(--sc) 8%,transparent);padding:10px 14px;border-radius:0 10px 10px 0;margin:0 0 12px}
-.ana b{color:var(--sc)}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{font:600 14px "JetBrains Mono",monospace;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);overflow-wrap:anywhere}
-.chip.ok{color:var(--pub);border-color:color-mix(in srgb,var(--pub) 50%,transparent)}
-.chip.no{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 50%,transparent)}
-.chip.warn{color:var(--sg);border-color:color-mix(in srgb,var(--sg) 50%,transparent)}
-.chip.cmd{color:var(--ans)}
-.steps{list-style:none;margin:16px 0 0;padding:14px 0 0;border-top:1px solid var(--line);display:grid;gap:2px}
-.steps button{all:unset;box-sizing:border-box;display:flex;gap:10px;width:100%;padding:7px 8px;border-radius:8px;cursor:pointer;color:var(--mute);font-size:15px}
-.steps button span{font:600 13px "JetBrains Mono",monospace;width:22px;flex:none;padding-top:2px}
-.steps button:hover{background:var(--panel2);color:var(--ink)}
-.steps .done{color:var(--ink)}
-.steps .cur{background:color-mix(in srgb,var(--sc) 14%,transparent);color:var(--ink);font-weight:600}
-.steps .cur span{color:var(--sc)}
-.side{display:grid;gap:16px;align-content:start}
-.side h3{margin:0 0 10px;font-size:17px}
-.hdr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;align-items:baseline;margin:0}
-.hdr dt{color:var(--mute);font-size:14px}
-.hdr dd{margin:0;font:600 15px "JetBrains Mono",monospace;overflow-wrap:anywhere;padding:2px 6px;border-radius:6px}
-.hdr dd small{display:block;font:400 13px Inter,sans-serif;color:var(--mute)}
-.hdr dd.fl{animation:fl 1.6s ease-out}
-@keyframes fl{0%{background:var(--sc);color:#071019}100%{background:transparent}}
-.note{color:var(--mute);font-size:14px;margin:10px 0 0}
-.tb{width:100%;border-collapse:collapse;font:13px "JetBrains Mono",monospace}
-.tb th{text-align:left;color:var(--mute);font:600 13px Inter,sans-serif;padding:4px 6px 6px 0;border-bottom:1px solid var(--line)}
-.tb td{padding:7px 6px 7px 0;overflow-wrap:anywhere;border-bottom:1px solid color-mix(in srgb,var(--line) 50%,transparent);transition:background .3s}
-.tb tr.hit td{color:var(--pub);background:color-mix(in srgb,var(--pub) 10%,transparent)}
-.tb tr.hitn td{color:var(--nat);background:color-mix(in srgb,var(--nat) 10%,transparent)}
-.tb tr.warn td{color:var(--sg);background:color-mix(in srgb,var(--sg) 10%,transparent)}
-.tb .empty td{color:var(--bad)}
-.tb caption{text-align:left;font:700 13px Inter,sans-serif;color:var(--ink);padding:8px 0 4px}
-.deny{color:var(--bad);font:600 13px "JetBrains Mono",monospace;margin:8px 0 0}
-.pecas h2{font-size:clamp(26px,3vw,34px);letter-spacing:-.02em;line-height:1.1;margin:0 0 6px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px;margin-top:18px}
-.p{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--c);border-radius:12px;padding:16px 18px}
-.p h4{margin:0;font-size:18px}
-.p .an{color:var(--c);font-weight:600;margin:0 0 8px;font-size:15px}
-.p p{margin:0 0 8px;font-size:15px}
-.p .op{color:var(--mute);font-size:14px}
-.p q{display:block;font-size:14px;color:var(--ink);border-left:2px solid var(--c);padding-left:10px;quotes:none}
-.p code{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
-footer{color:var(--mute);font-size:14px}
+code{font-size:.88em;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap}
+a{color:var(--edge)}
+
+/* ---------- topo ---------- */
+.top{padding-top:clamp(28px,5vw,64px);padding-bottom:20px}
+.kick{display:inline-flex;align-items:center;gap:10px;font:600 13px "JetBrains Mono",monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--edge);
+  border:1px solid color-mix(in srgb,var(--edge) 40%,transparent);background:color-mix(in srgb,var(--edge) 8%,transparent);padding:6px 12px;border-radius:999px}
+.kick i{width:8px;height:8px;border-radius:50%;background:var(--prd);box-shadow:0 0 10px var(--prd);animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+h1{font-size:clamp(38px,6.4vw,76px);line-height:1;letter-spacing:-.035em;margin:18px 0 14px;font-weight:900}
+h1 .g{background:linear-gradient(90deg,var(--edge),var(--dev) 55%,var(--sec));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 24px rgba(34,211,238,.25))}
+.lead{color:var(--mute);font-size:clamp(16px,1.6vw,19px);max-width:70ch;margin:0}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:28px}
+@media(max-width:860px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats .s:last-child{grid-column:1/-1}}
+.s{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:14px 16px;position:relative;overflow:hidden}
+.s::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c);box-shadow:0 0 14px var(--c)}
+.s b{display:block;font-size:30px;line-height:1.1;font-weight:800;color:var(--c);text-shadow:0 0 18px color-mix(in srgb,var(--c) 45%,transparent)}
+.s span{color:var(--mute);font-size:14px}
+
+/* ---------- secoes ---------- */
+section{padding-block:clamp(28px,4vw,52px)}
+.h2{display:flex;align-items:baseline;gap:14px;margin:0 0 8px}
+.h2 .n{font:700 14px "JetBrains Mono",monospace;color:var(--sc)}
+h2{font-size:clamp(26px,3.2vw,38px);letter-spacing:-.02em;line-height:1.1;margin:0;font-weight:800}
+.sub{color:var(--mute);margin:0 0 22px;max-width:75ch}
+
+/* ---------- diagrama ---------- */
+.flows{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.fb{font:600 15px Inter,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 16px 0 12px;display:inline-flex;align-items:center;gap:9px;cursor:pointer;transition:.2s}
+.fb i{width:11px;height:11px;border-radius:50%;background:var(--c);box-shadow:0 0 12px var(--c)}
+.fb:hover{border-color:var(--c)}
+.fb[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,var(--panel));box-shadow:0 0 0 1px var(--c) inset,0 0 22px color-mix(in srgb,var(--c) 25%,transparent)}
+button:focus-visible{outline:2px solid var(--edge);outline-offset:2px}
+.stage{position:relative;background:radial-gradient(1200px 600px at 50% 0%,#0d1830,#070c17 70%);border:1px solid var(--line2);border-radius:18px;overflow:hidden;box-shadow:0 30px 80px -30px rgba(0,0,0,.8),0 0 0 1px rgba(34,211,238,.06) inset}
+.scroll{overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line2) transparent;-webkit-overflow-scrolling:touch}
+#svg{display:block;width:100%;min-width:1040px;height:auto}
+.hint{display:none;color:var(--mute);font-size:13px;padding:10px 14px 0}
+@media(max-width:1000px){.hint{display:block}}
+.narr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+@media(max-width:900px){.narr{grid-template-columns:minmax(0,1fr)}}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.card h3{margin:0 0 4px;font-size:20px;letter-spacing:-.01em}
+.card .tag{font:600 12px "JetBrains Mono",monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--sc);margin:0 0 6px}
+.steps{list-style:none;margin:12px 0 0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:0 0 12px 38px;color:#cfd9e8}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font:700 13px "JetBrains Mono",monospace;color:#061018;background:var(--sc);box-shadow:0 0 12px color-mix(in srgb,var(--sc) 50%,transparent)}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:12px;top:30px;bottom:4px;width:2px;background:color-mix(in srgb,var(--sc) 30%,transparent)}
+#node h3{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#node .ip{font:600 14px "JetBrains Mono",monospace;color:var(--nc,var(--edge));background:color-mix(in srgb,var(--nc,var(--edge)) 12%,transparent);border:1px solid color-mix(in srgb,var(--nc,var(--edge)) 40%,transparent);padding:2px 8px;border-radius:8px}
+.kv{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 12px;margin-top:12px;font-size:15px}
+.kv dt{color:var(--mute)}
+.kv dd{margin:0}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font:600 12.5px "JetBrains Mono",monospace;padding:3px 9px;border-radius:999px;border:1px solid var(--line2);background:rgba(255,255,255,.03);color:#cfd9e8}
+.pill.ok{border-color:color-mix(in srgb,var(--prd) 45%,transparent);color:var(--prd)}
+.pill.no{border-color:color-mix(in srgb,var(--bad) 45%,transparent);color:var(--bad)}
+.muted{color:var(--mute)}
+
 /* SVG */
-.sub-t{font:700 15px Inter,sans-serif}
-.sub-s{font:12px "JetBrains Mono",monospace;fill:var(--mute)}
-.nt{font:700 14px Inter,sans-serif;fill:var(--ink)}
-.ns{font:12px "JetBrains Mono",monospace;fill:var(--mute)}
-body:not(.pro) .ns.lg{font:600 12.5px Inter,sans-serif;fill:currentColor}
-.node{opacity:.72;transition:opacity .3s}
-.node.on{opacity:1}
-.node.on .ic{filter:url(#glow)}
-.node.ok .ic{color:var(--pub)}
-.node.no .ic{color:var(--bad)}
-.node.warn .ic{color:var(--sg)}
-svg text{paint-order:stroke;stroke:#0a1019;stroke-width:4px;stroke-linejoin:round}
-.tr-old{fill:none;stroke-width:2;opacity:.28}
-.tr-halo{fill:none;stroke-width:10;opacity:.16;stroke-linecap:round;stroke-linejoin:round}
-.tr-cur{fill:none;stroke-width:2.6;stroke-dasharray:8 7;stroke-linecap:round;stroke-linejoin:round;animation:flow .9s linear infinite}
-@keyframes flow{to{stroke-dashoffset:-15}}
-.tag{font:700 13px Inter,sans-serif;fill:#fff}
-@media(prefers-reduced-motion:reduce){.tr-cur{animation:none}.hdr dd.fl{animation:none}}
+.zone-t{font:800 15px Inter,sans-serif;letter-spacing:.02em}
+.zone-s{font:500 12.5px "JetBrains Mono",monospace;fill:var(--mute)}
+.n-name{font:800 16px "JetBrains Mono",monospace;fill:var(--ink)}
+.n-role{font:500 13px Inter,sans-serif;fill:#b8c6da}
+.n-ip{font:600 12.5px "JetBrains Mono",monospace}
+.lbl{font:600 12px "JetBrains Mono",monospace;paint-order:stroke;stroke:#070c17;stroke-width:5px;stroke-linejoin:round}
+.node{cursor:pointer;transition:opacity .3s}
+.node .box{transition:stroke-width .2s,filter .2s}
+.node:hover .box,.node.sel .box{stroke-width:2.5}
+.node.sel .box{filter:url(#glow)}
+.flow{fill:none;stroke-width:2.4;stroke-linecap:round;stroke-dasharray:1 9;animation:run 1.1s linear infinite;transition:opacity .3s}
+.flow.thick{stroke-width:3}
+.rail{fill:none;stroke-width:7;opacity:.10;stroke-linecap:round;transition:opacity .3s}
+@keyframes run{to{stroke-dashoffset:-20}}
+.pkt{transition:opacity .3s}
+.dimmed{opacity:.07!important}
+.nd{opacity:.28}
+.peer{stroke:#3a4d6e;stroke-width:2;fill:none;stroke-dasharray:6 6}
+.blk text{font:800 13px "JetBrains Mono",monospace}
+@media (prefers-reduced-motion:reduce){.flow{animation:none;stroke-dasharray:none}.pkt{display:none}.kick i{animation:none}}
+
+/* esteira */
+.pipe{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;align-items:stretch}
+@media(max-width:1000px){.pipe{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.pipe{grid-template-columns:minmax(0,1fr)}}
+.st{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px}
+.st .k{font:700 12px "JetBrains Mono",monospace;color:var(--c);letter-spacing:.08em;text-transform:uppercase}
+.st b{display:block;font-size:16px;margin:4px 0 4px}
+.st p{margin:0;color:var(--mute);font-size:14px;line-height:1.45}
+.st::after{content:"";position:absolute;left:0;right:0;top:0;height:2px;border-radius:14px 14px 0 0;background:var(--c);box-shadow:0 0 12px var(--c)}
+.branches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+@media(max-width:700px){.branches{grid-template-columns:minmax(0,1fr)}}
+.br{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--panel)}
+.br .b{font:700 14px "JetBrains Mono",monospace;padding:4px 10px;border-radius:8px;color:#061018;background:var(--c)}
+.br .arr{color:var(--c);font-weight:800}
+
+/* grades */
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:980px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.grid{grid-template-columns:minmax(0,1fr)}}
+.sec{position:relative;padding-left:58px}
+.sec .ic{position:absolute;left:18px;top:20px;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 15%,transparent);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);color:var(--c);font:800 14px "JetBrains Mono",monospace}
+.sec h3{font-size:17px;margin:0 0 4px}
+.sec p{margin:0;color:var(--mute);font-size:15px}
+.nets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:980px){.nets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.nets{grid-template-columns:minmax(0,1fr)}}
+.net{border-top:3px solid var(--c)}
+.net .t{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.net .t b{font-size:18px}
+.net .t span{font:600 13px "JetBrains Mono",monospace;color:var(--c)}
+.net ul{list-style:none;margin:10px 0 0;padding:0}
+.net li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:15px}
+.net li span{color:var(--mute);text-align:right}
+.roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:980px){.roles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.roles{grid-template-columns:minmax(0,1fr)}}
+.role .rn{font:800 17px "JetBrains Mono",monospace;color:var(--mgmt)}
+.role .rw{font:600 12.5px "JetBrains Mono",monospace;color:var(--mute);margin:2px 0 8px}
+.role p{margin:0;color:#c6d2e3;font-size:15px}
+.env{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+@media(max-width:700px){.env{grid-template-columns:minmax(0,1fr)}}
+
+/* backup */
+.tl{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:980px){.tl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.tl{grid-template-columns:minmax(0,1fr)}}
+.tl .card{border-top:3px solid var(--c)}
+.tl .hr{font:800 30px "JetBrains Mono",monospace;color:var(--c);text-shadow:0 0 18px color-mix(in srgb,var(--c) 40%,transparent);line-height:1}
+.tl h3{margin:8px 0 4px;font-size:17px}
+.tl p{margin:0;color:var(--mute);font-size:15px}
+.dr{margin-top:14px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;border:1px dashed color-mix(in srgb,var(--bad) 55%,transparent);background:color-mix(in srgb,var(--bad) 6%,transparent)}
+.dr .big{font:900 22px Inter,sans-serif;color:var(--bad)}
+.stack{display:flex;flex-wrap:wrap;gap:8px}
+.stack span{font:600 14px "JetBrains Mono",monospace;padding:8px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--panel)}
+footer{padding-block:34px 50px;color:var(--mute);font-size:14px;border-top:1px solid var(--line);margin-top:20px}
+footer .row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 </style>
 </head>
 <body>
-
-<header class="band"><div class="wrap">
-<h1>Por onde o pacote anda</h1>
-<p class="lead" id="lead"></p>
-<div class="mode" role="group" aria-label="Nível de detalhe">
- <button data-m="lg" aria-pressed="true">Modo leigo<small>analogias e exemplos</small></button>
- <button data-m="pro" aria-pressed="false">Modo profissional<small>raiz, tudo em detalhe</small></button>
-</div>
-<div class="tabs" id="tabs" role="tablist"></div>
-</div></header>
-
-<main class="band" style="padding-top:0"><div class="wrap">
-<div class="stage">
- <p class="hint">Tela estreita: a cena acompanha o pacote sozinha, e dá pra arrastar para os lados.</p>
- <div class="scroll" id="scr"><svg id="scene" viewBox="0 0 1200 640" role="img" aria-label="Diagrama da VPC-PRD com o pacote animado"></svg></div>
- <div class="bar"><b id="bar"></b></div>
- <div class="ctl">
-  <button id="prev" aria-label="Passo anterior">◀ Anterior</button>
-  <button id="play">▶ Play</button>
-  <button id="next" aria-label="Próximo passo">Próximo ▶</button>
-  <button id="rst">↺ Do começo</button>
-  <div class="sp">Velocidade <button data-s=".6">0,5×</button><button data-s="1" aria-pressed="true">1×</button><button data-s="1.8">2×</button></div>
- </div>
-</div>
-
-<div class="info">
- <section class="card" aria-live="polite">
-  <p class="cnt" id="cnt"></p>
-  <h2 id="tt"></h2>
-  <p id="nn"></p>
-  <div class="ana" id="ana"><b>Analogia:</b> <span></span></div>
-  <div class="chips" id="chips"></div>
-  <ol class="steps" id="list"></ol>
- </section>
- <aside class="side">
-  <div class="card">
-   <h3 id="hh">Cabeçalho do pacote</h3>
-   <dl class="hdr" id="hdr"></dl>
-   <p class="note" id="hnote"></p>
+<header class="top wrap">
+  <span class="kick"><i></i>gobirudo · lab devops · azure</span>
+  <h1>Arquitetura do <span class="g">lab DevOps</span></h1>
+  <p class="lead">Rede hub-and-spoke no Azure com DEV e PRD separados, esteira Jenkins, infraestrutura como código com Ansible, login com Entra ID, backup em Blob e um app pessoal rodando on-premises em Docker. Montado, quebrado e reconstruído do zero.</p>
+  <div class="stats">
+    <div class="s" style="--c:var(--edge)"><b>10</b><span>VMs Linux e Windows</span></div>
+    <div class="s" style="--c:var(--dev)"><b>5</b><span>VNets em hub-and-spoke</span></div>
+    <div class="s" style="--c:var(--prd)"><b>2</b><span>ambientes: DEV e PRD</span></div>
+    <div class="s" style="--c:var(--mgmt)"><b>6</b><span>roles Ansible</span></div>
+    <div class="s" style="--c:var(--bad)"><b>1</b><span>porta para o mundo: o EDGE</span></div>
   </div>
-  <div class="card" id="nat" hidden>
-   <h3 id="natT">Tabela do NAT-GW-PRD</h3>
-   <table class="tb"><thead id="nath"></thead><tbody id="natb"></tbody></table>
-  </div>
-  <div class="card" id="rtc" hidden>
-   <h3>Tabelas de rota</h3>
-   <table class="tb"><caption>RT-PRD-PUB · SUB-PRD-PUB</caption><thead><tr><th>Destino</th><th>Target</th></tr></thead><tbody>
-    <tr data-rt="pub-local"><td>10.20.0.0/16</td><td>local</td></tr><tr data-rt="pub-igw"><td>0.0.0.0/0</td><td>igw-PRD</td></tr></tbody></table>
-   <table class="tb"><caption>RT-PRD-PRIV · SUB-PRD-APP, SUB-PRD-DATA</caption><thead><tr><th>Destino</th><th>Target</th></tr></thead><tbody>
-    <tr data-rt="priv-local"><td>10.20.0.0/16</td><td>local</td></tr><tr data-rt="priv-nat"><td>0.0.0.0/0</td><td>nat-gw-PRD</td></tr></tbody></table>
-   <p class="note">Longest prefix match: o prefixo mais específico ganha.</p>
-  </div>
-  <div class="card" id="sgc" hidden>
-   <h3>Security Groups (inbound)</h3>
-   <table class="tb"><thead><tr><th>Grupo</th><th>Porta</th><th>Origem</th></tr></thead><tbody>
-    <tr data-sg="m22"><td>SG-PRD-MGMT</td><td>TCP 22</td><td>0.0.0.0/0</td></tr>
-    <tr data-sg="e443"><td>SG-PRD-EDGE</td><td>TCP 443</td><td>0.0.0.0/0</td></tr>
-    <tr data-sg="e80"><td>SG-PRD-EDGE</td><td>TCP 80</td><td>0.0.0.0/0</td></tr>
-    <tr data-sg="e22"><td>SG-PRD-EDGE</td><td>TCP 22</td><td>sg-PRD-MGMT</td></tr>
-    <tr data-sg="w80"><td>SG-PRD-WEB</td><td>TCP 80</td><td>sg-PRD-EDGE</td></tr>
-    <tr data-sg="w22"><td>SG-PRD-WEB</td><td>TCP 22</td><td>sg-PRD-MGMT</td></tr>
-    <tr data-sg="d3306"><td>SG-PRD-DB</td><td>TCP 3306</td><td>sg-PRD-WEB</td></tr>
-    <tr data-sg="d22"><td>SG-PRD-DB</td><td>TCP 22</td><td>sg-PRD-MGMT</td></tr>
-   </tbody></table>
-   <p class="deny" id="deny" hidden>Nenhuma regra casou → deny implícito (DROP, sem RST)</p>
-   <p class="note">Outbound: all traffic 0.0.0.0/0 (padrão). Stateful: o retorno de conexão aceita passa sem regra.</p>
-  </div>
-  <div class="card" id="leg">
-   <h3>Legenda</h3>
-   <p class="note" style="margin:0">Linha tracejada brilhante = salto atual. Linha apagada = saltos que já aconteceram. ✕ vermelho = pacote barrado. Escudo = crachá (Security Group).</p>
-  </div>
- </aside>
-</div>
-</div></main>
+</header>
 
-<section class="band pecas"><div class="wrap">
-<h2>As peças do quebra-cabeça</h2>
-<p class="lead" id="plead" style="margin:0"></p>
-<div class="grid" id="pecas"></div>
-</div></section>
+<main>
+<!-- ================= DIAGRAMA ================= -->
+<section class="wrap" id="mapa" style="--sc:var(--edge)">
+  <div class="h2"><span class="n">01</span><h2>O mapa</h2></div>
+  <p class="sub">Escolha um fluxo para ver o caminho acender. Toque em qualquer servidor para ver o que roda nele e quem pode falar com ele.</p>
+  <div class="flows" role="group" aria-label="Fluxos">
+    <button class="fb" data-f="all" aria-pressed="true" style="--c:#e8eef7"><i></i>Tudo</button>
+    <button class="fb" data-f="visit" aria-pressed="false" style="--c:var(--visit)"><i></i>Visitante (HTTPS)</button>
+    <button class="fb" data-f="login" aria-pressed="false" style="--c:var(--login)"><i></i>Login Entra ID</button>
+    <button class="fb" data-f="cicd" aria-pressed="false" style="--c:var(--cicd)"><i></i>Deploy (CI/CD)</button>
+    <button class="fb" data-f="admin" aria-pressed="false" style="--c:var(--admin)"><i></i>Acesso admin</button>
+    <button class="fb" data-f="backup" aria-pressed="false" style="--c:var(--backup)"><i></i>Backup</button>
+  </div>
+  <div class="stage">
+    <p class="hint">Arraste para o lado para ver o mapa inteiro →</p>
+    <div class="scroll">
+      <svg id="svg" viewBox="0 0 1400 1030" role="img" aria-label="Diagrama da arquitetura do lab no Azure">
+        <defs>
+          <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+          <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#22324d"/></pattern>
+        </defs>
+        <g id="zones"></g>
+        <g id="peers"></g>
+        <g id="rails"></g>
+        <g id="paths"></g>
+        <g id="blocks"></g>
+        <g id="nodes"></g>
+        <g id="labels"></g>
+        <g id="pkts"></g>
+      </svg>
+    </div>
+  </div>
+  <div class="narr">
+    <div class="card" id="flowcard">
+      <p class="tag" id="ftag">Visão geral</p>
+      <h3 id="ft">Tudo ao mesmo tempo</h3>
+      <ol class="steps" id="fs"></ol>
+    </div>
+    <div class="card" id="node">
+      <p class="tag">Servidor</p>
+      <h3 id="nt">Toque em um servidor</h3>
+      <p class="muted" id="nr">Cada VM tem o próprio NSG. Por padrão ninguém entra: só passa o que está na lista.</p>
+      <dl class="kv" id="nkv"></dl>
+    </div>
+  </div>
+</section>
 
-<footer class="band"><div class="wrap"><p style="margin:0 0 8px"><a href="./blueprint.html" style="color:var(--sc);font-weight:600;text-decoration:none">Ver blueprint completo da arquitetura →</a></p>IPs da internet (usuário, atacante, admin e archive.ubuntu.com) e portas de origem são exemplos. IPs da VPC e Elastic IPs são os do lab.</div></footer>
+<!-- ================= REDES ================= -->
+<section class="wrap" id="redes" style="--sc:var(--dev)">
+  <div class="h2"><span class="n">02</span><h2>As redes</h2></div>
+  <p class="sub">Uma VNet por função, cada uma no seu Resource Group. Todas conversam só com o hub (VNET-001). Como peering não é transitivo, produção, DEV e ferramentas não se enxergam.</p>
+  <div class="nets" id="nets"></div>
+</section>
+
+<!-- ================= ESTEIRA ================= -->
+<section class="wrap" id="cicd" style="--sc:var(--mgmt)">
+  <div class="h2"><span class="n">03</span><h2>A esteira (CI/CD)</h2></div>
+  <p class="sub">Jenkins multibranch no SRV-MGMT lê o <code>Jenkinsfile</code> do repositório. Se um estágio falha, os seguintes não rodam e o site fica como estava.</p>
+  <div class="pipe">
+    <div class="st" style="--c:var(--git)"><span class="k">gatilho</span><b>git push</b><p>Mudança na branch, pelo VSCode no Windows do dev ou pelo PC.</p></div>
+    <div class="st" style="--c:var(--mgmt)"><span class="k">1</span><b>Validar PHP</b><p><code>php -l</code> em todos os arquivos dos apps.</p></div>
+    <div class="st" style="--c:var(--mgmt)"><span class="k">2</span><b>Validar Ansible</b><p><code>--syntax-check</code> no site.yml, com o cofre.</p></div>
+    <div class="st" style="--c:var(--mgmt)"><span class="k">3</span><b>Simular</b><p><code>--check --diff</code>: mostra o que mudaria, sem mudar.</p></div>
+    <div class="st" style="--c:var(--mgmt)"><span class="k">4</span><b>Deploy</b><p>Ansible por SSH, só no ambiente da branch.</p></div>
+    <div class="st" style="--c:var(--mgmt)"><span class="k">5</span><b>Teste de fumaça</b><p><code>curl -f</code> nos sites. Erro 500 ou 502 derruba o build.</p></div>
+    <div class="st" style="--c:var(--prd)"><span class="k">aprovação</span><b>Merge do PR</b><p>develop → main no GitHub libera produção.</p></div>
+  </div>
+  <div class="branches">
+    <div class="br" style="--c:var(--dev)"><span class="b">develop</span><span class="arr">→</span><b>DEV</b><span class="muted">SRV-DEV-APP + SRV-DEV-DB · dev-dashgamer e dev-financas</span></div>
+    <div class="br" style="--c:var(--prd)"><span class="b">main</span><span class="arr">→</span><b>PRD</b><span class="muted">SRV-APP + SRV-DB · dashgamer e financas</span></div>
+  </div>
+</section>
+
+<!-- ================= ANSIBLE ================= -->
+<section class="wrap" id="iac" style="--sc:var(--mgmt)">
+  <div class="h2"><span class="n">04</span><h2>Infraestrutura como código</h2></div>
+  <p class="sub">Playbook diz <b>onde</b>, role diz <b>o quê</b>. DEV e PRD usam exatamente as mesmas roles: só mudam o inventário e as variáveis. Senhas ficam no Ansible Vault, uma por ambiente.</p>
+  <div class="roles">
+    <div class="card role"><div class="rn">common</div><div class="rw">todas as VMs Linux</div><p>Hostname, /etc/hosts gerado do inventário, fuso, ferramentas de diagnóstico, chaves SSH e hardening do sshd (só chave, root bloqueado).</p></div>
+    <div class="card role"><div class="rn">nginx</div><div class="rw">SRV-EDGE</div><p>Um vhost por site a partir de uma lista. Certificado Let's Encrypt, HSTS, limite de tentativas no login e repasse ao backend certo.</p></div>
+    <div class="card role"><div class="rn">oauth2proxy</div><div class="rw">SRV-EDGE</div><p>Porteiro do login Entra ID. O Nginx pergunta "está logado?" antes de abrir o site. Os apps não mudam nada.</p></div>
+    <div class="card role"><div class="rn">web</div><div class="rw">SRV-APP · SRV-DEV-APP</div><p>Apache + PHP-FPM, dois sites no mesmo servidor separados pelo nome. Código só leitura para o www-data, config com senha vinda do cofre.</p></div>
+    <div class="card role"><div class="rn">mariadb</div><div class="rw">SRV-DB · SRV-DEV-DB</div><p>Dois bancos, um usuário por app que só enxerga o próprio banco e só aceita login da sub-rede do app. Scripts SQL idempotentes.</p></div>
+    <div class="card role"><div class="rn">backup</div><div class="rw">SRV-APP · SRV-DB</div><p>Dump dos bancos e dos uploads, envio ao Blob com Managed Identity, cron e retenção local.</p></div>
+  </div>
+  <div class="env">
+    <div class="card" style="--sc:var(--prd)"><p class="tag">group_vars/prd</p><h3>Produção</h3><p class="muted">Banco da VNET-002 · sites dashgamer e financas · abertos ao público.</p></div>
+    <div class="card" style="--sc:var(--dev)"><p class="tag">group_vars/dev</p><h3>Desenvolvimento</h3><p class="muted">Banco da VNET-004 · sites dev-dashgamer e dev-financas · só com login Entra ID.</p></div>
+  </div>
+</section>
+
+<!-- ================= SEGURANCA ================= -->
+<section class="wrap" id="seg" style="--sc:var(--bad)">
+  <div class="h2"><span class="n">05</span><h2>Segurança em camadas</h2></div>
+  <p class="sub">Nada é aberto "porque sim". Cada camada barra o que a anterior deixou passar.</p>
+  <div class="grid">
+    <div class="card sec" style="--c:var(--edge)"><span class="ic">1</span><h3>Uma só porta para o mundo</h3><p>Só o SRV-EDGE recebe visitante (80/443). APP, DB, DEV e ferramentas não têm IP público e saem para a internet só pelo NAT Gateway.</p></div>
+    <div class="card sec" style="--c:var(--bad)"><span class="ic">2</span><h3>NSG por VM com deny explícito</h3><p>Cada VM tem o seu NSG com a lista mínima de origens e uma regra final que nega o resto da VirtualNetwork, porque o padrão do Azure liberaria tudo entre VNets pareadas.</p></div>
+    <div class="card sec" style="--c:var(--dev)"><span class="ic">3</span><h3>Hub-and-spoke isolado</h3><p>Peering só com o hub. Produção, DEV e ferramentas não se enxergam. No RG-005 as duas subnets ainda se negam entre si.</p></div>
+    <div class="card sec" style="--c:var(--mgmt)"><span class="ic">4</span><h3>Gestão fechada</h3><p>SSH do MGMT liberado só para o IP do administrador. O Jenkins não tem porta aberta: acesso por túnel SSH.</p></div>
+    <div class="card sec" style="--c:var(--login)"><span class="ic">5</span><h3>Entra ID com MFA</h3><p>DEV e o acesso remoto ficam atrás do login Microsoft. Só entra quem foi atribuído ao aplicativo.</p></div>
+    <div class="card sec" style="--c:var(--ponte)"><span class="ic">6</span><h3>Bastion pelo navegador</h3><p>Guacamole publicado atrás do Entra: RDP e SSH de qualquer lugar, sem VPN e sem abrir porta de RDP.</p></div>
+    <div class="card sec" style="--c:var(--prd)"><span class="ic">7</span><h3>Menor privilégio no banco</h3><p>Um usuário por aplicação, preso ao próprio banco e à sub-rede do app. A 3306 só aceita o servidor de aplicação.</p></div>
+    <div class="card sec" style="--c:var(--sto)"><span class="ic">8</span><h3>Sem segredo no código</h3><p>Senhas no Ansible Vault, backup com Managed Identity (sem chave de acesso) e credenciais do Jenkins fora do repositório.</p></div>
+    <div class="card sec" style="--c:var(--home)"><span class="ic">9</span><h3>Dado sensível fora da nuvem</h3><p>O controle financeiro pessoal roda numa VM local sem internet. Na nuvem fica só uma demo com dados fictícios.</p></div>
+  </div>
+</section>
+
+<!-- ================= BACKUP ================= -->
+<section class="wrap" id="bkp" style="--sc:var(--backup)">
+  <div class="h2"><span class="n">06</span><h2>Backup e recuperação</h2></div>
+  <p class="sub">Toda noite, sem ninguém apertar botão. E testado do jeito certo: destruindo o servidor.</p>
+  <div class="tl">
+    <div class="card" style="--c:var(--home)"><div class="hr">22:00</div><h3>Finops local</h3><p>Cron na VM do Hyper-V gera o dump do MariaDB do container e guarda os últimos dias.</p></div>
+    <div class="card" style="--c:var(--home)"><div class="hr">22:30</div><h3>Cópia para o notebook</h3><p>Tarefa Agendada do Windows puxa o arquivo por SCP com chave dedicada.</p></div>
+    <div class="card" style="--c:var(--sto)"><div class="hr">23:00</div><h3>Produção no Azure</h3><p>SRV-DB (bancos) e SRV-APP (uploads) enviam para o Blob Storage com Managed Identity. 7 dias guardados localmente.</p></div>
+    <div class="card" style="--c:var(--sto)"><div class="hr">30 d</div><h3>Ciclo de vida</h3><p>Regra de lifecycle no Storage Account apaga backups antigos sozinha.</p></div>
+  </div>
+  <div class="card dr"><span class="big">Teste de desastre</span><span class="muted">Apagar o SRV-DB inteiro, recriar a VM pelo portal, rodar o Ansible e restaurar o último dump do Blob. Medir quanto tempo levou (RTO) e quanto dado se perdeu (RPO).</span></div>
+</section>
+
+<!-- ================= STACK ================= -->
+<section class="wrap" id="stack" style="--sc:var(--edge)">
+  <div class="h2"><span class="n">07</span><h2>Stack</h2></div>
+  <p class="sub">O que foi usado de ponta a ponta.</p>
+  <div class="stack">
+    <span>Azure VNet · Peering · NSG · NAT Gateway</span><span>Microsoft Entra ID</span><span>Azure Blob Storage</span><span>Managed Identity</span>
+    <span>Ubuntu Server</span><span>Windows</span><span>Nginx</span><span>Let's Encrypt</span><span>oauth2-proxy</span><span>Apache + PHP-FPM</span><span>MariaDB</span>
+    <span>Ansible + Vault</span><span>Jenkins</span><span>Git + GitHub</span><span>Docker Compose</span><span>Caddy</span><span>Apache Guacamole</span><span>Hyper-V</span><span>cron</span><span>Bash</span>
+  </div>
+</section>
+</main>
+
+<footer class="wrap">
+  <div class="row">
+    <span>Lab DevOps de <b style="color:var(--ink)">gobirudo</b> · IPs internos de exemplo de laboratório, nenhum segredo nesta página.</span>
+    <span><a href="https://dashgamer.gobirudo.online">dashgamer.gobirudo.online</a> · <a href="aws.html">versão AWS (histórico)</a></span>
+  </div>
+</footer>
 
 <script>
-{
-const N={
- admin:{x:80,y:90,t:'Você (admin)',s:'casa ou trabalho',lg:'você',ic:'laptop',c:'--ans'},
- repo:{x:80,y:220,t:'archive.ubuntu.com',s:'185.125.190.81',lg:'loja de programas',ic:'cloud',c:'--ink'},
- user:{x:80,y:360,t:'Usuário',s:'201.17.44.8',lg:'você no celular',ic:'person',c:'--ink'},
- hacker:{x:80,y:530,t:'Atacante',s:'45.155.205.9',lg:'mal-intencionado',ic:'person',c:'--bad'},
- igw:{x:190,y:360,t:'IGW-PRD',s:'igw',lg:'portão',ic:'igw',c:'--ink'},
- sgm:{x:290,y:140,t:'SG-PRD-MGMT',lg:'crachá',ic:'sg',c:'--sg'},
- sge:{x:290,y:360,t:'SG-PRD-EDGE',lg:'crachá',ic:'sg',c:'--sg'},
- mgmt:{x:410,y:140,t:'PRD-MGMT',s:'10.20.10.100 · :22',lg:'sala do síndico',ic:'srv',L:'A',c:'--pub'},
- edge:{x:410,y:360,t:'PRD-EDGE · Nginx',s:'10.20.10.120 · :443',lg:'o garçom',ic:'srv',L:'N',c:'--pub'},
- nat:{x:400,y:520,t:'NAT-GW-PRD',s:'EIP 3.17.219.67',lg:'portaria',ic:'nat',c:'--nat'},
- eice:{x:720,y:140,t:'EICE-PRD',s:'eice · sg-PRD-MGMT',lg:'porteiro da AWS',ic:'eice',c:'--eice'},
- sgw:{x:600,y:360,t:'SG-PRD-WEB',lg:'crachá',ic:'sg',c:'--sg'},
- web:{x:740,y:360,t:'PRD-WEB · Apache+PHP',s:'10.20.20.200 · :80',lg:'a cozinha',ic:'srv',L:'P',c:'--app'},
- sgd:{x:925,y:360,t:'SG-PRD-DB',lg:'crachá',ic:'sg',c:'--sg'},
- db:{x:1050,y:360,t:'PRD-DB · MariaDB',s:'10.20.30.220 · :3306',lg:'a despensa',ic:'db',c:'--data'},
- rtpub:{x:300,y:605,t:'RT-PRD-PUB  0/0 → igw',lg:'mapa: rua → portão',ic:'rt',c:'--pub'},
- rtapp:{x:697,y:605,t:'RT-PRD-PRIV  0/0 → nat',lg:'mapa: rua → portaria',ic:'rt',c:'--app'},
- rtdat:{x:1017,y:605,t:'RT-PRD-PRIV  0/0 → nat',lg:'mapa: rua → portaria',ic:'rt',c:'--data'}
-};
-const NAME={'201.17.44.8':'Usuário','3.134.12.172':'EDGE, endereço da rua','10.20.10.120':'EDGE, garçom','10.20.20.200':'WEB, cozinha','10.20.30.220':'DB, despensa','185.125.190.81':'loja do Ubuntu','3.17.219.67':'portaria (NAT)','45.155.205.9':'atacante','3.12.77.198':'MGMT, endereço da rua','10.20.10.100':'MGMT, síndico','177.92.10.33':'você em casa','10.20.20.37':'EICE, porteiro da AWS'};
-const PORT={443:'site com cadeado (HTTPS)',80:'site sem cadeado (HTTP)',3306:'banco de dados',22:'SSH, acesso remoto'};
-const SC={
-site:{name:'Abrir o site',c:'var(--app)',steps:[
- {p:['user','igw'],h:{s:'201.17.44.8:51234',d:'3.134.12.172:443',pr:'TCP · HTTPS',f:'SYN'},t:'Pedido sai do navegador',
-  n:'Você digita o endereço do site. A internet descobre que ele mora no endereço 3.134.12.172 e leva seu pedido até o portão da rede na AWS.',
-  x:'DNS resolve o A record para 3.134.12.172 (EIP do EDGE). O cliente inicia o 3-way handshake: SYN da porta efêmera 51234 para a 443. O pacote é roteado pela internet (BGP) até a borda da AWS em us-east-2.'},
- {p:['igw','sge'],h:{d:'10.20.10.120:443'},t:'IGW-PRD, o portão',
-  n:'O portão recebe o pedido e troca o endereço da rua pelo número da casa lá dentro: 3.134.12.172 vira 10.20.10.120, que é o EDGE.',
-  a:'O carteiro chega com o endereço da rua e o porteiro sabe qual casa é.',
-  x:'O IGW faz NAT 1:1 estático: EIP 3.134.12.172 ↔ IP privado da ENI do EDGE, 10.20.10.120. A instância nunca vê o EIP na interface (ip a mostra só 10.20.10.120). Daqui em diante a entrega segue a rota local da VPC.'},
- {p:['sge','edge'],rn:'sge',sg:'e443',r:['ok','✓ 443 ← 0.0.0.0/0'],h:{f:'SYN → SYN-ACK → ACK'},t:'SG-PRD-EDGE confere o crachá',
-  n:'Na porta do EDGE tem uma catraca de crachá. A regra diz: a porta 443 (site com cadeado) pode entrar de qualquer lugar. Liberado.',
-  a:'A catraca deixa entrar visitante que vem para a porta 443.',
-  x:'SG-PRD-EDGE inbound TCP 443 de 0.0.0.0/0 → ACCEPT. A avaliação acontece na ENI, antes do kernel. O SG é stateful: a conexão entra no connection tracking e o retorno é liberado sozinho. A NACL padrão da subnet é allow all (stateless), então não interfere. Handshake TCP completa.'},
- {p:['edge','sgw'],rt:['pub-local'],h:{s:'10.20.10.120:40112',d:'10.20.20.200:80',pr:'TCP · HTTP',f:'SYN (nova conexão)'},t:'Nginx, o garçom',
-  n:'O Nginx é o garçom: recebe seu pedido no salão, abre o cadeado do HTTPS e leva o pedido até a cozinha (o WEB). Você nunca entra na cozinha.',
-  a:'Garçom anota no salão e leva para a cozinha.',
-  x:'Nginx termina o TLS (cert Let’s Encrypt) e faz proxy_pass para http://10.20.20.200:80 abrindo uma NOVA conexão TCP, porta efêmera 40112 (faixa Linux 32768–60999). Lookup na RT-PRD-PUB: 10.20.20.200 casa com 10.20.0.0/16 → local, mais específico que 0.0.0.0/0. O IP real do cliente segue no header X-Forwarded-For.'},
- {p:['sgw','web'],rn:'sgw',sg:'w80',r:['ok','✓ 80 ← sg-PRD-EDGE'],t:'SG-PRD-WEB confere',
-  n:'Na porta da cozinha só entra quem tem o crachá do garçom. O pedido veio do EDGE, então passa. Alguém direto da rua não passaria.',
-  x:'SG-PRD-WEB inbound TCP 80 source sg-PRD-EDGE → ACCEPT. A origem é casada pela ENI que pertence ao grupo, não por IP. Qualquer outra origem não tem regra: deny implícito, DROP silencioso.'},
- {p:['web','sgd'],rt:['priv-local'],h:{s:'10.20.20.200:52010',d:'10.20.30.220:3306',pr:'TCP · MySQL',f:'SYN'},t:'O PHP precisa de dados',
-  n:'O cozinheiro (PHP) precisa de ingredientes: pede a lista de jogos para a despensa, que é o banco de dados.',
-  a:'Cozinha pede ingrediente para a despensa.',
-  x:'Apache repassa ao PHP-FPM, que executa o index.php. O PDO abre TCP 10.20.20.200:52010 → 10.20.30.220:3306 com o usuário app_games. RT-PRD-PRIV: 10.20.30.220 → local.'},
- {p:['sgd','db'],rn:'sgd',sg:'d3306',r:['ok','✓ 3306 ← sg-PRD-WEB'],t:'SG-PRD-DB confere',
-  n:'A despensa só abre para quem tem o crachá da cozinha. É o WEB, então passa e o banco procura os jogos.',
-  x:'SG-PRD-DB inbound TCP 3306 source sg-PRD-WEB → ACCEPT. Do lado do MariaDB ainda precisa: bind-address em 0.0.0.0 ou 10.20.30.220 e GRANT para app_games@10.20.20.200. Rede liberada não é o mesmo que banco liberado.'},
- {p:['db','sgd','web'],back:1,h:{s:'10.20.30.220:3306',d:'10.20.20.200:52010',f:'ACK/PSH (ESTABLISHED)'},t:'MariaDB responde',
-  n:'O banco devolve os jogos. Na volta ninguém confere crachá de novo: o segurança lembra que essa conversa já foi liberada.',
-  a:'O crachá vale para a ida e a volta da mesma visita.',
-  x:'Resposta 3306 → 52010. Por ser stateful, o SG libera o retorno pela conexão rastreada. Se fosse NACL (stateless), seria preciso liberar as portas efêmeras 1024–65535 no sentido de volta.'},
- {p:['web','sgw','edge'],back:1,h:{s:'10.20.20.200:80',d:'10.20.10.120:40112',pr:'TCP · HTTP',f:'ESTABLISHED'},t:'WEB devolve o HTML pronto',
-  n:'A cozinha entrega o prato pronto (a página em HTML) para o garçom.',
-  x:'HTTP/1.1 200 OK de 10.20.20.200:80 para 10.20.10.120:40112. Com keepalive no upstream, o Nginx reaproveita essa conexão nos próximos pedidos.'},
- {p:['edge','sge','igw'],back:1,rt:['pub-igw'],h:{s:'10.20.10.120:443',d:'201.17.44.8:51234',pr:'TCP · HTTPS'},t:'EDGE criptografa e responde',
-  n:'O garçom coloca o prato embaixo do cadeado do HTTPS e devolve para você.',
-  x:'Nginx envia a resposta cifrada na conexão TLS original: 10.20.10.120:443 → 201.17.44.8:51234. Destino fora da VPC: RT-PRD-PUB 0.0.0.0/0 → igw-PRD.'},
- {p:['igw','user'],back:1,h:{s:'3.134.12.172:443'},t:'IGW troca de volta e entrega',
-  n:'Na saída o portão troca o número da casa de volta pelo endereço da rua. Seu navegador recebe e mostra a página. Ida e volta: 3 máquinas, 3 crachás, 1 portão.',
-  x:'O IGW reescreve src 10.20.10.120 → 3.134.12.172 (NAT 1:1 reverso), então o cliente recebe do mesmo socket que chamou. Dentro da VPC, mesma AZ, cada salto custa menos de 1 ms; o grosso da latência é a internet.'}
-]},
-apt:{name:'WEB faz apt update',c:'var(--nat)',steps:[
- {p:['web',[790,360],[790,605],'rtapp'],rt:['priv-nat'],h:{s:'10.20.20.200:48200',d:'185.125.190.81:80',pr:'TCP · HTTP',f:'SYN'},t:'apt update sai do WEB',cmd:'sudo apt update',
-  n:'O WEB quer atualizar a lista de programas do Ubuntu. A loja do Ubuntu fica fora do condomínio, então ele olha o mapa da subnet para saber por onde sair.',
-  x:'apt abre TCP 10.20.20.200:48200 → 185.125.190.81:80 (archive.ubuntu.com). Lookup na RT-PRD-PRIV: não casa 10.20.0.0/16, cai na default 0.0.0.0/0 → nat-gw-PRD.'},
- {p:['rtapp',[560,605],[560,520],'nat'],rt:['priv-nat'],t:'RT-PRD-PRIV: 0.0.0.0/0 → NAT',
-  n:'O mapa diz: tudo que vai para a rua passa pela portaria. O WEB não tem endereço próprio na rua, então não pode sair pelo portão sozinho.',
-  a:'Morador sem endereço próprio: tudo que sai passa pela portaria.',
-  x:'Target nat-gw-PRD. Se a rota apontasse para o IGW, o pacote sairia com origem privada e seria descartado: o IGW só traduz IPs que têm public IP ou EIP associado.'},
- {p:['nat',[228,520],[228,360],'igw'],also:['rtpub'],rt:['pub-igw'],nat:'row',h:{s:'3.17.219.67:1024'},t:'NAT troca o remetente',
-  n:'A portaria troca o remetente: em vez de “apto 200” escreve o endereço do prédio (3.17.219.67) e anota no caderno quem pediu.',
-  a:'A portaria liga para a pizzaria no nome do prédio e anota: apto 200 pediu.',
-  x:'O NAT Gateway faz SNAT com tradução de porta (PAT): 10.20.20.200:48200 → 3.17.219.67:1024 e grava a entrada na tabela de tradução. Ele é uma ENI na SUB-PRD-PUB, cuja RT-PRD-PUB manda 0.0.0.0/0 → igw-PRD. Conexão ociosa expira em 350 s.'},
- {p:['igw',[140,360],[140,220],'repo'],nat:'row',t:'Sai pelo portão',
-  n:'O pedido sai pelo portão. Lá fora todo mundo acha que quem pediu foi o prédio. O endereço do apto 200 nunca aparece na rua.',
-  x:'Na internet só circula 3.17.219.67. Dica prática: para liberar o lab num firewall externo ou allowlist de API, cadastre o EIP do NAT, não os IPs das VMs privadas.'},
- {p:['repo',[140,220],[140,360],'igw',[228,360],[228,520],'nat'],back:1,nat:'row',h:{s:'185.125.190.81:80',d:'3.17.219.67:1024',f:'ESTABLISHED'},t:'Ubuntu responde para o NAT',
-  n:'A loja do Ubuntu responde para o endereço do prédio (3.17.219.67).',
-  x:'185.125.190.81:80 → 3.17.219.67:1024. O IGW traduz o EIP para o IP privado do NAT GW e entrega na ENI dele.'},
- {p:['nat',[560,520],[560,605],[790,605],[790,360],'web'],back:1,nat:'hit',h:{d:'10.20.20.200:48200'},t:'NAT consulta o caderno e entrega',cmd:'Reading package lists... Done',
-  n:'A portaria olha o caderno: “porta 1024 é do apto 200”. Entrega no WEB e a atualização termina. Se chegar algo que não está no caderno, não entra.',
-  a:'A pizza chega na portaria, o porteiro olha o caderno e sobe no apto 200.',
-  x:'Lookup na tabela de tradução: 3.17.219.67:1024 → 10.20.20.200:48200 (tradução reversa). Pacote sem entrada correspondente é descartado: NAT GW não aceita conexão iniciada de fora e não tem port forwarding.'}
-]},
-ataque:{name:'Ataque barrado',c:'var(--bad)',steps:[
- {p:['hacker',[150,530],[150,450]],end:'Sem rota',h:{s:'45.155.205.9:40000',d:'10.20.30.220:3306',pr:'TCP · MySQL',f:'SYN'},t:'Tentativa 1: mirar no IP privado',
-  n:'O atacante tenta mandar algo direto para o endereço do banco (10.20.30.220). Só que esse endereço é “de dentro de casa”: a internet não sabe onde fica. O pacote se perde no caminho.',
-  a:'Mandar carta para “apto 220” sem rua nem cidade.',
-  x:'10.0.0.0/8 é RFC 1918, não roteável na internet pública. Nenhum AS anuncia esse prefixo e os provedores filtram bogons, então o pacote morre no primeiro roteador. Sem VPN, peering ou Direct Connect, não há caminho.'},
- {p:['hacker',[150,530],[150,360],'igw',[228,360],[228,520],'nat'],end:'NAT descarta',rn:'nat',nat:'empty',h:{d:'3.17.219.67:3306'},t:'Tentativa 2: entrar pela portaria',
-  n:'Tenta pela portaria (3.17.219.67). Mas a portaria só deixa entrar entrega que alguém de dentro pediu. Ninguém pediu: barrado.',
-  a:'Entregador com pizza que ninguém pediu: a portaria não deixa subir.',
-  x:'Inbound no EIP do NAT GW sem entrada na tabela de tradução → DROP. NAT Gateway não suporta DNAT de entrada; para publicar algo seria preciso ALB/NLB ou EIP direto.'},
- {p:['hacker',[150,530],[150,360],'igw','sge'],end:'SG bloqueia',rn:'sge',sg:'deny',r:['no','✗ 3306 não está nas regras'],h:{d:'3.134.12.172:3306'},t:'Tentativa 3: porta do banco no EDGE',
-  n:'Tenta a porta do banco (3306) no EDGE, que tem endereço público. A catraca do EDGE só libera as portas do site (80 e 443). Barrado.',
-  x:'SG-PRD-EDGE não tem regra para TCP 3306 → deny implícito. O SG não responde RST nem ICMP, então para um scanner (nmap) a porta aparece como “filtered”, não “closed”: o atacante nem sabe se existe algo ali.'},
- {p:['hacker',[150,530],[150,360],'igw',[228,360],[228,140],'sgm','mgmt'],end:'Chave recusa',warn:1,rn:'sgm',sg:'m22w',r:['warn','⚠ 22 ← 0.0.0.0/0 (aberto no lab)'],h:{d:'3.12.77.198:22',pr:'TCP · SSH',f:'handshake ok → auth falha'},t:'Tentativa 4: SSH no MGMT',
-  n:'Tenta entrar no MGMT pelo SSH. No seu lab essa catraca está aberta para todo mundo, então ele passa por ela. Mas a fechadura pede a chave certa, e ele não tem. Funciona, mas é uma barreira só.',
-  a:'Em produção: catraca só para o seu IP, ou nenhuma porta 22 aberta e entrada só pelo EICE.',
-  x:'SG-PRD-MGMT TCP 22 0.0.0.0/0 → ACCEPT (exposto). sshd com PasswordAuthentication no → “Permission denied (publickey)”. Risco residual: brute force e vulnerabilidades do OpenSSH. Mitigar: restringir a /32 do admin, fail2ban, ou remover a 22 e usar só EICE ou SSM.'},
- {p:['edge',[480,360],[480,300],[925,300],'sgd'],end:'SG bloqueia',rn:'sgd',sg:'deny',rt:['pub-local'],r:['no','✗ 3306 só ← sg-PRD-WEB'],h:{s:'10.20.10.120:41500',d:'10.20.30.220:3306',pr:'TCP · MySQL',f:'SYN'},t:'E se ele dominasse o EDGE?',
-  n:'E se o atacante já tivesse dominado o EDGE? Mesmo assim não chega no banco: a despensa só abre para o crachá da cozinha. Cada um só conversa com quem precisa.',
-  x:'Movimento lateral bloqueado: SG-PRD-DB só aceita 3306 de sg-PRD-WEB. Mesmo com rota local, o SG é avaliado na ENI de destino. Menor privilégio + segmentação em camadas (DMZ → app → data).'}
-]},
-admin:{name:'Admin: SSH + Ansible',c:'var(--ans)',steps:[
- {p:['admin',[160,90],[160,360],'igw'],h:{s:'177.92.10.33:60001',d:'3.12.77.198:22',pr:'TCP · SSH',f:'SYN'},t:'Você abre o SSH',cmd:'ssh -i homekey.pem ubuntu@3.12.77.198',
-  n:'Em casa, você pede para entrar no MGMT, a sala do síndico, usando a sua chave.',
-  x:'OpenSSH client no PowerShell: TCP 177.92.10.33:60001 → 3.12.77.198:22. A chave pública do par homekey foi injetada pelo cloud-init em /home/ubuntu/.ssh/authorized_keys no primeiro boot.'},
- {p:['igw',[228,360],[228,140],'sgm'],h:{d:'10.20.10.100:22'},t:'IGW traduz o Elastic IP',
-  n:'O portão troca o endereço da rua do MGMT pelo número de dentro: 10.20.10.100.',
-  x:'IGW NAT 1:1: EIP 3.12.77.198 → 10.20.10.100.'},
- {p:['sgm','mgmt'],rn:'sgm',sg:'m22',r:['ok','✓ 22 ← 0.0.0.0/0'],h:{f:'ESTABLISHED'},t:'SG-PRD-MGMT e a chave',
-  n:'A catraca deixa passar e a fechadura confere sua chave. Pronto, você está na sala do síndico.',
-  x:'SG-PRD-MGMT TCP 22 0.0.0.0/0 → ACCEPT. Troca de chaves (curve25519), autenticação publickey, shell como ubuntu@PRD-MGMT.'},
- {p:['mgmt',[410,240],[290,240],'sge','edge'],rt:['pub-local'],rn:'sge',sg:'e22',r:['ok','✓ 22 ← sg-PRD-MGMT'],h:{s:'10.20.10.100:41000',d:'10.20.10.120:22',f:'SYN'},t:'Ansible, o síndico, visita o EDGE',cmd:'ansible-playbook site.yml',
-  n:'O Ansible é o síndico: tem a chave de todos os apartamentos e passa em cada um com a mesma lista de tarefas. Primeiro no EDGE.',
-  a:'O síndico com a chave mestra e a lista de tarefas na mão.',
-  x:'ansible-playbook lê o inventário, abre SSH com ~/.ssh/id_ed25519 (ansible@PRD-MGMT), copia os módulos Python para o alvo e executa. SG-PRD-EDGE TCP 22 source sg-PRD-MGMT → ACCEPT. Rota local.'},
- {p:['mgmt',[410,240],[600,240],'sgw','web'],rt:['pub-local'],rn:'sgw',sg:'w22',r:['ok','✓ 22 ← sg-PRD-MGMT'],h:{d:'10.20.20.200:22',s:'10.20.10.100:41010'},t:'Depois o WEB',
-  n:'Depois no WEB. Ele mora numa área sem portão para a rua, mas dentro do condomínio o síndico anda livre.',
-  x:'10.20.20.200 via rota local: subnet privada só significa “sem rota de entrada pela internet”, dentro da VPC é alcançável. SG-PRD-WEB TCP 22 source sg-PRD-MGMT. Por padrão o Ansible trabalha 5 hosts em paralelo (forks=5).'},
- {p:['mgmt',[410,240],[925,240],'sgd','db'],rt:['pub-local'],rn:'sgd',sg:'d22',r:['ok','✓ 22 ← sg-PRD-MGMT'],h:{d:'10.20.30.220:22',s:'10.20.10.100:41020'},t:'E o DB',
-  n:'E no banco. Uma lista de tarefas, três apartamentos, nada instalado neles.',
-  x:'Agentless: o alvo só precisa de sshd e python3. SG-PRD-DB TCP 22 source sg-PRD-MGMT → ACCEPT.'},
- {p:['db','sgd',[925,240],[410,240],'mgmt'],back:1,h:{s:'10.20.30.220:22',d:'10.20.10.100:41020',f:'ESTABLISHED'},t:'O relatório volta',cmd:'PRD-DB : ok=6 changed=1 failed=0',
-  n:'Cada apartamento diz o que mudou e o síndico mostra o resumo: tudo ok, 1 coisa mudada, nenhuma falha.',
-  x:'Cada módulo devolve JSON (changed, failed). O PLAY RECAP agrega por host. Idempotência: rodar de novo deve dar changed=0.'}
-]},
-eice:{name:'Entrar pelo EICE',c:'var(--eice)',steps:[
- {p:['admin',[160,90],[160,22],[820,22],[820,140],'eice'],h:{s:'seu navegador',d:'API da AWS',pr:'WebSocket TLS 443',f:'túnel'},t:'Do navegador, sem IP público',
-  n:'No trabalho você só tem o navegador. Pelo site da AWS você pede para entrar no WEB, e a própria AWS leva seu pedido por dentro, sem passar pelo portão do condomínio.',
-  x:'Console → EC2 → PRD-WEB → Connect → EC2 Instance Connect → “Connect using EC2 Instance Connect Endpoint”. O navegador abre um WebSocket TLS com o serviço e o tráfego chega ao EICE pelo plano de rede da AWS, não pelo IGW. Nenhuma instância precisa de IP público.'},
- {p:['eice'],t:'IAM confere a permissão',
-  n:'Antes de abrir a porta, a AWS confere se você tem permissão e cria uma chave descartável que vale só 60 segundos.',
-  a:'O porteiro da AWS olha seu documento antes de te acompanhar.',
-  x:'IAM avalia ec2-instance-connect:OpenTunnel no endpoint e ec2-instance-connect:SendSSHPublicKey empurra uma chave efêmera, válida por 60 s, lida pelo sshd via metadata (pacote ec2-instance-connect, já presente no Ubuntu da AWS). Tudo fica no CloudTrail.'},
- {p:['eice',[640,140],[640,280],[600,280],'sgw','web'],rt:['priv-local'],rn:'sgw',sg:'w22',r:['ok','✓ 22 ← sg-PRD-MGMT'],h:{s:'10.20.20.37:50110',d:'10.20.20.200:22',pr:'TCP · SSH',f:'SYN'},t:'EICE abre o SSH para o WEB',
-  n:'O porteiro da AWS mora dentro do condomínio e usa o crachá do síndico. Então a catraca do WEB deixa ele passar.',
-  a:'Bastion grátis: um porteiro da própria AWS que te acompanha até o apartamento.',
-  x:'O EICE tem uma ENI na SUB-PRD-APP com sg-PRD-MGMT e abre TCP do IP privado dele (exemplo 10.20.20.37) para 10.20.20.200:22. SG-PRD-WEB TCP 22 source sg-PRD-MGMT → ACCEPT.'},
- {p:['eice',[640,140],[640,280],[925,280],'sgd','db'],rt:['priv-local'],rn:'sgd',sg:'d22',r:['ok','✓ 22 ← sg-PRD-MGMT'],h:{d:'10.20.30.220:22'},t:'Mesmo caminho até o DB',
-  n:'Do mesmo jeito ele chega no banco, que fica em outra área do condomínio.',
-  x:'O EICE alcança qualquer IP da VPC pela rota local. SG-PRD-DB TCP 22 source sg-PRD-MGMT → ACCEPT. Limites do serviço: até 20 conexões simultâneas por endpoint e sessão de no máximo 1 h.'},
- {p:['db','sgd',[925,280],[640,280],[640,140],'eice',[820,140],[820,22],[160,22],[160,90],'admin'],back:1,h:{s:'10.20.30.220:22',d:'seu navegador',pr:'SSH dentro do túnel',f:'ESTABLISHED'},t:'Terminal no navegador',
-  n:'A resposta volta pelo mesmo túnel e aparece um terminal no seu navegador. Banco e WEB continuam sem endereço na rua e sem porta aberta para fora.',
-  x:'Superfície de ataque: zero portas inbound da internet para WEB e DB, acesso controlado por IAM e auditado no CloudTrail. Na prática, um bastion gerenciado e sem custo.'}
-]}
-};
-const PECAS=[
- {n:'IGW-PRD',c:'--ink',an:'portão do condomínio',lg:'Liga a sua rede na AWS com a internet. Quando alguém de fora chama o endereço da rua, o portão sabe para qual casa levar.',ex:'Exemplo: 3.134.12.172 (rua) vira 10.20.10.120 (casa do EDGE).',pro:'Gateway horizontalmente escalável e sem custo. Faz NAT 1:1 entre public IP/EIP e o IP privado da ENI. Uma subnet é pública quando sua route table tem 0.0.0.0/0 → igw.',op:'Datacenter: roteador de borda / link da operadora.',q:'O que torna uma subnet pública é a rota 0.0.0.0/0 apontando para o IGW.'},
- {n:'NAT-GW-PRD',c:'--nat',an:'portaria da pizza',lg:'Deixa quem mora lá dentro pedir coisas da rua, mas não deixa a rua entrar sozinha. Anota no caderno quem pediu o quê.',ex:'Exemplo: o WEB baixa atualizações e o site do Ubuntu só enxerga o endereço da portaria.',pro:'SNAT/PAT gerenciado, fica numa subnet pública com EIP. Portas de origem 1024–65535, timeout ocioso de 350 s, sem DNAT de entrada. Cobrado por hora + GB processado.',op:'Datacenter: PAT / masquerade no firewall.',q:'O NAT Gateway fica na subnet pública e as privadas apontam 0.0.0.0/0 para ele.'},
- {n:'Security Group',c:'--sg',an:'crachá na catraca',lg:'Cada servidor tem uma catraca. Só entra quem está na lista. Quem entrou pode sair e voltar na mesma conversa sem mostrar o crachá de novo.',ex:'Exemplo: o banco só abre a porta 3306 para quem tem o crachá do WEB.',pro:'Firewall stateful por ENI, só regras allow, deny implícito, sem RST. Pode referenciar outro SG como origem. Diferente da NACL: stateless, por subnet, com regras allow e deny numeradas.',op:'Datacenter: firewall de host / ACL stateful.',q:'Eu referencio SG por SG: o WEB aceita 80 de quem tem o SG do EDGE, não de um IP fixo.'},
- {n:'Route Table',c:'--pub',an:'mapa da subnet',lg:'Um mapa que cada área do condomínio consulta antes de mandar algo: “se for aqui dentro, vai direto; se for para a rua, vai pelo portão ou pela portaria”.',ex:'Exemplo: a área do WEB manda tudo que é de fora para a portaria.',pro:'Associada à subnet. Rota local 10.20.0.0/16 implícita e imutável; decisão por longest prefix match. Targets: igw, nat-gw, tgw, pcx, vpce, eni.',op:'Datacenter: tabela de rotas / default gateway.',q:'Subnet pública ou privada é decidido pela rota, não pelo nome.'},
- {n:'Nginx no EDGE',c:'--pub',an:'garçom',lg:'Atende você no salão, guarda o cadeado do HTTPS e leva seu pedido até a cozinha. Você nunca vê a cozinha.',ex:'Exemplo: você fala com o EDGE, e só o EDGE fala com o WEB.',pro:'Reverse proxy: termina TLS (Let’s Encrypt via certbot), proxy_pass para o upstream, X-Forwarded-For, keepalive, cache e rate limit possíveis. Único host com 80/443 expostos.',op:'Datacenter: proxy reverso na DMZ.',q:'Só o EDGE fica exposto; aplicação e banco vivem em subnets privadas.'},
- {n:'EICE-PRD',c:'--eice',an:'porteiro da AWS',lg:'Um porteiro da própria AWS que te leva até o servidor de dentro, só pelo navegador, sem precisar abrir porta para a rua.',ex:'Exemplo: no trabalho, você entra no WEB e no DB sem IP público.',pro:'EC2 Instance Connect Endpoint: ENI na subnet, usa um SG, túnel autorizado por IAM (OpenTunnel), chave efêmera de 60 s, logs no CloudTrail. Sem custo adicional.',op:'Datacenter: jump server / VPN de administração.',q:'Com o EICE eu tiro a porta 22 da internet e controlo acesso por IAM.'},
- {n:'Ansible no MGMT',c:'--ans',an:'síndico',lg:'O síndico tem a chave de todos os apartamentos e aplica a mesma lista de tarefas em cada um, sem esquecer nenhum.',ex:'Exemplo: um comando atualiza EDGE, WEB e DB de uma vez.',pro:'Agentless via SSH + python3. Inventário, playbooks e roles; módulos idempotentes; forks=5 por padrão; segredos com Ansible Vault.',op:'Datacenter: igual, ou Puppet / Chef / scripts.',q:'Ansible é agentless: precisa só de SSH e Python no destino.'}
+/* ===================== dados do diagrama ===================== */
+const C = {edge:'#22d3ee',mgmt:'#c8f04a',prd:'#3ddc84',dev:'#a78bfa',ponte:'#ff9f43',sec:'#ff5fa2',sto:'#4aa3ff',entra:'#5b9dff',git:'#e8eef7',home:'#ffcc4d',bad:'#ff4d6d',user:'#e8eef7'};
+const FC = {visit:'#22d3ee',login:'#5b9dff',cicd:'#c8f04a',admin:'#ff9f43',backup:'#ffcc4d'};
+
+/* zonas: [x,y,w,h,cor,titulo,subtitulo,estilo] */
+const ZONES = [
+  [24,150,1352,676,'#6f8bb8','Azure · assinatura do lab','RG-001 a RG-006','sub'],
+  [430,176,540,208,C.edge,'VNET-001 · hub','RG-001 · 10.10.0.0/16','vnet'],
+  [46,176,300,170,C.sto,'RG-006 · backup','Storage Account · Blob','vnet'],
+  [46,470,310,322,C.prd,'VNET-002 · PRD','RG-002 · 10.20.0.0/16','vnet'],
+  [378,470,310,322,C.dev,'VNET-004 · DEV','RG-004 · 10.40.0.0/16','vnet'],
+  [710,470,310,322,C.ponte,'VNET-003 · ponte','RG-003 · 10.30.0.0/16','vnet'],
+  [1042,470,312,322,C.sec,'VNET-005 · dev/secops','RG-005 · 10.50.0.0/16','vnet'],
+  [24,850,1352,166,C.home,'On-premises · notebook (fora da nuvem)','Hyper-V · rede local, sem internet','sub'],
 ];
-const TXT={
- lg:{lead:'A rede do lab gobirudo-games na AWS explicada como um condomínio. Escolha um cenário e veja o pacote andar: quem deixa passar, quem barra e por quê.',plead:'Cada peça com a analogia e um exemplo do lab.',hh:'O envelope do pacote',hnote:'O endereço leva até o prédio; a porta é como o ramal que leva à pessoa certa. O que piscar mudou neste salto.'},
- pro:{lead:'VPC-PRD (10.20.0.0/16, us-east-2a) por baixo do capô: cabeçalho L3/L4 em cada salto, decisão de rota, regra de Security Group casada e tabela de tradução do NAT.',plead:'Cada componente com o comportamento técnico, o equivalente em datacenter físico e uma frase pronta para entrevista.',hh:'Cabeçalho L3/L4',hnote:'Campos que mudaram neste salto piscam. Portas de origem são efêmeras (exemplos).'}
+
+/* nos: id,x,y,w,h,cor,nome,papel,ip,letra */
+const NODES = [
+  {id:'user',x:56,y:22,w:206,h:82,c:C.user,name:'Visitante',role:'navegador / celular',ip:'internet',ic:'◉'},
+  {id:'dns',x:300,y:22,w:196,h:82,c:'#8fa3c0',name:'DNS',role:'gobirudo.online',ip:'registros A → EDGE',ic:'≡'},
+  {id:'adm',x:548,y:22,w:236,h:82,c:C.ponte,name:'Admin / dev',role:'PC de casa ou trabalho',ip:'SSH · navegador',ic:'⌘'},
+  {id:'gh',x:846,y:22,w:220,h:82,c:C.git,name:'GitHub',role:'repositório monorepo',ip:'develop · main',ic:'⎇'},
+  {id:'entra',x:1140,y:22,w:236,h:82,c:C.entra,name:'Entra ID',role:'login Microsoft + MFA',ip:'OIDC',ic:'⛨'},
+
+  {id:'edge',x:452,y:226,w:240,h:128,c:C.edge,name:'SRV-EDGE',role:'Nginx · TLS · oauth2-proxy',ip:'10.10.1.5 · IP público',ic:'N'},
+  {id:'mgmt',x:712,y:226,w:240,h:128,c:C.mgmt,name:'SRV-MGMT',role:'Ansible · Jenkins · Git',ip:'10.10.1.4 · IP público',ic:'A'},
+  {id:'blob',x:68,y:226,w:256,h:96,c:C.sto,name:'Blob · backups',role:'dumps + uploads',ip:'Managed Identity',ic:'⛁'},
+
+  {id:'app',x:70,y:522,w:262,h:84,c:C.prd,name:'SRV-APP',role:'Apache + PHP-FPM',ip:'10.20.1.4',ic:'P'},
+  {id:'db',x:70,y:640,w:262,h:84,c:C.prd,name:'SRV-DB',role:'MariaDB · 2 bancos',ip:'10.20.1.5',ic:'D'},
+  {id:'dapp',x:402,y:522,w:262,h:84,c:C.dev,name:'SRV-DEV-APP',role:'Apache + PHP-FPM',ip:'10.40.1.4',ic:'P'},
+  {id:'ddb',x:402,y:640,w:262,h:84,c:C.dev,name:'SRV-DEV-DB',role:'MariaDB · 2 bancos',ip:'10.40.1.5',ic:'D'},
+  {id:'guac',x:734,y:522,w:262,h:84,c:C.ponte,name:'SRV-Guacamole',role:'RDP/SSH no navegador',ip:'10.30.1.5',ic:'G'},
+  {id:'win',x:734,y:640,w:262,h:84,c:C.ponte,name:'SRV-WIN',role:'Windows Server',ip:'10.30.1.4',ic:'W'},
+  {id:'secops',x:1068,y:530,w:262,h:76,c:C.sec,name:'SRV-DEV-SECOPS',role:'Linux · ferramentas',ip:'10.50.1.4',ic:'S'},
+  {id:'dwin',x:1068,y:656,w:262,h:76,c:C.sec,name:'SRV-DEV-WIN',role:'Windows · VSCode',ip:'10.50.2.4',ic:'W'},
+
+  {id:'fin',x:56,y:900,w:420,h:96,c:C.home,name:'LOC-FINOPS',role:'Docker: caddy · php-apache · mariadb',ip:'192.168.100.10 · sem gateway',ic:'F'},
+  {id:'note',x:620,y:900,w:300,h:96,c:C.home,name:'Notebook',role:'disco de backup diário',ip:'Tarefa Agendada',ic:'⛁'},
+];
+
+/* caminhos: id,fluxo,d,label,[lx,ly] */
+const PATHS = [
+  // visitante
+  ['v0','visit','M262 63 H300','A',281,52],
+  ['v1','visit','M150 104 C150 190 500 160 500 226','443 HTTPS',214,140],
+  ['v2','visit','M540 354 V420 H230 V522','80',380,412],
+  ['v3','visit','M200 606 V640','3306',236,628],
+  ['v4','visit','M565 354 V430 H500 V522','80 (+Entra)',',',0],
+  ['v5','visit','M533 606 V640','3306',569,628],
+  // login entra
+  ['l1','login','M600 226 V168 H1290 V104','OIDC',1000,160],
+  ['l2','login','M240 104 V126 H1200 V104','login + MFA',720,120],
+  // ci/cd
+  ['c0','cicd','M784 63 H846','push / PR',815,52],
+  ['c1','cicd','M930 104 V226','poll',948,190],
+  ['c2','cicd','M712 296 H692','',0,0],
+  ['c3','cicd','M800 354 V444 H300 V470','SSH 22 · Ansible',470,438],
+  ['c4','cicd','M800 354 V444 H632 V470','',0,0],
+  ['c5','cicd','M820 354 V444 H966 V470','',0,0],
+  ['c6','cicd','M840 354 V444 H1300 V470','',0,0],
+  // admin
+  ['a1','admin','M740 104 V226','22 só do IP',748,150,'start'],
+  ['a2','admin','M650 104 V226','guac (+Entra)',642,150,'end'],
+  ['a3','admin','M620 354 V456 H700 V560 H734','8080',662,452],
+  ['a4','admin','M865 606 V640','3389',901,628],
+  ['a5','admin','M996 560 H1068','22',1032,552],
+  ['a6','admin','M996 585 H1030 V694 H1068','3389',1012,640],
+  // backup
+  ['b1','backup','M70 564 H58 V290 H68','',0,0],
+  ['b2','backup','M70 682 H58 V290 H68','23h · MI',88,370],
+  ['b3','backup','M476 948 H620','22h30 · scp',548,938],
+];
+
+/* passos de cada fluxo */
+const FLOWS = {
+  all:{tag:'Visão geral',t:'Tudo ao mesmo tempo',s:[
+    'O visitante só fala com o SRV-EDGE. Nenhum outro servidor tem porta aberta para a internet.',
+    'O EDGE entrega cada site ao backend certo: PRD para o público, DEV e Guacamole só depois do login Entra ID.',
+    'O SRV-MGMT é o almoxarifado: o Jenkins puxa o código do GitHub e o Ansible configura todas as VMs por SSH.',
+    'O administrador entra pelo MGMT (só o IP dele) ou pelo Guacamole no navegador.',
+    'Toda noite os dados de produção vão para o Blob, e o app pessoal faz backup no notebook.']},
+  visit:{tag:'Fluxo · visitante',t:'Abrir dashgamer.gobirudo.online',s:[
+    'O DNS responde o registro A com o IP público do SRV-EDGE.',
+    'O NSG do EDGE libera 80/443 vindo da internet. A porta 80 só redireciona para HTTPS.',
+    'O Nginx termina o TLS com o certificado Let\'s Encrypt (HSTS, limite de tentativas no login).',
+    'O pedido segue pelo peering até o SRV-APP na porta 80. O NSG do APP só aceita o EDGE e o MGMT.',
+    'O Apache escolhe o site pelo nome pedido e o PHP-FPM executa o código.',
+    'O PHP consulta o SRV-DB na 3306, a única origem que o NSG do banco aceita.',
+    'A resposta volta pelo mesmo caminho. O visitante nunca vê o APP nem o banco.']},
+  login:{tag:'Fluxo · login',t:'Entrar no DEV com Entra ID',s:[
+    'O dev abre dev-dashgamer.gobirudo.online (ou guac.gobirudo.online).',
+    'O Nginx pergunta ao oauth2-proxy, no próprio EDGE, se a pessoa está logada.',
+    'Não está: o navegador vai para o login da Microsoft, com MFA.',
+    'O Entra só libera quem foi atribuído ao aplicativo do lab.',
+    'A Microsoft devolve para /oauth2/callback, o cookie é gravado e o Nginx repassa ao SRV-DEV-APP.',
+    'Os apps PHP não mudaram uma linha: o login fica todo na borda.']},
+  cicd:{tag:'Fluxo · esteira',t:'Do git push ao site no ar',s:[
+    'O dev muda o código na develop e dá push no GitHub.',
+    'O Jenkins multibranch no SRV-MGMT detecta a mudança e baixa o repositório.',
+    'Valida PHP e Ansible, e simula com --check --diff.',
+    'O Ansible aplica as roles por SSH: develop vai para o DEV, main vai para o PRD.',
+    'O teste de fumaça chama os sites. Se falhar, o build fica vermelho.',
+    'Para produção, a aprovação é o merge do PR develop → main.']},
+  admin:{tag:'Fluxo · administração',t:'Como o admin chega nas máquinas',s:[
+    'SSH direto só no SRV-MGMT, e só do IP do administrador.',
+    'O Jenkins não tem porta aberta: o acesso é por túnel SSH até a 8080.',
+    'De qualquer navegador: guac.gobirudo.online, login Entra ID com MFA, e o EDGE repassa ao Guacamole.',
+    'O Guacamole abre RDP no Windows e SSH no SecOps. Ninguém mais aceita RDP.',
+    'As duas subnets do RG-005 não se falam: o Windows do dev não alcança o SecOps.']},
+  backup:{tag:'Fluxo · backup',t:'Toda noite, sozinho',s:[
+    '23h: cron no SRV-DB faz o dump dos dois bancos e no SRV-APP empacota os uploads.',
+    'Os arquivos vão para o Blob com Managed Identity: nenhuma chave guardada na VM.',
+    'Ficam 7 dias na VM e uma regra de ciclo de vida limpa o Blob.',
+    '22h e 22h30: o app pessoal faz backup na VM local e o Windows copia para o notebook.',
+    'Teste de desastre: destruir o SRV-DB, reconstruir com Ansible e restaurar do Blob.']},
 };
-let mode='lg';try{if(localStorage.getItem('pkt-mode')==='pro')mode='pro'}catch(e){}
+
+/* detalhes ao tocar num servidor */
+const INFO = {
+  user:{r:'Qualquer pessoa na internet.',k:{Entra:'só no EDGE, 443 e 80',Vê:'nunca o APP nem o banco'}},
+  dns:{r:'Zona gobirudo.online no registrador.',k:{Registros:'dashgamer · financas · dev-dashgamer · dev-financas · guac',Aponta:'todos para o EDGE'}},
+  adm:{r:'O administrador, de casa ou do trabalho.',k:{Caminhos:'SSH no MGMT (só o IP dele) · Guacamole pelo navegador',Jenkins:'túnel SSH até a 8080'}},
+  gh:{r:'Monorepo com apps/, ansible/ e Jenkinsfile.',k:{Branches:'develop → DEV · main → PRD',Aprovação:'merge do PR'}},
+  entra:{r:'Tenant do lab. App registrado para o oauth2-proxy.',k:{Protege:'dev-dashgamer · dev-financas · guac',Regra:'só usuário atribuído ao app, com MFA'}},
+  edge:{r:'O garçom: único servidor aberto ao mundo.',k:{Roda:'Nginx · Certbot · oauth2-proxy',Aceita:['Internet 80/443','MGMT 22'],Nega:['resto da VNet'],Roles:'common · nginx · oauth2proxy'}},
+  mgmt:{r:'O almoxarifado: de onde sai toda configuração.',k:{Roda:'Ansible · Jenkins · Git',Aceita:['IP do admin 22','Guacamole 22'],Nega:['8080 para todos','resto da VNet'],Roles:'common'}},
+  blob:{r:'Storage Account no RG-006, container de backups.',k:{Escreve:'SRV-DB e SRV-APP via Managed Identity',Limpeza:'regra de ciclo de vida'}},
+  app:{r:'A cozinha de produção: dashgamer e financas.',k:{Roda:'Apache · PHP-FPM',Aceita:['EDGE 80','MGMT 80/22'],Nega:['resto da VNet'],Roles:'common · web · backup'}},
+  db:{r:'A despensa de produção.',k:{Roda:'MariaDB · db_games · db_financas',Aceita:['SRV-APP 3306','MGMT 22'],Nega:['resto da VNet'],Roles:'common · mariadb · backup'}},
+  dapp:{r:'Cópia do PRD para testar antes. Desliga sozinha às 23:30.',k:{Roda:'Apache · PHP-FPM',Aceita:['EDGE 80','MGMT 80/22'],Nega:['resto da VNet'],Roles:'common · web'}},
+  ddb:{r:'Banco do DEV, com senhas próprias no cofre do DEV.',k:{Roda:'MariaDB',Aceita:['SRV-DEV-APP 3306','MGMT 22'],Nega:['resto da VNet'],Roles:'common · mariadb'}},
+  guac:{r:'O bastion caseiro: RDP e SSH pelo navegador.',k:{Roda:'Guacamole em Docker (guacd · postgres · web)',Aceita:['EDGE 8080','MGMT 22'],Nega:['resto da VNet'],Roles:'common'}},
+  win:{r:'Windows Server para administração.',k:{Aceita:['Guacamole 3389','MGMT 22'],Nega:['resto da VNet']}},
+  secops:{r:'Ferramentas de segurança (Lynis, Trivy, nmap).',k:{Subnet:'SUBNET-005A',Aceita:['Guacamole 22','MGMT 22'],Nega:['SUBNET-005B','resto da VNet']}},
+  dwin:{r:'Estação do dev: VSCode, clona o repo e dá push na develop.',k:{Subnet:'SUBNET-005B',Aceita:['Guacamole 3389'],Nega:['SUBNET-005A','resto da VNet']}},
+  fin:{r:'Controle financeiro pessoal, fora da nuvem.',k:{Roda:'Docker Compose: caddy (HTTPS interno) · php:8.3-apache · mariadb:11.4',Rede:'só a rede de casa, sem gateway',Backup:'cron 22h na VM'}},
+  note:{r:'O destino do backup do app pessoal.',k:{Como:'Tarefa Agendada às 22h30, scp com chave dedicada'}},
+};
+
+/* nomes das redes para a secao 02 */
+const NETS = [
+  ['VNET-001 · hub',C.edge,'10.10.0.0/16',[['SRV-EDGE','Nginx · TLS · Entra'],['SRV-MGMT','Ansible · Jenkins']],'Única com IP público. Pareada com todas.'],
+  ['VNET-002 · PRD',C.prd,'10.20.0.0/16',[['SRV-APP','Apache + PHP-FPM'],['SRV-DB','MariaDB']],'Sai pela NAT-002. Sites públicos.'],
+  ['VNET-004 · DEV',C.dev,'10.40.0.0/16',[['SRV-DEV-APP','Apache + PHP-FPM'],['SRV-DEV-DB','MariaDB']],'Sai pela NAT-004. Só com login Entra.'],
+  ['VNET-003 · ponte',C.ponte,'10.30.0.0/16',[['SRV-Guacamole','acesso pelo navegador'],['SRV-WIN','Windows Server']],'Sai pela NAT-003. Publicado atrás do Entra.'],
+  ['VNET-005 · dev/secops',C.sec,'10.50.0.0/16',[['SRV-DEV-SECOPS','SUBNET-005A'],['SRV-DEV-WIN','SUBNET-005B']],'Duas subnets que se negam. Pareada com hub e ponte.'],
+  ['On-premises',C.home,'192.168.100.0/24',[['LOC-FINOPS','Docker Compose'],['Notebook','backup diário']],'Fora da nuvem, sem internet.'],
+];
+
+/* ===================== desenho ===================== */
+const NS='http://www.w3.org/2000/svg';
 const $=s=>document.querySelector(s);
-const svg=$('#scene'),scr=$('#scr');
-const R=a=>typeof a==='string'?[N[a].x,N[a].y]:a;
-const hyp=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
-const len=ps=>{let L=0;for(let k=1;k<ps.length;k++)L+=hyp(ps[k-1],ps[k]);return L};
-const at=(ps,f)=>{let L=len(ps)*f,acc=0;for(let k=1;k<ps.length;k++){const d=hyp(ps[k-1],ps[k]);if(acc+d>=L){const u=d?(L-acc)/d:0;return[ps[k-1][0]+(ps[k][0]-ps[k-1][0])*u,ps[k-1][1]+(ps[k][1]-ps[k-1][1])*u]}acc+=d}return ps[ps.length-1]};
-const D=ps=>'M'+ps.map(p=>p.join(',')).join('L');
-const sp=v=>{const m=/^([\d.]+):(\d+)$/.exec(v||'');return m?[m[1],m[2]]:[v||'—','—']};
-for(const k in SC){let h={};SC[k].steps.forEach(s=>{s.P=h;h={...h,...(s.h||{})};s.H=h;s.pts=s.p.map(R);s.on=[...s.p.filter(x=>typeof x==='string'),...(s.also||[])]})}
+function el(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e}
 
-const ICON={
- srv:'<path d="M-20,-22h28v50h-28z" fill="#0a1019"/><path d="M8,-22l12,-10v50l-12,10z"/><path d="M-20,-22l12,-10h28l-12,10z"/><path d="M-15,-12h18M-15,-5h18M-15,2h18" />',
- db:'<path d="M-20,-18v36a20,7 0 0 0 40,0v-36" fill="#0a1019"/><ellipse cx="0" cy="-18" rx="20" ry="7" fill="#0a1019"/><path d="M-20,-4a20,7 0 0 0 40,0M-20,10a20,7 0 0 0 40,0"/>',
- igw:'<circle r="27" fill="#0a1019"/><path d="M-12,8h24a7,7 0 0 0 0,-14a10,10 0 0 0 -19,-2a7,7 0 0 0 -5,16z"/>',
- nat:'<circle r="27" fill="#0a1019"/><path d="M-13,-8h22l-5,-5M-13,0h22l-5,-5M-13,8h22l-5,-5"/>',
- sg:'<path d="M0,-20L16,-13V0C16,11 8,17 0,21C-8,17 -16,11 -16,0V-13Z" fill="#0a1019"/><path d="M-6,0l4,5l8,-9"/>',
- person:'<circle cy="-14" r="9" fill="#0a1019"/><path d="M-17,22a17,17 0 0 1 34,0" fill="#0a1019"/>',
- laptop:'<rect x="-19" y="-18" width="38" height="26" rx="3" fill="#0a1019"/><path d="M-25,10h50l-4,7h-42z"/><path d="M-10,-6l5,4l-5,4M-1,2h8"/>',
- cloud:'<path d="M-20,12h40a10,10 0 0 0 0,-20a14,14 0 0 0 -27,-3a10,10 0 0 0 -13,23z" fill="#0a1019"/>',
- eice:'<rect x="-21" y="-17" width="42" height="34" rx="7" fill="#0a1019"/><path d="M-12,0h16M-1,-7l7,7l-7,7M10,-9v18"/>'
-};
-function node(id){const n=N[id];
- if(n.ic==='rt')return `<g class="node" id="n-${id}" style="color:var(${n.c})" transform="translate(${n.x},${n.y})"><g class="ic"><rect x="-86" y="-13" width="172" height="26" rx="5" fill="#0a1019" stroke="currentColor" stroke-dasharray="4 3"/></g><text class="ns sw" data-pro="${n.t}" data-lg="${n.lg}" text-anchor="middle" y="4" style="fill:currentColor"></text></g>`;
- const sg=n.ic==='sg',ly=sg?38:(n.ic==='person'||n.ic==='laptop'||n.ic==='cloud')?42:48;
- const badge=n.L?`<circle cx="10" cy="24" r="10" fill="#0a1019" stroke="currentColor" stroke-width="2"/><text x="10" y="28.5" text-anchor="middle" style="font:700 12px Inter;fill:currentColor;stroke:none">${n.L}</text>`:'';
- const sub=sg?`<text class="ns lg sw" text-anchor="middle" y="${ly+15}" data-pro="" data-lg="${n.lg}"></text>`:`<text class="ns lg sw" text-anchor="middle" y="${ly+16}" data-pro="${n.s}" data-lg="${n.lg}"></text>`;
- return `<g class="node" id="n-${id}" style="color:var(${n.c})" transform="translate(${n.x},${n.y})"><g class="ic" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">${ICON[n.ic]}</g>${badge}<text class="${sg?'ns':'nt'}" text-anchor="middle" y="${ly}" ${sg?'style="fill:var(--sg);font-weight:600"':''}>${n.t}</text>${sub}</g>`};
-function subnet(x,w,c,t,s){return `<rect x="${x}" y="72" width="${w}" height="556" rx="8" fill="color-mix(in srgb,var(${c}) 5%,transparent)" stroke="var(${c})" stroke-opacity=".7"/><text class="sub-t" x="${x+14}" y="96" style="fill:var(${c})">${t}</text><text class="sub-s" x="${x+14}" y="113">${s}</text>`}
-svg.innerHTML=`<defs><filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-<rect width="1200" height="640" fill="#0a1019"/>
-<text class="sub-s" x="20" y="40">INTERNET</text>
-<rect x="190" y="44" width="994" height="590" rx="10" fill="none" stroke="#3a4a63"/>
-<text class="sub-t" x="206" y="64" style="fill:var(--ink)">VPC-PRD 10.20.0.0/16 · us-east-2a</text>
-${subnet(212,320,'--pub','SUB-PRD-PUB','10.20.10.0/24 · pública')}
-${subnet(545,305,'--app','SUB-PRD-APP','10.20.20.0/24 · privada')}
-${subnet(868,302,'--data','SUB-PRD-DATA','10.20.30.0/24 · privada')}
-<g id="trails"></g>
-${Object.keys(N).map(node).join('')}
-<g id="marks"></g>
-<g id="pkt"><circle r="18" fill="var(--sc)" opacity=".18"/><rect x="-15" y="-10" width="30" height="20" rx="4" fill="#0a1019" stroke="var(--sc)" stroke-width="2.4"/><path d="M-15,-9L0,2L15,-9" fill="none" stroke="var(--sc)" stroke-width="2"/></g>`;
-const pkt=$('#pkt'),trails=$('#trails'),marks=$('#marks');
-$('#tabs').innerHTML=Object.entries(SC).map(([k,s])=>`<button class="tab" role="tab" data-k="${k}" style="--c:${s.c}"><i></i>${s.name}</button>`).join('');
+// zonas
+const gz=$('#zones');
+el('rect',{x:0,y:0,width:1400,height:1030,fill:'url(#dots)',opacity:.55},gz);
+for(const [x,y,w,h,c,t,s,st] of ZONES){
+  if(st==='sub'){
+    el('rect',{x,y,width:w,height:h,rx:22,fill:'rgba(10,18,34,.55)',stroke:c,'stroke-opacity':.45,'stroke-width':1.5,'stroke-dasharray':'2 7','stroke-linecap':'round'},gz);
+    if(y<500){el('text',{x:x+w-20,y:y+h-14,class:'zone-t',fill:c,'text-anchor':'end'},gz,t+'  ·  '+s);}
+    else{el('text',{x:x+20,y:y+28,class:'zone-t',fill:c},gz,t);el('text',{x:x+20+t.length*8.6+14,y:y+28,class:'zone-s'},gz,s);}
+  }else{
+    el('rect',{x,y,width:w,height:h,rx:16,fill:c,'fill-opacity':.045,stroke:c,'stroke-opacity':.55,'stroke-width':1.5},gz);
+    el('rect',{x,y,width:w,height:4,rx:2,fill:c,opacity:.9,filter:'url(#soft)'},gz);
+    el('rect',{x,y,width:w,height:3,rx:1.5,fill:c},gz);
+    el('text',{x:x+16,y:y+26,class:'zone-t',fill:c},gz,t);
+    el('text',{x:x+16,y:y+44,class:'zone-s'},gz,s);
+  }
+}
+// subnets do RG-005
+for(const [y,t] of [[512,'SUBNET-005A'],[638,'SUBNET-005B']]){
+  el('rect',{x:1056,y,width:286,height:106,rx:12,fill:'none',stroke:C.sec,'stroke-opacity':.5,'stroke-dasharray':'4 5'},gz);
+  el('text',{x:1336,y:y+14,'text-anchor':'end',class:'zone-s',style:'font-size:11px'},gz,t);
+}
+// NATs
+for(const [x,c,n] of [[46,C.prd,'NAT-002'],[378,C.dev,'NAT-004'],[710,C.ponte,'NAT-003'],[1042,C.sec,'NAT-005']]){
+  const g=el('g',{},gz);
+  el('rect',{x:x+24,y:750,width:120,height:26,rx:13,fill:'#0b1322',stroke:c,'stroke-opacity':.6},g);
+  el('text',{x:x+84,y:767,'text-anchor':'middle',class:'n-ip',fill:c},g,'⇡ '+n);
+  el('text',{x:x+158,y:767,class:'zone-s',style:'font-size:11.5px'},g,'só saída');
+}
+// peering
+const gp=$('#peers');
+for(const [x1,x2] of [[470,200],[560,530],[880,866],[950,1196]]){
+  el('path',{d:`M${x1} 384 C${x1} 430 ${x2} 420 ${x2} 470`,class:'peer'},gp);
+}
+el('text',{x:1110,y:420,class:'lbl',fill:'#7f93b5'},gp,'peering (hub-and-spoke)');
+el('path',{d:'M1000 470 C1010 430 1060 430 1080 470',class:'peer',stroke:C.sec},gp);
 
-let key='site',i=0,t=0,playing=false,speed=1,arrived=false,hold=0,last=performance.now();
-const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const cur=()=>SC[key].steps[i];
-const dur=st=>RM?1:(450+len(st.pts)*2.6)/speed;
-const txt=st=>mode==='pro'?st.x:st.n;
-function hdrRows(H){
- const [si,spt]=sp(H.s),[di,dpt]=sp(H.d);
- if(mode==='pro')return[['IP origem',si],['Porta origem',spt],['IP destino',di],['Porta destino',dpt],['Protocolo',H.pr||'—'],['Estado TCP',H.f||'—']];
- const nm=ip=>NAME[ip]?`${NAME[ip]}<small>${ip}</small>`:ip;
- const port=p=>p==='—'?'—':PORT[p]?`${p}<small>${PORT[p]}</small>`:`${p}<small>porta temporária, para a resposta voltar</small>`;
- return[['Quem manda',nm(si)],['Para quem',nm(di)],['Porta (ramal)',port(dpt)]];
+// caminhos
+const gr=$('#rails'),gpa=$('#paths'),gl=$('#labels'),gk=$('#pkts');
+const pathEls=[];
+for(const [id,f,d,lab,lx,ly,anc] of PATHS){
+  const c=FC[f];
+  const r=el('path',{d,class:'rail',stroke:c,'data-f':f},gr);
+  const p=el('path',{d,id:'p_'+id,class:'flow'+(f==='visit'?' thick':''),stroke:c,'data-f':f},gpa);
+  const k=el('circle',{r:4.5,fill:c,class:'pkt','data-f':f,filter:'url(#glow)'},gk);
+  const len=p.getTotalLength?p.getTotalLength():200;
+  const am=el('animateMotion',{dur:Math.max(1.2,len/140)+'s',repeatCount:'indefinite',begin:(Math.random()*1.5).toFixed(2)+'s'},k);
+  el('mpath',{href:'#p_'+id},am);
+  pathEls.push(r,p,k);
+  if(lab && lab!==','&&lx){el('text',{x:lx,y:ly,class:'lbl',fill:c,'data-f':f,'text-anchor':anc||'middle'},gl,lab)}
 }
-function applyMode(){
- document.body.classList.toggle('pro',mode==='pro');
- document.querySelectorAll('.mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
- const T=TXT[mode];$('#lead').textContent=T.lead;$('#plead').textContent=T.plead;$('#hh').textContent=T.hh;$('#hnote').textContent=T.hnote;
- document.querySelectorAll('.sw').forEach(e=>e.textContent=e.dataset[mode]);
- $('#pecas').innerHTML=PECAS.map(p=>mode==='pro'?`<div class="p" style="--c:var(${p.c})"><h4>${p.n}</h4><p class="an">${p.an}</p><p>${p.pro}</p><p class="op">${p.op}</p><q>“${p.q}”</q></div>`:`<div class="p" style="--c:var(${p.c})"><h4>${p.an[0].toUpperCase()+p.an.slice(1)}</h4><p class="op" style="margin-bottom:6px">${p.n}</p><p>${p.lg}</p><p class="op">${p.ex}</p></div>`).join('');
- $('#rtc').hidden=$('#sgc').hidden=mode!=='pro';
+// rotulo manual do DEV
+el('text',{x:508,y:462,class:'lbl',fill:FC.visit,'data-f':'visit','text-anchor':'start'},gl,'80 + Entra');
+
+// bloqueios
+const gb=$('#blocks');
+function blk(x,y,t){const g=el('g',{class:'blk'},gb);el('circle',{cx:x,cy:y,r:13,fill:'#1a0b12',stroke:C.bad,'stroke-width':2},g);el('text',{x,y:y+4.5,'text-anchor':'middle',fill:C.bad},g,'✕');if(t)el('text',{x,y:y+30,'text-anchor':'middle',class:'lbl',fill:C.bad},g,t);}
+blk(367,600,'');blk(699,600,'');blk(1031,690,'');
+blk(1199,622,'');
+el('text',{x:1218,y:627,class:'lbl',fill:C.bad},gb,'deny 3900');
+el('text',{x:367,y:810,class:'lbl',fill:C.bad,'text-anchor':'middle'},gb,'');
+el('text',{x:60,y:808,class:'lbl',fill:'#c58a98','text-anchor':'start'},gb,'✕ PRD, DEV e ponte não se enxergam (peering não é transitivo)');
+
+// nos
+const gn=$('#nodes');
+const nodeEls={};
+for(const n of NODES){
+  const g=el('g',{class:'node',tabindex:0,role:'button','aria-label':n.name,'data-id':n.id},gn);
+  el('rect',{x:n.x,y:n.y,width:n.w,height:n.h,rx:14,fill:'#0b1424',stroke:n.c,'stroke-opacity':.85,'stroke-width':1.5,class:'box'},g);
+  el('rect',{x:n.x+1,y:n.y+1,width:n.w-2,height:n.h-2,rx:13,fill:n.c,'fill-opacity':.06},g);
+  const cy=n.y+n.h/2;
+  el('circle',{cx:n.x+30,cy,r:17,fill:n.c,'fill-opacity':.14,stroke:n.c,'stroke-width':1.5},g);
+  el('text',{x:n.x+30,y:cy+5.5,'text-anchor':'middle',fill:n.c,style:'font:800 16px "JetBrains Mono",monospace'},g,n.ic);
+  const tx=n.x+58;
+  const big=n.h>=120;
+  el('text',{x:tx,y:cy-(big?18:12),class:'n-name'},g,n.name);
+  el('text',{x:tx,y:cy+(big?6:7),class:'n-role'},g,n.role);
+  el('text',{x:tx,y:cy+(big?28:25),class:'n-ip',fill:n.c},g,n.ip);
+  if(big){
+    const tags=n.id==='edge'?['443','TLS','Entra']:['Jenkins','Ansible','Vault'];
+    let ox=tx;for(const t of tags){const w=t.length*7.4+14;el('rect',{x:ox,y:cy+38,width:w,height:20,rx:10,fill:n.c,'fill-opacity':.12,stroke:n.c,'stroke-opacity':.4},g);el('text',{x:ox+w/2,y:cy+52,'text-anchor':'middle',class:'n-ip',fill:n.c,style:'font-size:11.5px'},g,t);ox+=w+6}
+  }
+  nodeEls[n.id]=g;
+  g.addEventListener('click',()=>pick(n.id));
+  g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(n.id)}});
 }
-function natRender(st){
- const nat=$('#nat');nat.hidden=!st.nat;if(!st.nat)return;
- const pro=mode==='pro';
- $('#natT').textContent=pro?'NAT-GW-PRD · tabela de tradução':'Caderno da portaria';
- $('#nath').innerHTML=pro?'<tr><th>Interno</th><th>Traduzido</th><th>Remoto (TCP)</th></tr>':'<tr><th>Quem pediu</th><th>No nome de</th><th>Pediu para</th></tr>';
- const cols=3;
- $('#natb').innerHTML=st.nat==='empty'?`<tr class="empty"><td colspan="${cols}">${pro?'sem entrada para 3.17.219.67:3306 → DROP':'ninguém pediu nada → não entra'}</td></tr>`:pro?`<tr class="${st.nat==='hit'?'hitn':''}"><td>10.20.20.200:48200</td><td>3.17.219.67:1024</td><td>185.125.190.81:80</td></tr>`:`<tr class="${st.nat==='hit'?'hitn':''}"><td>WEB (apto 200)</td><td>portaria 3.17.219.67</td><td>loja do Ubuntu</td></tr>`;
+
+/* quais nos participam de cada fluxo */
+const FNODES={visit:['user','dns','edge','app','db','dapp','ddb'],login:['user','edge','entra','dapp','guac'],cicd:['adm','gh','mgmt','edge','app','db','dapp','ddb','guac','win','secops','dwin'],admin:['adm','mgmt','edge','guac','win','secops','dwin'],backup:['app','db','blob','fin','note']};
+
+/* ===================== interacao ===================== */
+function setFlow(f){
+  document.querySelectorAll('.fb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===f));
+  document.querySelectorAll('[data-f]').forEach(e=>{if(e.classList.contains('fb'))return;e.classList.toggle('dimmed',f!=='all'&&e.dataset.f!==f)});
+  for(const id in nodeEls)nodeEls[id].classList.toggle('nd',f!=='all'&&!FNODES[f].includes(id));
+  $('#flowcard').style.setProperty('--sc',f==='all'?'#e8eef7':FC[f]);
+  const F=FLOWS[f];$('#ftag').textContent=F.tag;$('#ft').textContent=F.t;
+  $('#fs').innerHTML=F.s.map(s=>`<li>${s}</li>`).join('');
 }
-function render(flash=true){
- const sc=SC[key],st=cur(),n=sc.steps.length;
- document.documentElement.style.setProperty('--sc',sc.c);
- document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===key));
- $('#cnt').textContent=`Passo ${i+1} de ${n} · ${st.back?'volta':'ida'}`;
- $('#tt').textContent=st.t;$('#nn').textContent=txt(st);
- const ana=$('#ana');ana.hidden=mode==='pro'||!st.a;if(st.a)ana.querySelector('span').textContent=st.a;
- const chips=[];
- if(st.r)chips.push(`<span class="chip ${st.r[0]}">${mode==='pro'?st.r[1]:'Crachá: '+st.r[1]}</span>`);
- if(mode==='pro'&&st.rt)chips.push(`<span class="chip">rota: ${st.rt.map(r=>({'pub-local':'RT-PRD-PUB 10.20.0.0/16 → local','pub-igw':'RT-PRD-PUB 0.0.0.0/0 → igw','priv-local':'RT-PRD-PRIV 10.20.0.0/16 → local','priv-nat':'RT-PRD-PRIV 0.0.0.0/0 → nat-gw'})[r]).join(', ')}</span>`);
- if(st.cmd)chips.push(`<span class="chip cmd">$ ${st.cmd}</span>`);
- if(st.end)chips.push(`<span class="chip ${st.warn?'warn':'no'}">${st.end}</span>`);
- $('#chips').innerHTML=chips.join('');
- const A=hdrRows(st.H),B=hdrRows(st.P);
- $('#hdr').innerHTML=A.map((r,k)=>`<dt>${r[0]}</dt><dd class="${flash&&i&&B[k]&&B[k][1]!==r[1]?'fl':''}">${r[1]}</dd>`).join('');
- natRender(st);
- document.querySelectorAll('[data-rt]').forEach(tr=>tr.className=(st.rt||[]).includes(tr.dataset.rt)?'hit':'');
- document.querySelectorAll('[data-sg]').forEach(tr=>tr.className=st.sg===tr.dataset.sg?'hit':st.sg==='m22w'&&tr.dataset.sg==='m22'?'warn':'');
- $('#deny').hidden=st.sg!=='deny';
- $('#list').innerHTML=sc.steps.map((s,k)=>`<li><button data-i="${k}" class="${k===i?'cur':k<i?'done':''}"><span>${k+1}</span>${s.t}</button></li>`).join('');
+function pick(id){
+  for(const k in nodeEls)nodeEls[k].classList.toggle('sel',k===id);
+  const n=NODES.find(x=>x.id===id),I=INFO[id];
+  const box=$('#node');box.style.setProperty('--nc',n.c);box.style.setProperty('--sc',n.c);
+  $('#nt').innerHTML=`${n.name} <span class="ip">${n.ip}</span>`;
+  $('#nr').textContent=I.r;
+  let h='';
+  for(const k in I.k){const v=I.k[k];
+    if(Array.isArray(v))h+=`<dt>${k}</dt><dd class="pills">${v.map(x=>`<span class="pill ${k==='Nega'?'no':'ok'}">${x}</span>`).join('')}</dd>`;
+    else h+=`<dt>${k}</dt><dd>${v}</dd>`;}
+  $('#nkv').innerHTML=h;
+  if(window.innerWidth<900)box.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
-function enter(){
- const sc=SC[key],st=cur();
- render();
- document.querySelectorAll('.node').forEach(g=>g.classList.remove('on','ok','no','warn'));
- st.on.forEach(id=>$('#n-'+id).classList.add('on'));
- if(st.rn&&st.r&&!st.end)$('#n-'+st.rn).classList.add(st.r[0]);
- trails.innerHTML=sc.steps.slice(0,i+1).map((s,k)=>{const c=s.end?'var(--bad)':sc.c;const d=D(s.pts);return k<i?`<path class="tr-old" d="${d}" stroke="${c}"/>`:`<path class="tr-halo" d="${d}" stroke="${c}"/><path class="tr-cur" d="${d}" stroke="${c}"/>`}).join('');
- marks.innerHTML='';pkt.style.setProperty('--sc',sc.c);
- $('#bar').style.width=((i+1)/sc.steps.length*100)+'%';
- t=0;arrived=false;place(st.pts[0]);
-}
-function place(p){pkt.setAttribute('transform',`translate(${p[0]},${p[1]})`);
- if(scr.scrollWidth>scr.clientWidth+4&&!arrived){const k=svg.clientWidth/1200,target=p[0]*k-scr.clientWidth/2;scr.scrollLeft+=(target-scr.scrollLeft)*.12}}
-function arrive(){const st=cur();arrived=true;
- if(st.end){const p=st.pts[st.pts.length-1];pkt.style.setProperty('--sc','var(--bad)');
-  if(st.rn)$('#n-'+st.rn).classList.add(st.warn?'warn':'no');
-  if(st.warn)$('#n-mgmt').classList.add('no');
-  const w=st.end.length*8+20;
-  marks.innerHTML=`<path d="M${p[0]-12},${p[1]-12}l24,24M${p[0]+12},${p[1]-12}l-24,24" stroke="var(--bad)" stroke-width="5" stroke-linecap="round"/><rect x="${p[0]-w/2}" y="${p[1]-58}" width="${w}" height="24" rx="12" fill="var(--bad)"/><text class="tag" x="${p[0]}" y="${p[1]-41}" text-anchor="middle" style="stroke:none">${st.end}</text>`}
- hold=performance.now()+(RM?5000:2400+txt(st).length*(mode==='pro'?20:16))/speed;}
-function loop(now){const dt=Math.min(64,now-last);last=now;const st=cur();
- if(!arrived){t=Math.min(1,t+dt/dur(st));place(at(st.pts,1-(1-t)**2));if(t>=1)arrive()}
- else if(playing&&now>=hold){if(i<SC[key].steps.length-1){i++;enter()}else{playing=false;updPlay()}}
- requestAnimationFrame(loop)}
-function updPlay(){const end=i===SC[key].steps.length-1&&arrived;$('#play').textContent=playing?'⏸ Pausa':end?'↺ De novo':'▶ Play'}
-function go(k){if(!SC[k])return;key=k;i=0;playing=false;enter();updPlay()}
-document.querySelectorAll('.mode button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;try{localStorage.setItem('pkt-mode',mode)}catch(e){}applyMode();render(false)});
-$('#tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b){if(location.hash.slice(1)===b.dataset.k)go(b.dataset.k);else location.hash=b.dataset.k}});
-addEventListener('hashchange',()=>go(location.hash.slice(1)));
-$('#list').addEventListener('click',e=>{const b=e.target.closest('button');if(b){i=+b.dataset.i;enter();updPlay()}});
-$('#play').onclick=()=>{if(!playing&&i===SC[key].steps.length-1&&arrived){i=0;enter()}playing=!playing;if(playing&&arrived)hold=0;updPlay()};
-$('#next').onclick=()=>{if(i<SC[key].steps.length-1){i++;enter()}updPlay()};
-$('#prev').onclick=()=>{if(i>0){i--;enter()}updPlay()};
-$('#rst').onclick=()=>{i=0;playing=true;enter();updPlay()};
-document.querySelectorAll('.sp button').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('.sp button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
-addEventListener('keydown',e=>{if(e.target.closest('button,input'))return;if(e.key==='ArrowRight')$('#next').click();else if(e.key==='ArrowLeft')$('#prev').click();else if(e.key===' '){e.preventDefault();$('#play').click()}});
-setInterval(updPlay,500);
-applyMode();
-go(SC[location.hash.slice(1)]?location.hash.slice(1):'site');
-requestAnimationFrame(loop);
-}
+document.querySelectorAll('.fb').forEach(b=>b.addEventListener('click',()=>setFlow(b.dataset.f)));
+setFlow('all');
+
+// redes
+$('#nets').innerHTML=NETS.map(([t,c,cidr,vms,obs])=>`<div class="card net" style="--c:${c}"><div class="t"><b>${t}</b><span>${cidr}</span></div><ul>${vms.map(([a,b])=>`<li><b class="mono" style="font-size:14px">${a}</b><span>${b}</span></li>`).join('')}</ul><p class="muted" style="margin:10px 0 0;font-size:14px">${obs}</p></div>`).join('');
+
+// ?f=visit abre direto num fluxo (bom para link e para print)
+const qf=new URLSearchParams(location.search).get('f');if(qf&&FLOWS[qf])setFlow(qf);
+const qn=new URLSearchParams(location.search).get('n');if(qn&&INFO[qn])pick(qn);
 </script>
 </body>
 </html>
