@@ -2,7 +2,7 @@
 # =====================================================
 # role nginx - SRV-EDGE (o garcom)
 # Recebe o visitante, cuida do HTTPS, pede login Entra quando
-# o site tem "entra: true" e repassa ao backend (SRV-APP, SRV-DEV-APP...)
+# o site tem "entra: true" (so nas rotas de entra_rotas, se tiver) e repassa ao backend (SRV-APP, SRV-DEV-APP...)
 # Lista de sites: group_vars/all/vars.yml (variavel sites)
 # =====================================================
 
@@ -139,10 +139,30 @@
               proxy_set_header Content-Length "";
               proxy_pass_request_body off;
           }
-          # Toda pagina deste site passa pelo porteiro
+      {% if item.entra_rotas | default([]) | length == 0 %}
+          # Sem entra_rotas: TODA pagina deste site passa pelo porteiro
           auth_request /oauth2/auth;
           # Nao logado (401)? Vai para o login da Microsoft e volta para a mesma pagina
           error_page 401 = /oauth2/start?rd=$scheme://$host$request_uri;
+      {% else %}
+          # Com entra_rotas: SO estas rotas passam pelo porteiro, o resto e publico
+          # (o app continua com o login proprio dele depois do Entra).
+          # Ficam ANTES das outras regex: no Nginx a 1a regex que casa vence.
+          # Sem limit_req aqui: anonimo nem chega no PHP (para no Entra antes).
+          # Futuro "2 logins" (local + Entra): basta trocar a rota daqui por
+          # uma rota so do botao Entra (ex.: '^/entrar/entra') e deixar o
+          # login local publico.
+      {% for rota in item.entra_rotas %}
+          location ~ {{ rota }} {
+              # Pergunta ao porteiro antes de repassar
+              auth_request /oauth2/auth;
+              # Nao logado (401)? Login da Microsoft e volta para a mesma pagina
+              error_page 401 = /oauth2/start?rd=$scheme://$host$request_uri;
+              proxy_pass http://{{ item.backend }};
+              include /etc/nginx/proxy_params;
+          }
+      {% endfor %}
+      {% endif %}
       {% endif %}
 
           # Paginas de login (com ou sem .php): limite de tentativas
