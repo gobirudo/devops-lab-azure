@@ -6,4 +6,8 @@ https://blueprint.gobirudo.online (vhost estatico no SRV-EDGE).
 
 - Etapas recolhiveis, progresso salvo no navegador, busca e botao Voltar.
 - Cada etapa tem o painel "Deu pau?" com sintoma, causa, diagnostico e correcao.
+- Botao "Revisar" em cada etapa: marca em amarelo para voltar depois (lista no topo e no indice).
+- Botao "Entender" em cada bloco de comando: gaveta lateral explicando linha por linha
+  cada comando e opcao, com link para os guias de referencia Linux, Ansible e Docker
+  (fim da pagina, botao "Guias" no topo).
 - Todos os segredos do guia sao FALSOS. Nada real vive neste arquivo.
