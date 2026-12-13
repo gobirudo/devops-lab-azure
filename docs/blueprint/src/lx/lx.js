@@ -3,7 +3,7 @@
 {
 const D=window.LXD,T=window.LXT;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const GN={L:'Linux',A:'Ansible',D:'Docker'},GID={L:'g-linux',A:'g-ansible',D:'g-docker'},GC={L:'',A:'ans',D:'dok'};
+const GN={L:'Linux',A:'Ansible',D:'Docker',G:'Git'},GID={L:'g-linux',A:'g-ansible',D:'g-docker',G:'g-git'},GC={L:'',A:'ans',D:'dok',G:'gitc'};
 /* id de cada cartao */
 const ID={};const used=new Set();
 for(const k in D){let s='lx-'+k.replace(/^op:/,'op-').replace(/[^a-zA-Z0-9]+/g,'-').replace(/-+$/,'').toLowerCase();if(s==='lx-op')s='lx-op-x';let x=s,i=2;while(used.has(x))x=s+(i++);used.add(x);ID[k]=x}
@@ -198,17 +198,18 @@ document.querySelectorAll('main div.porque').forEach(d=>{
 });
 
 /* ---------- gaveta ---------- */
-document.body.insertAdjacentHTML('beforeend','<aside id="lx" role="dialog" aria-label="Entender os comandos" aria-hidden="true"><div class="lh"><b>🐧 Entender os comandos<small id="lxW"></small></b><button class="bt" id="lxX">Fechar</button></div><div class="lbd" id="lxB"></div><div class="lf"><a class="bt" href="#g-linux">Guia Linux</a><a class="bt" href="#g-ansible">Guia Ansible</a><a class="bt" href="#g-docker">Guia Docker</a></div></aside>');
+document.body.insertAdjacentHTML('beforeend','<aside id="lx" role="dialog" aria-label="Entender os comandos" aria-hidden="true"><div class="lh"><b>🐧 Entender os comandos<small id="lxW"></small></b><button class="bt" id="lxX">Fechar</button></div><div class="lbd" id="lxB"></div><div class="lf"><a class="bt" href="#g-linux">Guia Linux</a><a class="bt" href="#g-ansible">Guia Ansible</a><a class="bt" href="#g-docker">Guia Docker</a><a class="bt" href="#g-git">Guia Git</a></div></aside>');
 const dr=document.getElementById('lx'),B=document.getElementById('lxB');
 let sel=null;
 function item(o,seen){
   const e=D[o.k];if(!e)return'';
-  const rep=seen.has(o.k);seen.add(o.k);
+  /* pedido dele: explicar SEMPRE, mesmo repetido (nada de "explicado acima") */
+  seen.add(o.k);
   const cls=o.k.startsWith('op:')?'op':GC[e.g];
   let h='<div class="it '+cls+'"><a href="#'+ID[o.k]+'" title="Abrir no guia '+GN[e.g]+'">'+esc(nm(o.k))+'</a>';
-  h+=rep?'<span class="cm">(explicado acima)</span>':esc(e.d)+(e.a?'<span class="an">'+esc(e.a)+'</span>':'');
-  const fl=o.fl.filter(f=>!(rep&&seen.has(o.k+f[0])));
-  if(fl.length)h+='<dl>'+fl.map(f=>{seen.add(o.k+f[0]);return'<dt>'+esc(f[0])+'</dt><dd>'+esc(f[1])+'</dd>'}).join('')+'</dl>';
+  h+=esc(e.d)+(e.a?'<span class="an">'+esc(e.a)+'</span>':'');
+  const fl=o.fl;
+  if(fl.length)h+='<dl>'+fl.map(f=>'<dt>'+esc(f[0])+'</dt><dd>'+esc(f[1])+'</dd>').join('')+'</dl>';
   return h+'</div>';
 }
 function render(a){
@@ -222,7 +223,7 @@ function render(a){
     let rs=false;
     h+='<div class="ll"><pre>'+esc(x.l)+'</pre>';
     x.items.forEach(o=>{if(o.rem&&!rs){rs=true;h+='<p class="rm">↳ entre aspas: roda LÁ na outra máquina</p>'}h+=item(o,seen)});
-    x.ops.forEach(o=>{if(!seen.has(o))h+=item({k:o,fl:[]},seen)});
+    x.ops.forEach(o=>{h+=item({k:o,fl:[]},seen)});
     if(x.body){h+='<p class="cm">As próximas '+x.body.n+' linhas são o conteúdo que vai para o arquivo, até a linha EOF.</p>';x.body.keys.forEach(o=>{h+=item(o,seen)})}
     h+='</div>';
   });

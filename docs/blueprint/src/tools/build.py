@@ -69,6 +69,34 @@ def quiz(en):
             R[pid].append({'q': q['q'][i], 'o': [q['o'][i][k] for k in perm], 'c': perm.index(q['c']), 'w': q['w'][i]})
     return R
 
+def glos(en):
+    # termos do glossario na lingua certa, com id estavel para o cartao
+    i = 1 if en else 0
+    G = runpy.run_path(str(B/'lx'/'glossario.py'))['G']
+    R = []
+    for t in G:
+        ws = t['en' if en else 'pt']
+        gid = 'gl-' + re.sub(r'[^a-z0-9]+', '-', t['pt'][0].lower()).strip('-')
+        R.append({'w': ws, 'd': t['d'][i], 'id': gid, 'cs': t['cs'], 'so': t.get('so')})
+    return R
+
+def guias(en):
+    # guias.html + o "Como pensar" de cada guia + secoes Git e Glossario
+    import html as H
+    i = 1 if en else 0
+    gi = runpy.run_path(str(B/'lx'/'guias_intro.py'))
+    t = (B/'lx'/'guias.html').read_text()
+    for gid, par in gi['INTRO'].items():
+        a = t.index('id="%s"' % gid); b = t.index('<div class="lxg"></div>', a)
+        t = t[:b] + par[i] + '\n' + t[b:]
+    n, h2, lead, intro = gi['SEC']['g-git'][i]
+    t += '<section class="parte guia" id="g-git" data-g="G" data-n="%s" data-s="%s">\n<h2>%s</h2>\n<p class="lead">%s</p>\n%s\n<div class="lxg"></div>\n</section>\n' % (n, 'guide' if en else 'guia', h2, lead, intro)
+    n, h2, lead, _ = gi['SEC']['g-glos'][i]
+    cards = sorted(glos(en), key=lambda x: x['w'][0].lower())
+    body = ''.join('<div class="lxcard glc" id="%s"><h4>%s</h4><p>%s</p></div>' % (c['id'], H.escape(' · '.join(c['w'][:3])), H.escape(c['d'])) for c in cards)
+    t += '<section class="parte guia" id="g-glos" data-n="%s" data-s="%s" data-ct="%d %s">\n<h2>%s</h2>\n<p class="lead">%s</p>\n<div class="glg">%s</div>\n</section>\n' % (n, 'guide' if en else 'guia', len(cards), 'terms' if en else 'termos', h2, lead, body)
+    return t
+
 def build(lang):
     en = lang == 'en'
     pdir = B/('parts-en' if en else 'parts')
@@ -104,14 +132,14 @@ def build(lang):
     out += '<div class="faixa">Opcionais interessantes: faça depois do núcleo, se quiser</div>'
     for n in opt: out += part(n)
     out += desafios(en)
-    out += '<div class="faixa" id="guias">Guias de referência: Linux, Ansible e Docker</div>'
-    out += (B/'lx'/'guias.html').read_text()
+    out += '<div class="faixa" id="guias">Guias de referência: Linux, Ansible, Docker, Git e Glossário</div>'
+    out += guias(en)
     tail = (B/'tail.html').read_text()
     mp = runpy.run_path(str(B/'lx'/'mapas.py'))
     M = {k: v[1 if en else 0] for k, v in mp['MAPA'].items()}
-    js = ('<script>window.LXM='+json.dumps(M,ensure_ascii=False)+';window.LXTR='+json.dumps(mp['TRILHAS'])+';window.LXL="'+('en' if en else 'pt')+'";window.LXQ='+json.dumps(quiz(en),ensure_ascii=False)+';</script>\n'
+    js = ('<script>window.LXM='+json.dumps(M,ensure_ascii=False)+';window.LXTR='+json.dumps(mp['TRILHAS'])+';window.LXL="'+('en' if en else 'pt')+'";window.LXQ='+json.dumps(quiz(en),ensure_ascii=False)+';window.LXG='+json.dumps(glos(en),ensure_ascii=False)+';window.LXK='+json.dumps({k: v[1 if en else 0] for k, v in runpy.run_path(str(B/'lx'/'crianca.py'))['K'].items()},ensure_ascii=False)+';</script>\n'
           '<script>window.LXD='+json.dumps(D,ensure_ascii=False)+';window.LXT='+json.dumps(T,ensure_ascii=False)+
-          ';</script>\n<script>'+(B/'lx'/'lx.js').read_text()+'</script>\n<script>'+(B/'lx'/'qz.js').read_text()+'</script>\n')
+          ';</script>\n<script>'+(B/'lx'/'lx.js').read_text()+'</script>\n<script>'+(B/'lx'/'qz.js').read_text()+'</script>\n<script>'+(B/'lx'/'gl.js').read_text()+'</script>\n')
     tail = tail.replace('<script>\n{', js+'<script>\n{', 1)
     tail = tail.replace('</body>', LANG_JS+DOWN_JS.replace('FILE', 'blueprint-v13-en.html' if en else 'blueprint-v13.html')+'</body>', 1)
     out += tail

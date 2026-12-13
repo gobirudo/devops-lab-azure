@@ -3,10 +3,11 @@
 TEMAS = {
  "L": [["nav","Navigate and handle files"],["txt","Read and filter text"],["usr","Users and permissions"],
        ["rede","Network, ports and DNS"],["ssh","SSH and keys"],["svc","Services, logs and scheduling"],
-       ["sis","Packages and system"],["sh","Shell: the glue between commands"],["git","Git"],
+       ["sis","Packages and system"],["sh","Shell: the glue between commands"],
        ["db","Database (MariaDB)"],["az","Azure CLI (only inside the VMs)"],["ps","On the PC (PowerShell)"]],
  "A": [["cmd","Terminal commands"],["conf","Config files (cfg, inventory, variables)"],["play","Playbook keywords"],["mod","Modules: what each task does"]],
  "D": [["cmd","Commands"],["comp","docker-compose.yml"],["file","Dockerfile"]],
+ "G": [["dia","Day to day: status, add, commit, push, pull"],["br","Branches, merge and rebase"],["des","Undo (no panic)"],["inv","Investigate: history and differences"]],
 }
 D = {
 # ---- navigate ----
@@ -130,6 +131,9 @@ D = {
 "git stash": dict(d="Puts uncommitted changes in a drawer and leaves the folder clean. git stash pop gives them back."),
 "git merge": dict(d="Merges another branch into the current one.",f={"--abort":"gives up a conflicted merge and goes back"}),
 "git rebase": dict(d="Replays your commits on top of the newest version of another branch (straight history)."),
+"git restore": dict(d="Throws away the change in a file that has no commit yet and brings it back as it was in the last commit.",a="The file's Ctrl+Z, before you record it at the registry.",f={"--staged":"takes it out of staging (undoes the add) without losing the change"},e="An uncommitted change you restore is gone for good. To keep it, use git stash first."),
+"git show": dict(d="Shows one commit: who, when, the message and what changed.",f={"--stat":"only the file list and how many lines"}),
+"git tag": dict(d="Gives a fixed name to a commit (e.g. v1.0), to find it and go back later.",a="A bookmark in the history.",f={"-a":"annotated tag (with author and message)","-m":"the tag message"},e="git push alone does not send tags: you need push origin NAME (or --tags)."),
 "git revert": dict(d="Creates a new commit that undoes an old commit (safe: does not erase history).",f={"--no-edit":"uses the default message without opening an editor"}),
 "git reset": dict(d="Moves the branch back to an earlier commit.",f={"--hard":"also discards file changes (dangerous)"},e="--hard erases uncommitted work for good (only reflog saves commits)."),
 "git reflog": dict(d="Diary of everything HEAD did: recovers a 'lost' commit after a reset."),
