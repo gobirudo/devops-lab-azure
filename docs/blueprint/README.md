@@ -10,4 +10,6 @@ https://blueprint.gobirudo.online (vhost estatico no SRV-EDGE).
 - Botao "Entender" em cada bloco de comando: gaveta lateral explicando linha por linha
   cada comando e opcao, com link para os guias de referencia Linux, Ansible e Docker
   (fim da pagina, botao "Guias" no topo).
+- Painel "Meu lab": troca os nomes do guia (repo, VMs, IPs, RGs, dominio...) pelos do seu lab em
+  todos os comandos, textos e no Copiar. Salvo so no navegador.
 - Todos os segredos do guia sao FALSOS. Nada real vive neste arquivo.
