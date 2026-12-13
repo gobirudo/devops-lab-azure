@@ -9,6 +9,7 @@ UI = [
  ('title="Volta para onde você estava antes do último salto">← Voltar','title="Back to where you were before the last jump">← Back'),
  ('title="Atalho: tecla /">Ir para o tópico','title="Shortcut: / key">Go to topic'),
  ('title="Guias Linux, Ansible e Docker">🐧 Guias','title="Linux, Ansible and Docker guides">🐧 Guides'),
+ ('title="Início: status, Partes e guias">⌂ Início','title="Home: status, Parts and guides">⌂ Home'),
  ('<button class="bt or" id="bCont">Continuar</button>','<button class="bt or" id="bCont">Continue</button>'),
  ('<h1>Lab DevOps no Azure, do zero ao pleno</h1>','<h1>DevOps lab on Azure, from zero to mid-level</h1>'),
  ('<p class="sub">Uma etapa aberta por vez. Marque a caixa quando terminar e a próxima abre sozinha. Travou? Cada etapa tem o botão <b>Deu pau?</b> com sintoma, causa, comando de diagnóstico e correção. As caixas tracejadas <b>Aula</b> são para estudar fundo: abra quando quiser entender o porquê.</p>',

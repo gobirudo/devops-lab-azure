@@ -151,6 +151,7 @@ mark{background:var(--or);color:#fff;border-radius:3px;padding:0 2px}
 <body>
 <div id="bar"><div class="in">
 <b>Blueprint v13</b>
+<button class="bt" id="bHome" title="Início: status, Partes e guias">⌂ Início</button>
 <button class="bt" id="bVolta" disabled title="Volta para onde você estava antes do último salto">← Voltar <span id="nVolta"></span></button>
 <button class="bt" id="bIdx" title="Atalho: tecla /">Ir para o tópico</button>
 <a class="bt" href="#guias" title="Guias Linux, Ansible e Docker">🐧 Guias</a>
@@ -160,9 +161,23 @@ mark{background:var(--or);color:#fff;border-radius:3px;padding:0 2px}
 <header class="top">
 <h1>Lab DevOps no Azure, do zero ao pleno</h1>
 <p class="sub">Uma etapa aberta por vez. Marque a caixa quando terminar e a próxima abre sozinha. Travou? Cada etapa tem o botão <b>Deu pau?</b> com sintoma, causa, comando de diagnóstico e correção. As caixas tracejadas <b>Aula</b> são para estudar fundo: abra quando quiser entender o porquê.</p>
-<div id="read"><div class="n" id="rN">0<small> / 0 etapas</small></div><div class="nx" id="rNx"></div></div>
+<div id="home">
+<div class="hc hmain">
+<div class="hbig"><svg id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" class="r0"/><circle cx="60" cy="60" r="50" class="r1" id="hArc"/><text x="60" y="62" id="hPct">0%</text><text x="60" y="80" class="rs" id="hPctL"></text></svg>
+<div id="read"><div class="n" id="rN">0<small> / 0 etapas</small></div><div class="nx" id="rNx"></div><div class="hlast" id="hLast"></div><button class="bt or hgo" id="hGo"></button></div></div>
+<label class="hsrch"><span aria-hidden="true">🔎</span><input id="hq" type="search" autocomplete="off"><kbd>/</kbd></label>
+<div class="hhint" id="hHint"></div>
+</div>
+<div class="hside"><div class="hc" id="hRev"></div><div class="hc hst" id="hSt"></div></div>
+</div>
 <div id="rRev"></div>
 <div id="scale"></div>
 <p class="leg"><span>Clique numa Parte da régua para ir até ela.</span><span>O progresso fica salvo neste navegador.</span></p>
+<div class="hsec"><h2 id="hPt"></h2><span id="hPs"></span><div id="hTr"></div></div>
+<div id="hParts"></div>
+<div id="hChalW"></div>
+<div class="hsec"><h2 id="hGt"></h2><span id="hGs"></span></div>
+<div id="hGuias"></div>
+<div class="hdown" id="hDown"></div>
 </header>
 <main id="main">
