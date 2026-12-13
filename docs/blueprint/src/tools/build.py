@@ -64,7 +64,10 @@ def build(lang):
     out += '<div class="faixa" id="guias">Guias de referência: Linux, Ansible e Docker</div>'
     out += (B/'lx'/'guias.html').read_text()
     tail = (B/'tail.html').read_text()
-    js = ('<script>window.LXD='+json.dumps(D,ensure_ascii=False)+';window.LXT='+json.dumps(T,ensure_ascii=False)+
+    mp = runpy.run_path(str(B/'lx'/'mapas.py'))
+    M = {k: v[1 if en else 0] for k, v in mp['MAPA'].items()}
+    js = ('<script>window.LXM='+json.dumps(M,ensure_ascii=False)+';window.LXTR='+json.dumps(mp['TRILHAS'])+';window.LXL="'+('en' if en else 'pt')+'";</script>\n'
+          '<script>window.LXD='+json.dumps(D,ensure_ascii=False)+';window.LXT='+json.dumps(T,ensure_ascii=False)+
           ';</script>\n<script>'+(B/'lx'/'lx.js').read_text()+'</script>\n')
     tail = tail.replace('<script>\n{', js+'<script>\n{', 1)
     tail = tail.replace('</body>', LANG_JS+DOWN_JS.replace('FILE', 'blueprint-v13-en.html' if en else 'blueprint-v13.html')+'</body>', 1)
