@@ -1083,6 +1083,12 @@ tree -L 3
 cat ansible.cfg
 ansible-config dump --only-changed</code></pre>
 <div class="ler"><b>Como ler o <code>dump --only-changed</code>:</b> lista só o que o seu <code>ansible.cfg</code> mudou em relação ao padrão, ex.: <code>DEFAULT_REMOTE_USER(/home/labadmin/devops-lab-azure/ansible/ansible.cfg) = labadmin</code>. Se vier vazio, você não está dentro da pasta <code>ansible/</code>: o Ansible só lê o cfg da pasta atual.</div></div>
+<div class="aviso"><b>Antes de qualquer outro comando ansible: crie a senha do cofre.</b> O <code>ansible.cfg</code> tem a linha <code>vault_password_file = ~/.vault_pass</code>, então <b>todo</b> comando ansible (até <code>ansible-inventory --graph</code> e <code>ping</code>) procura esse arquivo. Sem ele, tudo dá <code>ERROR! The vault password file ... .vault_pass was not found</code>. Não é erro seu: é só criar agora. Use a <b>mesma</b> senha do cofre de antes (a do seu gerenciador de senhas); a Etapa 5.4 explica o cofre.</div>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>cd ~/devops-lab-azure/ansible
+read -s -p "Senha do cofre: " S; echo "$S" &gt; ~/.vault_pass; unset S; echo
+chmod 600 ~/.vault_pass
+ls -l ~/.vault_pass</code></pre>
+<div class="ler"><b>Deve aparecer:</b> <code>-rw------- 1 labadmin labadmin ... /home/labadmin/.vault_pass</code> (só você lê). A senha não aparece na tela enquanto digita: é normal.</div>
 <details class="aula arq"><summary>Arquivo completo: ansible/ansible.cfg (20 linhas)</summary><div><pre><code># =====================================================
 # ansible.cfg - &quot;manual da casa&quot; do sindico
 # Lido quando o Ansible roda DENTRO desta pasta.
@@ -1105,6 +1111,7 @@ host_key_checking = False
 interpreter_python = auto_silent
 </code></pre></div></details>
 <div class="pau">
+<div class="t real"><p class="s">ERROR! The vault password file /home/.../.vault_pass was not found</p><p><b>Causa:</b> o <code>ansible.cfg</code> manda o Ansible ler <code>~/.vault_pass</code> em todo comando, e o arquivo ainda não existe (MGMT novo).</p><p><b>Correção:</b> rode o bloco da senha do cofre desta etapa (o <code>read -s</code>) e repita o comando.</p></div>
 <div class="t real"><p class="s">"Unable to parse inventory" / o Ansible não acha os hosts</p><p><b>Causa:</b> rodou fora de <code>~/devops-lab-azure/ansible</code>.</p><pre><code>pwd</code></pre><p>Tem que terminar em <code>/devops-lab-azure/ansible</code>. Sempre dê o <code>cd</code> antes.</p></div>
 <div class="t real"><p class="s">Erro estranho de configuração depois de editar o ansible.cfg</p><p><b>Causa:</b> comentário no fim da linha (<code>roles_path = roles # pastas</code>). O ansible.cfg não aceita: vira parte do valor.</p><p><b>Correção:</b> comentário só em linha própria, começando com <code>#</code>.</p></div>
 </div>
@@ -1176,6 +1183,7 @@ ansible prd -m ping</code></pre>
 <div class="ler"><b>Como ler o <code>--graph</code>:</b> uma árvore com <code>@all</code> no topo e os grupos (<code>@prd</code>, <code>@web</code>...) com as VMs dentro. Repare que SRV-APP aparece em <code>@web</code> e em <code>@prd</code>: grupos por <b>função</b> decidem qual role roda; grupos por <b>ambiente</b> decidem quais variáveis valem.<br><b>O padrão <code>db:web:&amp;prd</code>:</b> <code>:</code> = OU, <code>&amp;</code> = E, <code>!</code> = NÃO. Lê-se "quem é db ou web, e também é prd". <b>Deve aparecer:</b> SRV-APP e SRV-DB.<br><b>Como ler o ping:</b> <code>SRV-APP | SUCCESS =&gt; {"ping": "pong"}</code> é o Ansible entrando por SSH e rodando Python lá. Não é ICMP.</div></div>
 <div class="porque"><b>Por que o DEV já está no arquivo:</b> o repo guarda o lab completo. Até a <a href="#p7">Parte 7</a> as VMs do DEV não existem, então use sempre <code>--limit prd</code> ou nomes de host. Um <code>ansible all -m ping</code> agora mostra <code>UNREACHABLE</code> para SRV-DEV-*: é esperado.</div>
 <div class="pau">
+<div class="t real"><p class="s">ERROR! The vault password file /home/.../.vault_pass was not found</p><p><b>Causa:</b> o <code>ansible.cfg</code> manda o Ansible ler <code>~/.vault_pass</code> em todo comando, e o arquivo ainda não existe (MGMT novo).</p><p><b>Correção:</b> rode o bloco da senha do cofre da Etapa 5.1 (o <code>read -s</code>) e repita o comando.</p></div>
 <div class="t"><p class="s">UNREACHABLE: Failed to connect to the host via ssh</p><p><b>Causa:</b> chave errada na VM, NSG sem a regra SSH-do-MGMT, ou VM desligada (auto-shutdown).</p><pre><code>ssh -v labadmin@10.20.1.4 hostname 2&gt;&amp;1 | tail -5
 ansible SRV-APP -m ping -vvv | tail -20</code></pre><p><b>Como ler:</b> <code>Connection timed out</code> = rede/NSG ou VM parada. <code>Permission denied (publickey)</code> = chave (veja a <a href="#e2-6">2.6</a>).</p></div>
 <div class="t"><p class="s">"/usr/bin/python3: not found" ou aviso de interpretador</p><p>Imagem Ubuntu 24.04 já tem Python. Se aparecer, a VM foi criada com outra imagem: recrie com Ubuntu Server 24.04 LTS.</p></div>
@@ -1263,7 +1271,7 @@ ansible SRV-DEV-APP -m debug -a "var=db_host"</code></pre>
 
 <article class="etapa" id="e5-4" data-m="SRV-MGMT">
 <h3>Etapa 5.4 · O cofre (Ansible Vault)</h3>
-<p>O <code>vault.yml</code> já está no repo, cifrado. Para abri-lo, o MGMT novo precisa da <b>mesma</b> senha do cofre que você usou antes (guardada no seu gerenciador de senhas).</p>
+<p>O <code>vault.yml</code> já está no repo, cifrado. Para abri-lo, o MGMT novo precisa da <b>mesma</b> senha do cofre que você usou antes (guardada no seu gerenciador de senhas). Você já criou o <code>~/.vault_pass</code> na Etapa 5.1; rodar as 2 primeiras linhas de novo só regrava a mesma senha (útil se digitou errado).</p>
 <div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>cd ~/devops-lab-azure/ansible
 read -s -p "Senha do cofre: " S; echo "$S" &gt; ~/.vault_pass; unset S; echo
 chmod 600 ~/.vault_pass

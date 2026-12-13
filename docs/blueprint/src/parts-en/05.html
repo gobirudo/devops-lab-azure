@@ -22,8 +22,15 @@ tree -L 3
 cat ansible.cfg
 ansible-config dump --only-changed</code></pre>
 <div class="ler"><b>How to read <code>dump --only-changed</code>:</b> lists only what your <code>ansible.cfg</code> changed from the default, e.g. <code>DEFAULT_REMOTE_USER(/home/labadmin/devops-lab-azure/ansible/ansible.cfg) = labadmin</code>. If it is empty, you are not inside the <code>ansible/</code> folder: Ansible only reads the cfg in the current folder.</div></div>
+<div class="aviso"><b>Before any other ansible command: create the vault password.</b> <code>ansible.cfg</code> has the line <code>vault_password_file = ~/.vault_pass</code>, so <b>every</b> ansible command (even <code>ansible-inventory --graph</code> and <code>ping</code>) looks for that file. Without it, everything fails with <code>ERROR! The vault password file ... .vault_pass was not found</code>. It is not your mistake: just create it now. Use the <b>same</b> vault password as before (the one in your password manager); Step 5.4 explains the vault.</div>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>cd ~/devops-lab-azure/ansible
+read -s -p "Senha do cofre: " S; echo "$S" &gt; ~/.vault_pass; unset S; echo
+chmod 600 ~/.vault_pass
+ls -l ~/.vault_pass</code></pre>
+<div class="ler"><b>You should see:</b> <code>-rw------- 1 labadmin labadmin ... /home/labadmin/.vault_pass</code> (only you can read it). The password does not show while you type: that is normal.</div>
 <!--FILE:ansible/ansible.cfg-->
 <div class="pau">
+<div class="t real"><p class="s">ERROR! The vault password file /home/.../.vault_pass was not found</p><p><b>Cause:</b> <code>ansible.cfg</code> tells Ansible to read <code>~/.vault_pass</code> on every command, and the file does not exist yet (new MGMT).</p><p><b>Fix:</b> run this step's vault password block (the <code>read -s</code>) and repeat the command.</p></div>
 <div class="t real"><p class="s">"Unable to parse inventory" / Ansible cannot find the hosts</p><p><b>Cause:</b> you ran it outside <code>~/devops-lab-azure/ansible</code>.</p><pre><code>pwd</code></pre><p>It must end in <code>/devops-lab-azure/ansible</code>. Always <code>cd</code> first.</p></div>
 <div class="t real"><p class="s">Strange configuration error after editing ansible.cfg</p><p><b>Cause:</b> a comment at the end of the line (<code>roles_path = roles # pastas</code>). ansible.cfg does not accept it: it becomes part of the value.</p><p><b>Fix:</b> comments only on their own line, starting with <code>#</code>.</p></div>
 </div>
@@ -39,6 +46,7 @@ ansible prd -m ping</code></pre>
 <div class="ler"><b>How to read <code>--graph</code>:</b> a tree with <code>@all</code> at the top and the groups (<code>@prd</code>, <code>@web</code>...) with the VMs inside. Notice SRV-APP shows up in <code>@web</code> and in <code>@prd</code>: groups by <b>role</b> decide which role runs; groups by <b>environment</b> decide which variables apply.<br><b>The pattern <code>db:web:&amp;prd</code>:</b> <code>:</code> = OR, <code>&amp;</code> = AND, <code>!</code> = NOT. Read it as "whoever is db or web, and is also prd". <b>You should see:</b> SRV-APP and SRV-DB.<br><b>How to read the ping:</b> <code>SRV-APP | SUCCESS =&gt; {"ping": "pong"}</code> is Ansible getting in over SSH and running Python there. It is not ICMP.</div></div>
 <div class="porque"><b>Why DEV is already in the file:</b> the repo holds the full lab. Until <a href="#p7">Part 7</a> the DEV VMs do not exist, so always use <code>--limit prd</code> or host names. An <code>ansible all -m ping</code> now shows <code>UNREACHABLE</code> for SRV-DEV-*: that is expected.</div>
 <div class="pau">
+<div class="t real"><p class="s">ERROR! The vault password file /home/.../.vault_pass was not found</p><p><b>Cause:</b> <code>ansible.cfg</code> tells Ansible to read <code>~/.vault_pass</code> on every command, and the file does not exist yet (new MGMT).</p><p><b>Fix:</b> run Step 5.1's vault password block (the <code>read -s</code>) and repeat the command.</p></div>
 <div class="t"><p class="s">UNREACHABLE: Failed to connect to the host via ssh</p><p><b>Cause:</b> wrong key on the VM, NSG without the SSH-do-MGMT rule, or VM turned off (auto-shutdown).</p><pre><code>ssh -v labadmin@10.20.1.4 hostname 2&gt;&amp;1 | tail -5
 ansible SRV-APP -m ping -vvv | tail -20</code></pre><p><b>How to read:</b> <code>Connection timed out</code> = network/NSG or stopped VM. <code>Permission denied (publickey)</code> = key (see <a href="#e2-6">2.6</a>).</p></div>
 <div class="t"><p class="s">"/usr/bin/python3: not found" or an interpreter warning</p><p>The Ubuntu 24.04 image already has Python. If this shows up, the VM was created with another image: recreate it with Ubuntu Server 24.04 LTS.</p></div>
@@ -70,7 +78,7 @@ ansible SRV-DEV-APP -m debug -a "var=db_host"</code></pre>
 
 <article class="etapa" id="e5-4" data-m="SRV-MGMT">
 <h3>Step 5.4 · The vault (Ansible Vault)</h3>
-<p><code>vault.yml</code> is already in the repo, encrypted. To open it, the new MGMT needs the <b>same</b> vault password you used before (kept in your password manager).</p>
+<p><code>vault.yml</code> is already in the repo, encrypted. To open it, the new MGMT needs the <b>same</b> vault password you used before (kept in your password manager). You already created <code>~/.vault_pass</code> in Step 5.1; running the first 2 lines again just rewrites the same password (useful if you mistyped).</p>
 <div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>cd ~/devops-lab-azure/ansible
 read -s -p "Senha do cofre: " S; echo "$S" &gt; ~/.vault_pass; unset S; echo
 chmod 600 ~/.vault_pass
