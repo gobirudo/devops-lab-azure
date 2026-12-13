@@ -27,6 +27,48 @@ dic = runpy.run_path(str(B/'lx'/'dict.py'))
 LANG_JS = ("<script>{const b=document.getElementById('bLang');b&&b.addEventListener('click',ev=>{ev.preventDefault();"
            "try{localStorage.setItem('bp13.lang',b.dataset.l)}catch(e){}location.href=b.getAttribute('href')+location.hash})}</script>\n")
 
+def desafios(en):
+    # Parte opcional "Quebre e conserte", gerada de lx/desafios.py nas duas linguas
+    import html as H
+    D = runpy.run_path(str(B/'lx'/'desafios.py'))['D']
+    i = 1 if en else 0
+    e = lambda x: H.escape(x, quote=False)
+    L = (['Desafios', 'Quebrar', 'Quebre e conserte: 8 desafios no DEV',
+          'Aqui você quebra de propósito e conserta sozinho, como num plantao. Leia o sintoma, tente com as dicas e só depois abra a solução.',
+          '<b>Só no DEV.</b> Todos os desafios mexem no SRV-DEV-APP, no SRV-DEV-DB ou no repo local. Nunca rode em produção. Ligue as VMs do DEV antes (Portal → Start).',
+          'Desafio', '🔨 Quebre', 'Veja o sintoma:', 'Sintoma:', '💡 Dica', '✅ Solução', 'Lição:', 'Etapa ligada:'],
+         ['Challenges', 'Break and fix', 'Break and fix: 8 challenges in DEV',
+          'Here you break things on purpose and fix them yourself, like an on-call shift. Read the symptom, try with the hints, and only then open the solution.',
+          '<b>DEV only.</b> Every challenge touches SRV-DEV-APP, SRV-DEV-DB or the local repo. Never run them in production. Start the DEV VMs first (Portal → Start).',
+          'Challenge', '🔨 Break it', 'See the symptom:', 'Symptom:', '💡 Hint', '✅ Solution', 'Lesson:', 'Related step:'])[i]
+    o = ['<section class="parte opt" id="pd" data-ab="🔨" data-n="%s" data-s="%s">\n<h2>%s</h2>\n<p class="lead">%s</p>\n<div class="aviso">%s</div>\n' % (L[0], L[1], L[2], L[3], L[4])]
+    for k, d in enumerate(D, 1):
+        a = ['<article class="etapa" id="%s" data-m="%s">' % (d['id'], e(d['onde'][i])),
+             '<h3>%s %d · %s</h3>' % (L[5], k, e(d['t'][i])),
+             '<div class="dsq"><p class="dsk">%s</p>' % L[6]]
+        if d.get('quebra'): a.append('<pre><code>%s</code></pre>' % e(d['quebra']))
+        else: a.append('<p>%s</p>' % e(d['qtxt'][i]))
+        a.append('</div><p><b>%s</b></p><pre><code>%s</code></pre>' % (L[7], e(d['teste'])))
+        a.append('<div class="ler"><b>%s</b> %s</div>' % (L[8], e(d['s'][i])))
+        for j, h in enumerate(d['dicas'], 1):
+            a.append('<details class="dsd"><summary>%s %d</summary><p>%s</p></details>' % (L[9], j, e(h[i])))
+        a.append('<details class="dsd dso"><summary>%s</summary><p>%s</p><pre><code>%s</code></pre><p class="dsl"><b>%s</b> %s</p></details>' % (L[10], e(d['sol'][i]), e(d['cmd']), L[11], e(d['li'][i])))
+        a.append('<p class="dsr">%s <a href="#%s">%s %s</a></p>\n</article>\n' % (L[12], d['rel'], 'Step' if en else 'Etapa', d['rel'][1:].replace('-', '.')))
+        o.append('\n'.join(a))
+    return '\n'.join(o) + '</section>\n'
+
+def quiz(en):
+    # embaralha as opcoes com semente fixa (mesma ordem em todo build) e escolhe a lingua
+    import random
+    Z = runpy.run_path(str(B/'lx'/'quiz.py'))['QUIZ']
+    i = 1 if en else 0; R = {}
+    for pid, qs in Z.items():
+        R[pid] = []
+        for q in qs:
+            perm = random.Random(q['q'][0]).sample(range(4), 4)
+            R[pid].append({'q': q['q'][i], 'o': [q['o'][i][k] for k in perm], 'c': perm.index(q['c']), 'w': q['w'][i]})
+    return R
+
 def build(lang):
     en = lang == 'en'
     pdir = B/('parts-en' if en else 'parts')
@@ -61,14 +103,15 @@ def build(lang):
     for n in core: out += part(n)
     out += '<div class="faixa">Opcionais interessantes: faça depois do núcleo, se quiser</div>'
     for n in opt: out += part(n)
+    out += desafios(en)
     out += '<div class="faixa" id="guias">Guias de referência: Linux, Ansible e Docker</div>'
     out += (B/'lx'/'guias.html').read_text()
     tail = (B/'tail.html').read_text()
     mp = runpy.run_path(str(B/'lx'/'mapas.py'))
     M = {k: v[1 if en else 0] for k, v in mp['MAPA'].items()}
-    js = ('<script>window.LXM='+json.dumps(M,ensure_ascii=False)+';window.LXTR='+json.dumps(mp['TRILHAS'])+';window.LXL="'+('en' if en else 'pt')+'";</script>\n'
+    js = ('<script>window.LXM='+json.dumps(M,ensure_ascii=False)+';window.LXTR='+json.dumps(mp['TRILHAS'])+';window.LXL="'+('en' if en else 'pt')+'";window.LXQ='+json.dumps(quiz(en),ensure_ascii=False)+';</script>\n'
           '<script>window.LXD='+json.dumps(D,ensure_ascii=False)+';window.LXT='+json.dumps(T,ensure_ascii=False)+
-          ';</script>\n<script>'+(B/'lx'/'lx.js').read_text()+'</script>\n')
+          ';</script>\n<script>'+(B/'lx'/'lx.js').read_text()+'</script>\n<script>'+(B/'lx'/'qz.js').read_text()+'</script>\n')
     tail = tail.replace('<script>\n{', js+'<script>\n{', 1)
     tail = tail.replace('</body>', LANG_JS+DOWN_JS.replace('FILE', 'blueprint-v13-en.html' if en else 'blueprint-v13.html')+'</body>', 1)
     out += tail

@@ -24,6 +24,10 @@ Se aparecer `UI EN nao encontrado`, um texto da interface mudou em PT e falta o 
 | `lx/dict_en.py` | Os mesmos verbetes em ingles |
 | `lx/ui_en.py` | Pares texto PT -> EN da interface (botoes, avisos, guias) |
 | `lx/lx.js`, `lx/lx.css`, `lx/guias.html` | Gaveta Entender, painel Meu lab e os guias Linux/Ansible/Docker |
+| `lx/mapas.py` | Mapa (diagrama) de cada Parte, usado na Home e no topo da Parte, e as trilhas DevOps/SysAdmin/Cloud |
+| `lx/quiz.py` | Quiz de multipla escolha de cada Parte (PT e EN). O build embaralha as opcoes |
+| `lx/desafios.py` | Desafios "Quebre e conserte" (viram a Parte opcional Desafios, so no DEV) |
+| `lx/qz.js` | Desenha o mapa da Parte, o quiz e o status de quiz/desafios na Home |
 | `arquivos/` | Copia dos arquivos do repo mostrada nos quadros "Arquivo completo" (chaves e IDs FALSOS) |
 | `tools/build.py` | Monta tudo num HTML unico |
 | `tools/sync_src.sh` | Atualiza `arquivos/` a partir do repo, trocando segredos por FALSOS |
@@ -31,6 +35,8 @@ Se aparecer `UI EN nao encontrado`, um texto da interface mudou em PT e falta o 
 ## Receitas
 
 - **Mudar um passo:** edite `parts/NN.html` (e `parts-en/NN.html`), rode `./build.sh`.
+- **Pergunta nova no quiz:** mais uma linha `Q(...)` na Parte em `lx/quiz.py`.
+- **Desafio novo:** mais um `dict(...)` em `lx/desafios.py` (so quebrar o DEV ou o repo local).
 - **Explicar um comando novo no Entender:** acrescente a entrada em `lx/dict.py` (e em `lx/dict_en.py`).
 - **Mudou uma role, o inventario ou o Jenkinsfile:** rode `tools/sync_src.sh` e depois `./build.sh`.
 - **Conferir antes do commit que nao vazou segredo:**

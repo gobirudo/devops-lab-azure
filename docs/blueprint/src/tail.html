@@ -127,7 +127,7 @@ function openIn(t){
 
 /* regua de Partes */
 const sc=$('#scale');
-sc.innerHTML=partes.map(p=>'<button data-p="'+p.id+'" class="'+(p.classList.contains('opt')?'opt':'')+'" title="'+esc(p.querySelector('.tt').textContent)+'"><span>'+esc(p.dataset.n.replace('Parte ','P').replace('Extra ','X'))+'</span><em>'+esc(p.dataset.s||'')+'</em><div class="f"><i></i></div></button>').join('');
+sc.innerHTML=partes.map(p=>'<button data-p="'+p.id+'" class="'+(p.classList.contains('opt')?'opt':'')+'" title="'+esc(p.querySelector('.tt').textContent)+'"><span>'+esc(p.dataset.ab||p.dataset.n.replace('Parte ','P').replace('Extra ','X'))+'</span><em>'+esc(p.dataset.s||'')+'</em><div class="f"><i></i></div></button>').join('');
 sc.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
   const p=document.getElementById(b.dataset.p);
   const f=[...p.querySelectorAll('.etapa')].find(e=>!done.has(e.id));
@@ -284,6 +284,7 @@ function paintHome(){
   if(window.LXHS)$('#hSt').innerHTML=window.LXHS();
 }
 
+window.LXPH=paintHome;
 /* inicio */
 paint();paintBack();
 const hid=location.hash.slice(1);
