@@ -1,0 +1,63 @@
+<section class="parte" id="p3" data-n="Part 3" data-s="MGMT">
+<h2>SRV-MGMT, the supply room</h2>
+<p class="lead">MGMT is the only machine where you actually work. Git, Ansible and Jenkins all run from here. It is also where you learn the diagnostic command kit you will use in every "Broke?".</p>
+
+<article class="etapa" id="e3-1" data-m="SRV-MGMT">
+<h3>Step 3.1 · Packages</h3>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>sudo apt update
+sudo DEBIAN_FRONTEND=noninteractive apt -y upgrade
+sudo DEBIAN_FRONTEND=noninteractive apt -y install ansible git micro php-cli unzip tree htop dnsutils netcat-openbsd ncdu
+ansible --version | head -1</code></pre>
+<div class="ler"><b>What it did:</b> refreshed the package list, applied updates and installed the tools. <code>DEBIAN_FRONTEND=noninteractive</code> blocks question screens that would hang the terminal. <code>php-cli</code> lets Jenkins validate PHP; <code>dnsutils</code> brings <code>dig</code>; <code>netcat</code> brings <code>nc</code>. <b>You should see:</b> <code>ansible [core 2.1x.x]</code>.</div></div>
+<div class="pau">
+<div class="t"><p class="s">Could not get lock /var/lib/dpkg/lock-frontend</p><p><b>Cause:</b> the freshly created VM is running automatic updates in the background.</p><pre><code>ps aux | grep -E "apt|unattended" | grep -v grep</code></pre><p>Wait 2 to 5 minutes and try again. Do not delete the lock file.</p></div>
+<div class="t"><p class="s">A purple screen asks about restarting services</p><p><b>Cause:</b> <code>DEBIAN_FRONTEND=noninteractive</code> was missing. Press Enter to accept the default.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e3-2" data-m="SRV-MGMT">
+<h3>Step 3.2 · 2 GB swap (Jenkins eats memory)</h3>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+free -h</code></pre>
+<div class="ler"><b>What it did:</b> created a 2 GB file, made it readable by root only, formatted it as swap, turned it on and registered it in <code>/etc/fstab</code> so it comes back at boot. <b>How to read <code>free -h</code>:</b> the <code>Swap:</code> line should show <code>2.0Gi</code> total. On the <code>Mem:</code> line, look at the <b>available</b> column, not <i>free</i>: Linux uses free RAM as cache and gives it back when needed.</div></div>
+<div class="porque"><b>Why:</b> swap is the "side table" when RAM fills up. Slow, but it keeps the kernel from killing Jenkins (the OOM killer) in the middle of a deploy.</div>
+<div class="pau">
+<div class="t"><p class="s">swapon: /swapfile: insecure permissions</p><p>The <code>chmod 600</code> was skipped. Run it and repeat <code>swapon</code>.</p></div>
+<div class="t"><p class="s">After a reboot the swap is gone</p><pre><code>grep swap /etc/fstab</code></pre><p>The line <code>/swapfile none swap sw 0 0</code> must appear exactly once.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e3-3" data-m="SRV-MGMT">
+<h3>Step 3.3 · The diagnostic kit (read once, use forever)</h3>
+<p>These commands show up in almost every "Broke?" panel. Run each one on MGMT now and compare with the explanation.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Question</th><th>Command</th><th>How to read the output</th></tr></thead><tbody>
+<tr><td>Is the service running?</td><td><code>systemctl status ssh --no-pager</code></td><td><code>Active: active (running)</code> = ok. <code>failed</code> = it crashed; the last lines show why.</td></tr>
+<tr><td>Why did the service crash?</td><td><code>journalctl -u ssh -o cat --since "30 min ago" | tail -30</code></td><td>Log for that service only, without the date in front (<code>-o cat</code>). Look for <code>error</code>, <code>failed</code>, <code>denied</code>.</td></tr>
+<tr><td>Who listens on which port?</td><td><code>sudo ss -tlnp</code></td><td>Each <code>LISTEN</code> line is an "extension picking up". <code>0.0.0.0:22</code> = all interfaces; <code>127.0.0.1:3306</code> = this machine only.</td></tr>
+<tr><td>Does the other server's port open?</td><td><code>nc -zv -w3 10.20.1.4 22</code></td><td><code>succeeded</code> = open. <code>timed out</code> = firewall/NSG. <code>refused</code> = it arrived, but nothing listens.</td></tr>
+<tr><td>Does the site answer?</td><td><code>curl -sI https://exemplo.com | head -1</code></td><td><code>200</code> ok, <code>301/302</code> redirect, <code>401/403</code> no permission, <code>404</code> does not exist, <code>500</code> app error, <code>502/504</code> the proxy could not talk to the backend.</td></tr>
+<tr><td>Where does the name point?</td><td><code>dig +short dashgamer.gobirudo.online</code></td><td>An IP = ok. Empty = the record does not exist (or has not propagated yet).</td></tr>
+<tr><td>Disk full?</td><td><code>df -h /</code> and <code>sudo ncdu /var</code></td><td>A <code>Use%</code> above 90% is a problem. <code>ncdu</code> shows who is using it.</td></tr>
+<tr><td>Memory and CPU?</td><td><code>free -h</code> and <code>htop</code></td><td>In htop, F6 sorts; q quits.</td></tr>
+<tr><td>Live log?</td><td><code>sudo tail -f /var/log/nginx/error.log</code></td><td>Shows new lines as they happen. Ctrl+C quits.</td></tr>
+</tbody></table></div>
+<details class="aula"><summary>The method: outside in</summary><div>
+<p>When something does not answer, follow the chain in the order the packet travels: <b>DNS</b> (does the name point right?) → <b>network</b> (does the port open? <code>nc</code>) → <b>service</b> (is it running? <code>systemctl</code>, <code>ss</code>) → <b>logs</b> (what did it say? <code>journalctl</code>, Nginx/Apache logs) → <b>application</b> (config, database, permissions).</p>
+<p>In the interview, narrating this method is worth more than knowing the answer by heart: "first I confirm name resolution, then connectivity on the port, then whether the service is active and listening, and only then I go to the logs".</p>
+</div></details>
+</article>
+
+<article class="etapa" id="e3-r" data-m="Review">
+<h3>Parts 2 and 3 review · Interview</h3>
+<details class="q"><summary>Why do only MGMT and EDGE have a public IP?</summary><p>To shrink the attack surface: everything else is reachable only from inside, through the bastion or the reverse proxy.</p></details>
+<details class="q"><summary>What is a Managed Identity?</summary><p>An Entra ID identity assigned to the resource, which gets tokens without any stored secret.</p></details>
+<details class="q"><summary>What is swap for?</summary><p>Backup memory on disk that keeps the kernel from killing processes when RAM runs out.</p></details>
+<details class="q"><summary>Difference between timed out and connection refused?</summary><p>Timed out is a block along the path (firewall); refused means it reached the host but nothing listens on the port.</p></details>
+<details class="q"><summary>How do you investigate a service that will not start?</summary><p>systemctl status to see the state and journalctl -u for that service to read the error.</p></details>
+<ul class="apr"><li>Storage in its own RG with versioning</li><li>Fixed private IP</li><li>The caretaker's key vs the PC key</li><li>Managed Identity with data RBAC</li><li>Swap and the OOM killer</li><li>Method DNS → network → service → log → app</li></ul>
+</article>
+</section>

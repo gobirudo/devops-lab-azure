@@ -1,0 +1,212 @@
+---
+# =====================================================
+# role nginx - SRV-EDGE (o garcom)
+# Recebe o visitante, cuida do HTTPS, pede login Entra quando
+# o site tem "entra: true" (so nas rotas de entra_rotas, se tiver) e repassa ao backend (SRV-APP, SRV-DEV-APP...)
+# Lista de sites: group_vars/all/vars.yml (variavel sites)
+# =====================================================
+
+# 1) Nginx + certbot (cliente do Let's Encrypt)
+- name: Instalar Nginx e Certbot
+  ansible.builtin.apt:
+    name:
+      - nginx
+      - certbot
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
+
+# 2) Pasta onde o certbot deixa o "desafio" que prova que o dominio e seu
+- name: Pasta do desafio ACME
+  ansible.builtin.file:
+    path: /var/www/letsencrypt
+    state: directory
+    mode: "0755"
+
+# 3) Desliga a pagina padrao do Nginx
+- name: Remover site default
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Recarregar Nginx
+
+# 4) Ajustes globais: limite no login, compressao, cache TLS
+- name: Config global do gobirudo
+  ansible.builtin.copy:
+    dest: /etc/nginx/conf.d/gobirudo.conf
+    mode: "0644"
+    content: |
+      # Gerenciado pelo Ansible
+      # Ate 10 tentativas por minuto por IP nas paginas de login (anti forca bruta)
+      limit_req_zone $binary_remote_addr zone=login:1m rate=10r/m;
+      # Compactar texto
+      gzip_types text/css application/javascript image/svg+xml application/json;
+      # Nao mostrar a versao do Nginx nas paginas de erro
+      server_tokens off;
+      # Reaproveitar sessoes TLS (HTTPS mais rapido)
+      ssl_session_cache shared:SSL:10m;
+      # WebSocket (o Guacamole usa): so pede "upgrade" quando o navegador pede
+      map $http_upgrade $connection_upgrade {
+          default upgrade;
+          ''      close;
+      }
+  notify: Recarregar Nginx
+
+# 5) Porta 80 de cada site: responde o desafio e manda o resto para https
+- name: Sites porta 80
+  ansible.builtin.copy:
+    dest: "/etc/nginx/sites-available/{{ item.nome }}-http"
+    mode: "0644"
+    content: |
+      # Gerenciado pelo Ansible - porta 80 do {{ item.dominio }}
+      server {
+          listen 80;
+          server_name {{ item.dominio }};
+          # Let's Encrypt busca o arquivo de prova aqui
+          location /.well-known/acme-challenge/ {
+              root /var/www/letsencrypt;
+          }
+          # Todo o resto vai para https
+          location / {
+              return 301 https://$host$request_uri;
+          }
+      }
+  loop: "{{ sites }}"
+  notify: Recarregar Nginx
+
+- name: Ativar sites porta 80
+  ansible.builtin.file:
+    src: "/etc/nginx/sites-available/{{ item.nome }}-http"
+    dest: "/etc/nginx/sites-enabled/{{ item.nome }}-http"
+    state: link
+  loop: "{{ sites }}"
+  notify: Recarregar Nginx
+
+# 6) Recarrega AGORA para o desafio ja funcionar
+- name: Aplicar porta 80 antes do certbot
+  ansible.builtin.meta: flush_handlers
+
+# 7) Certificado SO se ainda nao existe (creates = idempotente)
+- name: Pedir certificado Let's Encrypt
+  ansible.builtin.command: >
+    certbot certonly --webroot -w /var/www/letsencrypt
+    -d {{ item.dominio }}
+    --non-interactive --agree-tos --register-unsafely-without-email
+    --deploy-hook "systemctl reload nginx"
+  args:
+    creates: "/etc/letsencrypt/live/{{ item.dominio }}/fullchain.pem"
+  loop: "{{ sites }}"
+
+# 8) Porta 443 de cada site: cadeado + (login Entra) + repasse ao backend
+- name: Sites porta 443
+  ansible.builtin.copy:
+    dest: "/etc/nginx/sites-available/{{ item.nome }}-https"
+    mode: "0644"
+    content: |
+      # Gerenciado pelo Ansible - HTTPS do {{ item.dominio }} -> {{ item.backend }}
+      server {
+          listen 443 ssl http2;
+          server_name {{ item.dominio }};
+
+          # Certificado e chave (renovados sozinhos pelo timer do certbot)
+          ssl_certificate /etc/letsencrypt/live/{{ item.dominio }}/fullchain.pem;
+          ssl_certificate_key /etc/letsencrypt/live/{{ item.dominio }}/privkey.pem;
+          ssl_protocols TLSv1.2 TLSv1.3;
+
+          # Navegador passa a usar so https neste dominio por 1 ano
+          add_header Strict-Transport-Security "max-age=31536000" always;
+          # Cabecalhos de seguranca (revisao 11/12):
+          # nosniff = navegador nao "adivinha" tipo de arquivo (evita rodar script disfarcado)
+          add_header X-Content-Type-Options "nosniff" always;
+          # SAMEORIGIN = outro site nao consegue abrir o nosso dentro de um iframe (clickjacking)
+          add_header X-Frame-Options "SAMEORIGIN" always;
+          # Ao clicar num link externo, nao manda o caminho completo da pagina
+          add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+          # Esconde a versao do PHP que o backend anuncia (X-Powered-By)
+          proxy_hide_header X-Powered-By;
+      {% if item.entra %}
+
+          # ---------- Login Entra ID (oauth2-proxy em 127.0.0.1:4180) ----------
+          # Rotas do proprio porteiro: inicio do login, retorno da Microsoft, sair
+          location /oauth2/ {
+              auth_request off;
+              proxy_pass http://127.0.0.1:4180;
+              proxy_buffer_size 32k;
+              proxy_buffers 8 32k;
+              proxy_busy_buffers_size 64k;
+              proxy_set_header Host $host;
+              proxy_set_header X-Real-IP $remote_addr;
+              proxy_set_header X-Forwarded-Proto $scheme;
+              proxy_set_header X-Auth-Request-Redirect $request_uri;
+          }
+          # Pergunta rapida "esta logado?" (202 = sim, 401 = nao)
+          location = /oauth2/auth {
+              auth_request off;
+              proxy_pass http://127.0.0.1:4180;
+              proxy_set_header Host $host;
+              proxy_set_header X-Forwarded-Proto $scheme;
+              proxy_set_header Content-Length "";
+              proxy_pass_request_body off;
+          }
+      {% if item.entra_rotas | default([]) | length == 0 %}
+          # Sem entra_rotas: TODA pagina deste site passa pelo porteiro
+          auth_request /oauth2/auth;
+          # Nao logado (401)? Vai para o login da Microsoft e volta para a mesma pagina
+          error_page 401 = /oauth2/start?rd=$scheme://$host$request_uri;
+      {% else %}
+          # Com entra_rotas: SO estas rotas passam pelo porteiro, o resto e publico.
+          # Hoje e a rota do botao "Entrar com conta Microsoft": o login normal
+          # (usuario e senha) fica aberto como plano B.
+          # Ficam ANTES das outras regex: no Nginx a 1a regex que casa vence.
+          # Sem limit_req aqui: anonimo nem chega no PHP (para no Entra antes).
+      {% for rota in item.entra_rotas %}
+          location ~ {{ rota }} {
+              # Pergunta ao porteiro antes de repassar
+              auth_request /oauth2/auth;
+              # Nao logado (401)? Login da Microsoft e volta para a mesma pagina
+              error_page 401 = /oauth2/start?rd=$scheme://$host$request_uri;
+              # Quem logou: o porteiro responde X-Auth-Request-Email (set_xauthrequest)
+              auth_request_set $entra_email $upstream_http_x_auth_request_email;
+              proxy_pass http://{{ item.backend }};
+              include /etc/nginx/proxy_params;
+              # O PHP le este cabecalho. Quem escreve e o Nginx (sobrescreve o
+              # que vier do navegador), entao ninguem consegue falsificar.
+              proxy_set_header X-Entra-Email $entra_email;
+          }
+      {% endfor %}
+      {% endif %}
+      {% endif %}
+
+          # Paginas de login (com ou sem .php): limite de tentativas
+          location ~ /login(\.php)?$ {
+              limit_req zone=login burst=5 nodelay;
+              proxy_pass http://{{ item.backend }};
+              include /etc/nginx/proxy_params;
+              # Apaga X-Entra-Email vindo de fora (valor vazio = nao repassa)
+              proxy_set_header X-Entra-Email "";
+          }
+
+          # Todo o resto: repassa para a cozinha do ambiente
+          # proxy_params manda o Host original (o Apache escolhe o site por ele)
+          location / {
+              proxy_pass http://{{ item.backend }};
+              include /etc/nginx/proxy_params;
+              # Apaga X-Entra-Email vindo de fora (so a rota do Entra escreve ele)
+              proxy_set_header X-Entra-Email "";
+              # WebSocket e streaming (Guacamole): conexao longa, sem buffer
+              proxy_http_version 1.1;
+              proxy_set_header Upgrade $http_upgrade;
+              proxy_set_header Connection $connection_upgrade;
+              proxy_buffering off;
+          }
+      }
+  loop: "{{ sites }}"
+  notify: Recarregar Nginx
+
+- name: Ativar sites 443
+  ansible.builtin.file:
+    src: "/etc/nginx/sites-available/{{ item.nome }}-https"
+    dest: "/etc/nginx/sites-enabled/{{ item.nome }}-https"
+    state: link
+  loop: "{{ sites }}"
+  notify: Recarregar Nginx

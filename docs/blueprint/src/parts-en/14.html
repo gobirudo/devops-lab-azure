@@ -1,0 +1,283 @@
+<section class="parte opt" id="px1" data-n="Extra 1" data-s="Guacamole">
+<h2>Optional: Guacamole and a Windows bridge</h2>
+<p class="lead">Remote access through the browser (useful at work, where the tunnel does not get through): Guacamole published by EDGE with Entra, and a Windows bridge. Optional.</p>
+<div class="porque"><p><strong>What it is for:</strong> remote access <strong>through the
+browser</strong> to everything (RDP on Windows, SSH on MGMT), from anywhere,
+without opening ports and without installing anything. It works at work, where you
+only have a browser.</p>
+<p><strong>Why this way:</strong> SRV-Guacamole has no public IP,
+published by EDGE at <code>guac.gobirudo.online</code> <strong>behind
+the Entra login</strong> (MFA). Windows only accepts RDP coming from
+Guacamole. Analogy: it is your homemade "Bastion", for free.</p>
+</div><article class="etapa" id="ex1-0" data-m="Portal">
+<h3>Step X1.0 · RG-003 network</h3>
+<p>As in <a href="#p1">Part 1</a>: <code>RG-003</code>, <code>VNET-003</code> <code>10.30.0.0/16</code> with <code>SUBNET-003</code> <code>10.30.1.0/24</code>, <code>NAT-003</code> + <code>PIP-NAT-003</code>, peering with VNET-001 and the NSGs below (with the 4000 deny at the end of each one).</p>
+<table class="stack"><thead><tr><th>NSG</th><th>Prior.</th><th>Name</th><th>Source</th><th>Port</th></tr></thead><tbody>
+<tr><td>SRV-Guacamole</td><td>100</td><td>Guac-do-EDGE</td><td>10.10.1.5</td><td>8080</td></tr>
+<tr><td>SRV-Guacamole</td><td>110</td><td>SSH-do-MGMT</td><td>10.10.1.4</td><td>22</td></tr>
+<tr><td>SRV-WIN</td><td>100</td><td>RDP-do-Guacamole</td><td>10.30.1.5</td><td>3389</td></tr>
+<tr><td>SRV-WIN</td><td>110</td><td>SSH-do-MGMT</td><td>10.10.1.4</td><td>22</td></tr>
+<tr><td>SRV-MGMT (add)</td><td>110</td><td>SSH-do-Guacamole</td><td>10.30.1.5</td><td>22</td></tr>
+</tbody></table>
+</article>
+<article class="etapa" id="ex1-1" data-m="Portal + SRV-MGMT">
+<h3>Step X1.1 · SRV-Guacamole and SRV-WIN VMs (portal)</h3>
+<div class="scroll"><table class="stack">
+<colgroup>
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+<col style="width: 12%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>VM</th>
+<th>RG</th>
+<th>Image</th>
+<th>Authentication</th>
+<th>VNet / Subnet</th>
+<th>Public IP</th>
+<th>NSG</th>
+<th>Fixed IP</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>SRV-Guacamole</td>
+<td>RG-003</td>
+<td>Ubuntu Server 24.04</td>
+<td>SSH, MGMT key (2.4)</td>
+<td>VNET-003 / SUBNET-003</td>
+<td><strong>None</strong></td>
+<td>NSG-SRV-Guacamole</td>
+<td>10.30.1.5</td>
+</tr>
+<tr class="even">
+<td>SRV-WIN</td>
+<td>RG-003</td>
+<td>Windows Server 2022 Datacenter</td>
+<td><strong>Password</strong> (user <code>labadmin</code>, strong
+password, write it down)</td>
+<td>VNET-003 / SUBNET-003</td>
+<td><strong>None</strong></td>
+<td>NSG-SRV-WIN</td>
+<td>10.30.1.4</td>
+</tr>
+</tbody>
+</table></div>
+<p>Same path as 2.3. On Windows, <em>Public inbound ports</em> =
+<strong>None</strong> and default <em>Licensing</em>. Then: NIC → IP
+configurations → <strong>Static</strong>.</p>
+</article>
+<article class="etapa" id="ex1-2" data-m="Portal + SRV-MGMT">
+<h3>Step X1.2 · Inventory (Guacamole in Ansible, Windows separate)</h3>
+<p><strong>Where:</strong> SRV-MGMT.</p>
+<pre><code>ssh -o StrictHostKeyChecking=accept-new labadmin@10.30.1.5 hostname
+cd ~/devops-lab-azure/ansible
+cat &gt;&gt; inventories/hosts.ini &lt;&lt;&#39;EOF&#39;
+
+# ===== Ferramentas (RG-003, VNET-003) =====
+# Linux de ferramentas: recebe a role common (base)
+[ferramentas]
+SRV-Guacamole ansible_host=10.30.1.5
+
+# Windows: fora das roles Linux (site.yml usa all:!windows)
+[windows]
+SRV-WIN ansible_host=10.30.1.4
+EOF
+ANSIBLE_STDOUT_CALLBACK=dense ansible-playbook playbooks/site.yml --limit ferramentas
+ANSIBLE_STDOUT_CALLBACK=dense ansible-playbook playbooks/site.yml --limit prd</code></pre>
+<p><strong>You should see:</strong> <code>SRV-Guacamole</code> and
+<code>failed=0</code>. The 2nd one updates the <code>/etc/hosts</code> of EDGE and
+MGMT with the new names.</p>
+</article>
+<article class="etapa" id="ex1-3" data-m="Portal + SRV-MGMT">
+<h3>Step X1.3 · Docker on SRV-Guacamole</h3>
+<pre><code>ssh labadmin@SRV-Guacamole</code></pre>
+<p><strong>On SRV-Guacamole:</strong></p>
+<pre><code>sudo apt update
+sudo DEBIAN_FRONTEND=noninteractive apt -y install docker.io docker-compose-v2
+sudo usermod -aG docker labadmin
+exit</code></pre>
+<p>Log in again (<code>ssh labadmin@SRV-Guacamole</code>) and test:
+<code>docker run --rm hello-world</code> → <strong>Hello from
+Docker!</strong></p>
+</article>
+<article class="etapa" id="ex1-4" data-m="Portal + SRV-MGMT">
+<h3>Step X1.4 · Guacamole in 3 containers</h3>
+<p><strong>On SRV-Guacamole:</strong></p>
+<pre><code>mkdir -p ~/guac/init &amp;&amp; cd ~/guac
+docker run --rm guacamole/guacamole:1.6.0 /opt/guacamole/bin/initdb.sh --postgresql &gt; init/initdb.sql
+wc -l init/initdb.sql
+read -s -p &quot;Senha do banco do Guacamole: &quot; S; echo &quot;PG_SENHA=$S&quot; &gt; .env; unset S; echo
+chmod 600 .env
+cat &gt; compose.yml &lt;&lt;&#39;EOF&#39;
+# =====================================================
+# compose.yml - Apache Guacamole (acesso remoto pelo navegador)
+# guacd = motor RDP/SSH | postgres = usuarios e conexoes | guacamole = site
+# Abre em http://IP:8080/guacamole (publicado pelo EDGE com Entra)
+# =====================================================
+services:
+  guacd:
+    image: guacamole/guacd:1.6.0
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: guacamole_db
+      POSTGRES_USER: guacamole_user
+      POSTGRES_PASSWORD: ${PG_SENHA}
+    volumes:
+      # Script de criacao das tabelas (roda so no 1o start)
+      - ./init:/docker-entrypoint-initdb.d:ro
+      - dados:/var/lib/postgresql/data
+
+  guacamole:
+    image: guacamole/guacamole:1.6.0
+    restart: unless-stopped
+    depends_on:
+      - guacd
+      - postgres
+    environment:
+      GUACD_HOSTNAME: guacd
+      POSTGRESQL_HOSTNAME: postgres
+      POSTGRESQL_DATABASE: guacamole_db
+      POSTGRESQL_USERNAME: guacamole_user
+      POSTGRESQL_PASSWORD: ${PG_SENHA}
+    ports:
+      - &quot;8080:8080&quot;
+
+volumes:
+  dados:
+EOF
+docker compose up -d
+docker compose ps
+curl -s -o /dev/null -w &quot;%{http_code}\n&quot; http://localhost:8080/guacamole/
+exit</code></pre>
+<p><strong>You should see:</strong> <code>wc</code> with a few hundred
+lines, 3 containers <code>Up</code> and <code>200</code>. If there is an error:
+<code>docker compose logs guacamole --tail 30</code>. <strong>Is there already
+a Guacamole of yours on this VM?</strong> Skip this step and just check that it
+answers on 8080 (<code>sudo ss -tlnp | grep 8080</code>).</p>
+</article>
+<article class="etapa" id="ex1-5" data-m="Portal + SRV-MGMT">
+<h3>Step X1.5 · Publish <code>guac.gobirudo.online</code> (with Entra)</h3>
+<ol type="1">
+<li>DNS: <strong>A</strong> record <code>guac</code> → SRV-EDGE IP.
+Check: <code>dig +short guac.gobirudo.online</code>.</li>
+<li>Entra: the URI
+<code>https://guac.gobirudo.online/oauth2/callback</code> was already
+added in 9.2 (check in App registrations → gobirudo-login →
+Authentication).</li>
+<li><strong>Where:</strong> SRV-MGMT:</li>
+</ol>
+<pre><code>cd ~/devops-lab-azure/ansible
+sed -i &#39;/nome: financas, dominio/a \  - { nome: guac, dominio: guac.gobirudo.online, backend: &quot;SRV-Guacamole:8080&quot;, entra: true }&#39; inventories/group_vars/all/vars.yml
+grep -n &quot;nome: guac&quot; inventories/group_vars/all/vars.yml
+ANSIBLE_STDOUT_CALLBACK=dense ansible-playbook playbooks/site.yml --limit edge</code></pre>
+<p><strong>In the browser:</strong>
+<code>https://guac.gobirudo.online/guacamole/</code> → Microsoft login
+(juan.admin + MFA) → Guacamole screen → user <code>guacadmin</code>
+/ password <code>guacadmin</code>. <strong>Change it right away:</strong> top
+right corner → <em>Settings</em> → <em>Preferences</em> → <em>Change
+password</em>. Even better: create your own user with admin permission
+and delete <code>guacadmin</code>.</p>
+</article>
+<article class="etapa" id="ex1-6" data-m="Portal + SRV-MGMT">
+<h3>Step X1.6 · Connections in Guacamole</h3>
+<p><em>Settings</em> → <strong>Connections</strong> → <em>New
+Connection</em>:</p>
+<div class="scroll"><table class="stack">
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Name</th>
+<th>Protocol</th>
+<th>Hostname</th>
+<th>Port</th>
+<th>User / authentication</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>SRV-WIN</td>
+<td>RDP</td>
+<td>10.30.1.4</td>
+<td>3389</td>
+<td><code>labadmin</code> + password from X1.1 · <em>Security mode</em>
+<strong>Any</strong> · tick <strong>Ignore server
+certificate</strong></td>
+</tr>
+<tr class="even">
+<td>SRV-MGMT</td>
+<td>SSH</td>
+<td>10.10.1.4</td>
+<td>22</td>
+<td><code>labadmin</code> · <em>Private key</em>: paste the content of
+<code>juan_azure</code> (the PC private key, from 0.3)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Test:</strong> Home → SRV-WIN opens the Windows
+desktop; SRV-MGMT opens the terminal. <strong>From MGMT you reach the
+rest</strong> (APP, DB, DEV) as always: Guacamole → MGMT →
+<code>ssh SRV-APP</code>.</p>
+</article>
+<article class="etapa" id="ex1-7" data-m="Portal + SRV-MGMT">
+<h3>Step X1.7 · (Optional) Ansible on Windows over OpenSSH</h3>
+<p><strong>On SRV-WIN</strong> (through Guacamole), PowerShell <strong>as
+administrator</strong>:</p>
+<pre><code>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
+Start-Service sshd
+Set-Service -Name sshd -StartupType Automatic
+New-ItemProperty -Path &quot;HKLM:\SOFTWARE\OpenSSH&quot; -Name DefaultShell -Value &quot;C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe&quot; -PropertyType String -Force
+Get-NetFirewallRule -Name *OpenSSH* | Select-Object Name, Enabled</code></pre>
+<p><strong>You should see:</strong> the rule
+<code>OpenSSH-Server-In-TCP</code> with <code>Enabled True</code>.
+<strong>On SRV-MGMT:</strong></p>
+<pre><code>cd ~/devops-lab-azure/ansible
+mkdir -p inventories/group_vars/windows
+cat &gt; inventories/group_vars/windows/vars.yml &lt;&lt;&#39;EOF&#39;
+# =====================================================
+# windows/vars.yml - como o Ansible fala com o Windows
+# SSH (OpenSSH do Windows) + PowerShell como shell
+# =====================================================
+ansible_connection: ssh
+ansible_shell_type: powershell
+ansible_user: labadmin
+# Senha do Windows vem do cofre
+ansible_password: &quot;{{ vault_win_senha }}&quot;
+EOF
+EDITOR=micro ansible-vault edit inventories/group_vars/all/vault.yml</code></pre>
+<p>In the vault, add
+<code>vault_win_senha: "SENHA_DO_SRV_WIN"</code> (the SRV-WIN password), Ctrl+S, Ctrl+Q.
+Test:</p>
+<pre><code>ansible windows -m ansible.windows.win_ping
+ansible windows -m ansible.windows.win_shell -a &quot;Get-ComputerInfo -Property OsName, CsName&quot;</code></pre>
+<p><strong>You should see:</strong> <code>"ping": "pong"</code> and the
+Windows name. <strong>Interview line:</strong> "the same Ansible
+manages Linux and Windows; on Windows I use native OpenSSH instead of
+WinRM".</p>
+</article>
+<article class="etapa" id="ex1-8" data-m="Portal + SRV-MGMT">
+<h3>Step X1.8 · Commit</h3>
+<pre><code>cd ~/devops-lab-azure
+git status
+git add .
+git commit -m &quot;Ferramentas: Guacamole publicado com Entra, SRV-WIN no inventario&quot;
+git push</code></pre>
+</article>
+
+</section>

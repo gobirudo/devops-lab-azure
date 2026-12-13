@@ -1,0 +1,68 @@
+<section class="parte" id="p13" data-n="Parte 13" data-s="Final">
+<h2>Prova final: conferir, destruir, refazer e contar a história</h2>
+<p class="lead">O lab só é seu quando você consegue derrubar tudo e subir de novo sem olhar o chat. Esta Parte fecha o núcleo e prepara a entrevista.</p>
+
+<article class="etapa" id="e13-1" data-m="SRV-MGMT + Portal">
+<h3>Etapa 13.1 · Conferência final do núcleo</h3>
+<div class="cmd"><div class="lab">SRV-MGMT, em ~/devops-lab-azure/ansible</div><pre><code>ansible prd,dev -m ping
+ansible-playbook playbooks/site.yml --limit 'prd,dev' --check
+for s in dashgamer financas dev-dashgamer dev-financas; do curl -s -o /dev/null -w "$s %{http_code}\n" https://$s.gobirudo.online/; done</code></pre>
+<div class="ler"><b>Deve aparecer:</b> <code>pong</code> em todas, o check com <code>changed=0</code> (ou quase) e <code>200</code> nos 4 sites.</div></div>
+<table class="stack"><thead><tr><th>Item</th><th>Como saber que está ok</th><th>Ok?</th></tr></thead><tbody>
+<tr><td>Rede fechada</td><td>Portal → Virtual machines: só SRV-MGMT e SRV-EDGE com IP público</td><td></td></tr>
+<tr><td>SSH</td><td>Auditoria da <a href="#e11-2">11.2</a> sem surpresas</td><td></td></tr>
+<tr><td>Sites</td><td>4 com cadeado; botão Microsoft funciona; login por senha também</td><td></td></tr>
+<tr><td>Esteira</td><td>Jenkins: develop e main verdes; teste de falha feito</td><td></td></tr>
+<tr><td>Backup</td><td>Blob de hoje em <code>SRV-DB/</code> e <code>SRV-APP/</code>; cópia no PC; <code>docs/dr.md</code> com o RTO</td><td></td></tr>
+<tr><td>Git</td><td>main protegida; nenhum segredo em texto puro (<code>head -1</code> nos vaults)</td><td></td></tr>
+</tbody></table>
+</article>
+
+<article class="etapa" id="e13-2" data-m="Portal + PC">
+<h3>Etapa 13.2 · Destruir com segurança (o que fica e o que vai)</h3>
+<table class="stack"><thead><tr><th>Recurso</th><th>Destino</th><th>Por quê</th></tr></thead><tbody>
+<tr><td>Backup fresco + cópia no PC</td><td><b>Fazer antes de tudo</b></td><td>Sem ele, destruir é perder</td></tr>
+<tr><td>RG-006 (storage)</td><td><b>Fica</b></td><td>É onde moram os backups</td></tr>
+<tr><td>Repo no GitHub</td><td><b>Fica</b></td><td>É a fonte da verdade</td></tr>
+<tr><td>App <code>gobirudo-login</code> no Entra e o usuário admin</td><td><b>Ficam</b></td><td>O tenant não vai junto com os RGs</td></tr>
+<tr><td>Registros DNS</td><td>Ficam (atualize o IP do EDGE se mudar)</td><td>Use PIP Static para não mudar</td></tr>
+<tr><td>Senha do cofre</td><td><b>No gerenciador de senhas</b></td><td>Sem ela o vault não abre nunca mais</td></tr>
+<tr><td>RG-001, RG-002, RG-004 (e 003/005 se tiver)</td><td>Apagar</td><td>Resource groups → RG → <b>Delete resource group</b> → digite o nome</td></tr>
+</tbody></table>
+<div class="porque"><b>Antes de apagar, confira três coisas:</b> (1) o arquivo de hoje está no Blob e no PC; (2) <code>git status</code> limpo no MGMT e tudo pushado; (3) você sabe a senha do cofre. Só então apague.</div>
+</article>
+
+<article class="etapa" id="e13-3" data-m="Tudo">
+<h3>Etapa 13.3 · Refazer cronometrado</h3>
+<p>Anote a hora e refaça na ordem: Parte 1 → 2 → 3 → 4 (só 4.1 e 4.2: o repo já existe) → 5 → 6 → 7 → 8 → 9.7 → 10.3. Tente abrir o "Deu pau?" antes de pedir ajuda.</p>
+<table class="stack"><thead><tr><th>Volta</th><th>Meta</th></tr></thead><tbody>
+<tr><td>1ª</td><td>Funcionar, com o guia aberto</td></tr>
+<tr><td>2ª</td><td>Abrir todas as Aulas e responder as perguntas de cada Revisão sem olhar</td></tr>
+<tr><td>3ª</td><td>Só com a tabela de nomes da <a href="#e0-2">0.2</a>; anote o tempo total no <code>docs/dr.md</code></td></tr>
+</tbody></table>
+</article>
+
+<article class="etapa" id="e13-4" data-m="Leitura">
+<h3>Etapa 13.4 · Como contar este lab na entrevista</h3>
+<p><b>A história em 2 minutos (situação, tarefa, ação, resultado):</b></p>
+<ol><li><b>Situação:</b> dois sistemas PHP meus (coleção de games e controle financeiro) rodando à mão numa VM.</li>
+<li><b>Tarefa:</b> transformar em ambiente de produção de verdade, com DEV separado, entrega automática e recuperação testada.</li>
+<li><b>Ação:</b> rede hub-and-spoke no Azure com NSG por VM; tudo configurado por Ansible com roles e vault; Jenkins multibranch publicando develop no DEV e main em PRD, com portões de validação; Nginx com HTTPS e login Entra ID com MFA; backup diário para Blob com Managed Identity.</li>
+<li><b>Resultado:</b> destruí o banco de produção de propósito e voltei em XX minutos; refaço o lab inteiro em X horas a partir do Git.</li></ol>
+<details class="q"><summary>"O que você faria diferente em produção?"</summary><p>Terraform para a infraestrutura Azure, Azure Bastion ou VPN no lugar de SSH público, agentes Jenkins em containers, webhook com status check no PR, monitoramento e alertas.</p></details>
+<details class="q"><summary>"Você fez isso sozinho?"</summary><p>Fiz com apoio de IA como mentor, e o que importa é que sei explicar cada decisão e consertar quando quebra: me pergunte sobre qualquer parte.</p></details>
+<details class="q"><summary>"Qual foi o problema mais difícil?"</summary><p>O 502 depois do login Entra: o log do Nginx mostrou upstream sent too big header, e resolvi aumentando os buffers do proxy na rota do oauth2-proxy.</p></details>
+<details class="q"><summary>"Como você garante que ninguém publica direto em produção?"</summary><p>main protegida, aprovação pelo merge do PR, Jenkins como único caminho de deploy e nenhuma credencial de produção fora do cofre.</p></details>
+</article>
+
+<article class="etapa" id="e13-5" data-m="Leitura">
+<h3>Etapa 13.5 · O caminho até o pleno (próximos labs)</h3>
+<table class="stack"><thead><tr><th>Próximo passo</th><th>O que aprende</th><th>Como encaixa neste lab</th></tr></thead><tbody>
+<tr><td>Terraform</td><td>Infraestrutura como código para a nuvem (state, plan, apply)</td><td>Partes 1 e 2 viram código: o portal só para conferir</td></tr>
+<tr><td>Monitoramento</td><td>Métricas, logs centralizados, alertas</td><td>Azure Monitor ou Zabbix olhando as VMs e os sites</td></tr>
+<tr><td>Containers em produção</td><td>Imagens versionadas, registry, compose ou Kubernetes</td><td>O finops local já é Docker: leve o padrão para a nuvem</td></tr>
+<tr><td>GitHub Actions</td><td>CI no próprio GitHub</td><td>Refaça a esteira em Actions e compare com o Jenkins</td></tr>
+<tr><td>SecOps</td><td>Wazuh, detecção, resposta</td><td>Extra 2, quando quiser</td></tr>
+</tbody></table>
+</article>
+</section>

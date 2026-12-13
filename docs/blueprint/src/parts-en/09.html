@@ -1,0 +1,141 @@
+<section class="parte" id="p9" data-n="Part 9" data-s="Entra">
+<h2>Entra ID: login with 2 options (Microsoft + backup password)</h2>
+<p class="lead">The apps get a "Sign in with Microsoft account" button. The oauth2-proxy on EDGE does the login; Nginx hands PHP the confirmed email and the app matches it to the database user. The classic password keeps working, in case Entra goes down.</p>
+
+<article class="etapa" id="e9-1" data-m="Reading">
+<h3>Step 9.1 · OIDC without mystery</h3>
+<div class="diag"><svg viewBox="0 0 900 230" width="900" role="img" aria-label="OIDC login flow"><style>.ob{fill:var(--pn2);stroke:var(--ink);stroke-width:1.5}.ot{fill:var(--ink);font:600 14px Geist,sans-serif}.os{fill:var(--mut);font:12px "Geist Mono",monospace}.oa{stroke:#ff4f00;stroke-width:2;marker-end:url(#oa)}.ok2{stroke:var(--ink);stroke-width:2;marker-end:url(#ok2);stroke-dasharray:5 4}</style><defs><marker id="oa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff4f00"/></marker><marker id="ok2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect class="ob" x="5" y="80" width="120" height="70" rx="8"/><text class="ot" x="18" y="110">Browser</text><text class="os" x="18" y="130">clicks the button</text>
+<rect class="ob" x="220" y="80" width="190" height="70" rx="8"/><text class="ot" x="232" y="108">Nginx (EDGE)</text><text class="os" x="232" y="128">auth_request → 401?</text>
+<rect class="ob" x="220" y="175" width="190" height="50" rx="8"/><text class="ot" x="232" y="205">oauth2-proxy :4180</text>
+<rect class="ob" x="500" y="5" width="200" height="60" rx="8"/><text class="ot" x="512" y="32">Entra ID</text><text class="os" x="512" y="52">login + MFA</text>
+<rect class="ob" x="760" y="80" width="135" height="70" rx="8"/><text class="ot" x="772" y="108">App PHP</text><text class="os" x="772" y="128">X-Entra-Email</text>
+<line class="oa" x1="125" y1="115" x2="216" y2="115"/><line class="ok2" x1="315" y1="150" x2="315" y2="172"/>
+<path class="oa" d="M100 80 C150 20 400 20 496 30"/><path class="oa" d="M600 65 C600 110 520 170 414 195"/>
+<line class="oa" x1="410" y1="115" x2="756" y2="115"/>
+<text class="os" x="140" y="42">1 redirects to Microsoft</text><text class="os" x="560" y="150">2 comes back on /oauth2/callback</text><text class="os" x="470" y="108">3 forwards with the email</text>
+</svg></div>
+<details class="aula"><summary>The words the interviewer will use</summary><div>
+<table class="stack"><thead><tr><th>Term</th><th>What it is</th><th>Analogy</th></tr></thead><tbody>
+<tr><td>IdP (Entra ID)</td><td>Who checks identity (password, MFA)</td><td>The registry that issues the ID card</td></tr>
+<tr><td>OAuth 2.0</td><td><b>Authorization</b> protocol (delegated access)</td><td>A power of attorney</td></tr>
+<tr><td>OIDC</td><td><b>Authentication</b> layer on top of OAuth 2.0: says who the person is</td><td>The ID card together with the power of attorney</td></tr>
+<tr><td>App registration</td><td>Your site's record in Entra (client id, redirect URIs, secret)</td><td>The business permit at the registry</td></tr>
+<tr><td>Redirect URI</td><td>Where Entra may send the signed-in person back to</td><td>Authorized address to deliver the document</td></tr>
+<tr><td>Client secret</td><td>The <b>app's</b> password (not the user's) to swap the code for the token</td><td>The business owner's signature</td></tr>
+<tr><td>id_token and claims</td><td>A signed document with the person's data (email, name)</td><td>The fields on the ID card</td></tr>
+<tr><td>Enterprise application</td><td>The app's "instance" in your tenant: who may sign in</td><td>The guest list</td></tr>
+</tbody></table>
+<p><b>Why oauth2-proxy and not OIDC inside PHP:</b> one single program, on EDGE, protects any site without changing code; PHP only reads a header that <b>only Nginx writes</b>. Changing app or provider does not touch the application.</p>
+<p><b>Intune analogy:</b> it is Conditional Access in front of the app: Microsoft checks the person and MFA before the request reaches the resource.</p>
+</div></details>
+</article>
+
+<article class="etapa" id="e9-2" data-m="Portal (Entra)">
+<h3>Step 9.2 · Admin user with MFA and the app registration</h3>
+<p><b>User:</b> Portal → <b>Microsoft Entra ID</b> → Users → <b>New user</b> → <code>juan.admin</code> @ <code>SEU-TENANT.onmicrosoft.com</code> (your tenant). First login in a private window at <code>portal.azure.com</code>: change the password and register Microsoft Authenticator.</p>
+<p><b>App:</b> Entra ID → <b>App registrations</b> → <b>New registration</b> → Name <code>gobirudo-login</code> → <b>Accounts in this organizational directory only</b> → Redirect URI <b>Web</b> <code>https://dev-dashgamer.gobirudo.online/oauth2/callback</code> → Register.</p>
+<p>Then: <b>Authentication</b> → <i>Add URI</i> for the other 3: <code>https://dev-financas.gobirudo.online/oauth2/callback</code>, <code>https://dashgamer.gobirudo.online/oauth2/callback</code>, <code>https://financas.gobirudo.online/oauth2/callback</code> → Save. On <b>Overview</b>, write down the <i>Application (client) ID</i> and the <i>Directory (tenant) ID</i>.</p>
+<div class="porque"><b>Why a new user:</b> an admin account separate from the everyday account is real-world practice. And your personal Microsoft account joins the trial tenant as a guest, which complicates things.</div>
+<div class="pau">
+<div class="t"><p class="s">AADSTS50011: redirect URI mismatch</p><p><b>Cause:</b> the domain used is not in Authentication (one by one, with <code>/oauth2/callback</code> at the end and <code>https</code>).</p><p>The error message shows the URI it received: copy it and register exactly that.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e9-3" data-m="Portal (Entra)">
+<h3>Step 9.3 · Client secret: copy the VALUE, not the Secret ID</h3>
+<p>App <code>gobirudo-login</code> → <b>Certificates &amp; secrets</b> → <b>New client secret</b> → 6 months validity → Add. A line shows up with two columns:</p>
+<table><thead><tr><th>Description</th><th>Expires</th><th>Value (copy THIS one)</th><th>Secret ID (NO)</th></tr></thead><tbody>
+<tr><td>gobirudo</td><td>06/2027</td><td><code>Abc8Q~FALSOexemploXyZ12...</code></td><td><code>4f2c9e1a-FALSO-...</code></td></tr>
+</tbody></table>
+<div class="porque"><b>How to tell them apart:</b> the <b>Value</b> is a long string that usually has a <code>~</code> near the beginning, and it only shows up <b>once</b>, right after creating it. The <b>Secret ID</b> is GUID-shaped (8-4-4-4-12) and stays visible forever: it only identifies the secret, it cannot be used to sign in. Left the screen without copying the Value? Delete it and create another.</div>
+<div class="pau">
+<div class="t real"><p class="s">500 on login and AADSTS7000215: Invalid client secret provided</p><p><b>Cause:</b> the Secret ID went into the vault instead of the Value (it happened in the lab).</p><pre><code>ssh labadmin@SRV-EDGE "sudo journalctl -u oauth2-proxy -o cat --since '30 min ago' | grep -i AADSTS | tail -3"</code></pre><p><b>Fix:</b> create a new secret, paste the <b>Value</b> into the vault (<a href="#e9-5">9.5</a>) and run EDGE again.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e9-4" data-m="Portal (Entra)">
+<h3>Step 9.4 · Only the people you assign get in (and consent)</h3>
+<p>Entra ID → <b>Enterprise applications</b> → <code>gobirudo-login</code>:</p>
+<ol><li><b>Properties</b> → <i>Assignment required?</i> = <b>Yes</b> → Save.</li>
+<li><b>Users and groups</b> → <i>Add user/group</i> → <code>juan.admin</code> (and whoever else may sign in) → Assign.</li></ol>
+<p>Then: <b>App registrations</b> → <code>gobirudo-login</code> → <b>API permissions</b> → <b>Grant admin consent for</b> (your tenant) → Yes.</p>
+<div class="porque"><b>Why:</b> without required assignment, any account in the tenant would get in. Admin consent keeps regular users from seeing "needs admin approval". It is the same logic as assigning a policy to a group in Intune.</div>
+<div class="pau">
+<div class="t real"><p class="s">A regular user sees "Need admin approval"</p><p><b>Cause:</b> the <b>Grant admin consent</b> is missing.</p></div>
+<div class="t"><p class="s">AADSTS50105: user is not assigned to a role for the application</p><p><b>Cause:</b> expected for anyone not in Users and groups. Assign the user if they should get in.</p></div>
+<div class="t real"><p class="s">500 on an empty /oauth2/callback? and "invalid length" in the log</p><p><b>Cause:</b> the person came back to the site without finishing the Microsoft login (a consequence of the two errors above). Fix the cause and try in a private window.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e9-5" data-m="SRV-MGMT">
+<h3>Step 9.5 · Secrets in the vault and IDs in the variables</h3>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>openssl rand -base64 32 | tr -- '+/' '-_'
+cd ~/devops-lab-azure/ansible
+EDITOR=micro ansible-vault edit inventories/group_vars/all/vault.yml</code></pre>
+<div class="ler"><b>What it did:</b> generated 32 random bytes to encrypt the session cookie (<code>tr</code> swaps two characters into the format oauth2-proxy accepts). In micro, the two lines look like this (<b>FAKE</b> values), Ctrl+S, Ctrl+Q:</div></div>
+<pre><code>vault_oauth2_client_secret: "Abc8Q~FALSO-cole-o-VALUE-da-9.3"
+vault_oauth2_cookie_secret: "FALSO-saida-do-openssl-acima"</code></pre>
+<p>In <code>group_vars/all/vars.yml</code>, <code>entra_tenant_id</code> and <code>entra_client_id</code> get the IDs from 9.2 (they identify, they are not secret). Check there is no duplicate and no <code>COLE_O_</code>:</p>
+<div class="cmd"><pre><code>grep -n "entra_\|oauth2_versao\|COLE_O" inventories/group_vars/all/vars.yml</code></pre>
+<div class="ler"><b>You should see:</b> one line of each (<code>entra_tenant_id</code>, <code>entra_client_id</code>, <code>oauth2_versao</code>) and no <code>COLE_O</code>.</div></div>
+<div class="pau">
+<div class="t real"><p class="s">The Entra work only existed on MGMT and was lost</p><p><b>Cause:</b> role and variables created and never committed.</p><p><b>Habit:</b> created or changed a role? <code>git status</code>, commit and push right away (on a feature branch with a PR). Check the vault is encrypted first: <code>head -1 inventories/group_vars/all/vault.yml</code>.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e9-6" data-m="SRV-MGMT">
+<h3>Step 9.6 · The oauth2proxy role and the Entra routes in Nginx</h3>
+<!--FILE:ansible/roles/oauth2proxy/tasks/main.yml-->
+<!--FILE:ansible/roles/oauth2proxy/handlers/main.yml-->
+<table class="stack"><thead><tr><th>Line</th><th>Why it exists</th></tr></thead><tbody>
+<tr><td><code>http_address = "127.0.0.1:4180"</code></td><td>Only Nginx on the same VM talks to it: nothing exposed.</td></tr>
+<tr><td><code>oidc_email_claim = "preferred_username"</code></td><td>Cloud user without a registered email: uses the login (UPN) as the email.</td></tr>
+<tr><td><code>upstreams = ["static://202"]</code></td><td>Doorman mode: only answers 202 (signed in) or 401 to Nginx.</td></tr>
+<tr><td><code>set_xauthrequest = true</code></td><td>Returns who signed in on the <code>X-Auth-Request-Email</code> header.</td></tr>
+<tr><td><code>cookie_secure / httponly / samesite</code>, <code>cookie_expire = "12h"</code></td><td>Cookie only over HTTPS, invisible to JavaScript, not used by other sites, 12 h session.</td></tr>
+<tr><td><code>no_log: true</code> on the task</td><td>The secret does not show up in the Ansible or Jenkins log.</td></tr>
+</tbody></table>
+<p>In Nginx (role from <a href="#e6-3">6.3</a>), each site with <code>entra: true</code> asks for login <b>only</b> on the <code>entra_rotas</code> routes: <code>/admin/entra</code> on dashgamer and <code>/entra</code> on financas. On those routes Nginx writes <code>X-Entra-Email</code>; on all others it <b>deletes</b> that header, so nobody can forge it from the browser.</p>
+<div class="pau">
+<div class="t real"><p class="s">502 right after the Microsoft login</p><p><b>Cause:</b> Entra cookies are big and overflow Nginx's default buffer.</p><pre><code>ssh labadmin@SRV-EDGE "sudo grep -i 'too big header' /var/log/nginx/error.log | tail -2"</code></pre><p><b>Fix:</b> in <code>location /oauth2/</code>: <code>proxy_buffer_size 32k; proxy_buffers 8 32k; proxy_busy_buffers_size 64k;</code> (already in the role).</p></div>
+<div class="t real"><p class="s">500: "neither the id_token nor the profileURL set an email"</p><p><b>Cause:</b> Entra user without an email.</p><p><b>Fix:</b> <code>oidc_email_claim = "preferred_username"</code> (already in the role).</p></div>
+<div class="t"><p class="s">oauth2-proxy does not start</p><pre><code>ssh labadmin@SRV-EDGE "systemctl status oauth2-proxy --no-pager | head -5"
+ssh labadmin@SRV-EDGE "sudo journalctl -u oauth2-proxy -o cat -n 20"</code></pre><p><b>How to read:</b> <code>invalid configuration</code> points to the line in <code>/etc/oauth2-proxy.cfg</code>; <code>cookie_secret must be 16, 24, or 32 bytes</code> = cookie secret generated wrong (redo the openssl from 9.5).</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e9-7" data-m="SRV-MGMT + Browser">
+<h3>Step 9.7 · Apply and link the Entra account to the app user</h3>
+<div class="cmd"><div class="lab">SRV-MGMT, in ~/devops-lab-azure/ansible</div><pre><code>ansible-playbook playbooks/site.yml --limit edge
+curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" https://dev-financas.gobirudo.online/entra
+curl -s -o /dev/null -w "%{http_code}\n" https://dev-financas.gobirudo.online/login</code></pre>
+<div class="ler"><b>How to read:</b> the <code>/entra</code> route answers <code>302</code> with a destination at <code>login.microsoftonline.com</code> (asks for login). <code>/login</code> answers <code>200</code> (public: it is plan B). Remember: Jenkins does not apply EDGE; changes to Nginx or oauth2-proxy run like this, by hand.</div></div>
+<p><b>Link the account:</b> sign in to the app with the classic login (user and password) → <b>Admin</b> → Users → on your user, fill <i>Entra email</i> with <code>juan.admin@SEU-TENANT.onmicrosoft.com</code> → Save. Nothing is created automatically: only someone with a linked email gets in through the button.</p>
+<p><b>Browser test (private window):</b> login screen → <b>Sign in with Microsoft account</b> → login + MFA → you come back signed in to the app. Do it on all 4 sites (DEV and PRD).</p>
+<div class="pau">
+<div class="t"><p class="s">Signed in at Microsoft but the app says "account not linked"</p><p><b>Cause:</b> the email in Admin differs from what Entra sent (case, domain).</p><pre><code>ssh labadmin@SRV-EDGE "sudo journalctl -u oauth2-proxy -o cat -n 5 | grep -i authenticated"</code></pre><p>The line shows the email that arrived. Copy it exactly in Admin.</p></div>
+<div class="t"><p class="s">The DEV classic login does not accept the password</p><p><b>Cause:</b> on DEV, the user <code>juan</code> without its own password uses <code>vault_finops_login_senha</code> from the <b>DEV</b> vault, not PRD's.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e9-8" data-m="Portal (Entra) + SRV-MGMT">
+<h3>Step 9.8 · Rotate the client secret (now and every 6 months)</h3>
+<ol><li>Entra → app → Certificates &amp; secrets → <b>New client secret</b> → copy the <b>Value</b>.</li>
+<li>On MGMT: <code>EDITOR=micro ansible-vault edit inventories/group_vars/all/vault.yml</code> → change <code>vault_oauth2_client_secret</code>.</li>
+<li><code>ansible-playbook playbooks/site.yml --limit edge</code> and test the login.</li>
+<li>It worked? Go back to the portal and <b>delete the old secret</b>. Commit the (encrypted) vault through a PR.</li></ol>
+<div class="porque"><b>Why in this order:</b> creating the new one before deleting the old one = swap without downtime. It is the same rotation technique for any credential in production. If a Value showed up in a chat, screenshot or log, rotate it right away.</div>
+</article>
+
+<article class="etapa" id="e9-r" data-m="Review">
+<h3>Part 9 review · Interview</h3>
+<details class="q"><summary>OAuth 2.0 vs OIDC?</summary><p>OAuth 2.0 is delegated authorization; OIDC is the authentication layer that says who the user is through the id_token.</p></details>
+<details class="q"><summary>What is a redirect URI?</summary><p>The authorized address where the provider sends the user back with the login code.</p></details>
+<details class="q"><summary>Client secret vs Secret ID?</summary><p>The Value is the app's credential and shows up once; the Secret ID only identifies the secret.</p></details>
+<details class="q"><summary>How do you limit who can sign in?</summary><p>Assignment required on the Enterprise application and explicit user assignment.</p></details>
+<details class="q"><summary>Why keep a local login too?</summary><p>As plan B if the identity provider becomes unavailable, with a limit on attempts.</p></details>
+<details class="q"><summary>How does the app trust the email it receives?</summary><p>The header is written only by Nginx on the Entra route and deleted on all others, and PHP checks it came from the EDGE IP.</p></details>
+<ul class="apr"><li>IdP, OIDC, claims, redirect URI</li><li>App registration vs Enterprise app</li><li>Value vs Secret ID</li><li>Assignment required + admin consent</li><li>auth_request and the 202/401 doorman</li><li>Header trusted only from the edge</li><li>Big buffers for cookies</li><li>Rotation without downtime</li></ul>
+</article>
+</section>

@@ -1,0 +1,213 @@
+<section class="parte" id="p5" data-n="Part 5" data-s="Ansible">
+<h2>Ansible: roles, vault and the first deploy</h2>
+<p class="lead">The building manager who leaves each server exactly as the code describes, however many times you run it. The files are already in the repo: here you understand each one, check it, run it and read the result. The "Full file" boxes show the repo's current content (keys and IDs replaced by FAKE ones).</p>
+
+<article class="etapa" id="e5-1" data-m="SRV-MGMT">
+<h3>Step 5.1 · How Ansible thinks, and ansible.cfg</h3>
+<details class="aula"><summary>The execution chain: from the command to the server</summary><div>
+<table class="stack"><thead><tr><th>Piece</th><th>What it is</th><th>In the building</th><th>In Intune</th></tr></thead><tbody>
+<tr><td>Control node</td><td>Where Ansible runs (SRV-MGMT). Nothing is installed on the servers: it gets in over SSH</td><td>The building manager's office</td><td>The Intune portal</td></tr>
+<tr><td>Inventory</td><td>List of servers and groups</td><td>The technician's schedule</td><td>Device groups</td></tr>
+<tr><td>Playbook</td><td>Says <b>where</b> (hosts) to apply <b>which</b> roles</td><td>The work order</td><td>The assignment</td></tr>
+<tr><td>Role</td><td>A complete service (common, mariadb, web...)</td><td>The technician's service folder</td><td>A configuration profile</td></tr>
+<tr><td>Task / module</td><td>One step, done by a module (apt, copy, service...)</td><td>One item on the order</td><td>One setting in the profile</td></tr>
+<tr><td>Handler</td><td>A task that only runs if someone signals (notify) that something changed</td><td>The electrician, called only if someone touched the wiring</td><td>Restart only when needed</td></tr>
+<tr><td>Variables / vault</td><td>Values that change per environment; encrypted secrets</td><td>The notebook / the safe</td><td>Settings per group</td></tr>
+</tbody></table>
+<p><b>Idempotence</b> is the central idea: each task describes a <b>state</b> ("the nginx package is installed"), not an action ("install nginx"). If it already is, nothing changes. That is why running it twice is safe and the second run shows <code>changed=0</code>. It is exactly Intune's <b>drift correction</b>: someone changed something by hand, the next sync (deploy) brings it back to the declared state.</p>
+<p><b>Why Ansible and not bash scripts:</b> scripts say "do"; run again, they duplicate lines and break. Ansible says "make sure that" and shows what changed (<code>--diff</code>) before changing it (<code>--check</code>).</p>
+</div></details>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>cd ~/devops-lab-azure/ansible
+tree -L 3
+cat ansible.cfg
+ansible-config dump --only-changed</code></pre>
+<div class="ler"><b>How to read <code>dump --only-changed</code>:</b> lists only what your <code>ansible.cfg</code> changed from the default, e.g. <code>DEFAULT_REMOTE_USER(/home/labadmin/devops-lab-azure/ansible/ansible.cfg) = labadmin</code>. If it is empty, you are not inside the <code>ansible/</code> folder: Ansible only reads the cfg in the current folder.</div></div>
+<!--FILE:ansible/ansible.cfg-->
+<div class="pau">
+<div class="t real"><p class="s">"Unable to parse inventory" / Ansible cannot find the hosts</p><p><b>Cause:</b> you ran it outside <code>~/devops-lab-azure/ansible</code>.</p><pre><code>pwd</code></pre><p>It must end in <code>/devops-lab-azure/ansible</code>. Always <code>cd</code> first.</p></div>
+<div class="t real"><p class="s">Strange configuration error after editing ansible.cfg</p><p><b>Cause:</b> a comment at the end of the line (<code>roles_path = roles # pastas</code>). ansible.cfg does not accept it: it becomes part of the value.</p><p><b>Fix:</b> comments only on their own line, starting with <code>#</code>.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e5-2" data-m="SRV-MGMT">
+<h3>Step 5.2 · Inventory: groups by role and by environment</h3>
+<!--FILE:ansible/inventories/hosts.ini-->
+<div class="cmd"><div class="lab">SRV-MGMT, inside ~/devops-lab-azure/ansible</div><pre><code>ansible-inventory --graph
+ansible web --list-hosts
+ansible 'db:web:&amp;prd' --list-hosts
+ansible prd -m ping</code></pre>
+<div class="ler"><b>How to read <code>--graph</code>:</b> a tree with <code>@all</code> at the top and the groups (<code>@prd</code>, <code>@web</code>...) with the VMs inside. Notice SRV-APP shows up in <code>@web</code> and in <code>@prd</code>: groups by <b>role</b> decide which role runs; groups by <b>environment</b> decide which variables apply.<br><b>The pattern <code>db:web:&amp;prd</code>:</b> <code>:</code> = OR, <code>&amp;</code> = AND, <code>!</code> = NOT. Read it as "whoever is db or web, and is also prd". <b>You should see:</b> SRV-APP and SRV-DB.<br><b>How to read the ping:</b> <code>SRV-APP | SUCCESS =&gt; {"ping": "pong"}</code> is Ansible getting in over SSH and running Python there. It is not ICMP.</div></div>
+<div class="porque"><b>Why DEV is already in the file:</b> the repo holds the full lab. Until <a href="#p7">Part 7</a> the DEV VMs do not exist, so always use <code>--limit prd</code> or host names. An <code>ansible all -m ping</code> now shows <code>UNREACHABLE</code> for SRV-DEV-*: that is expected.</div>
+<div class="pau">
+<div class="t"><p class="s">UNREACHABLE: Failed to connect to the host via ssh</p><p><b>Cause:</b> wrong key on the VM, NSG without the SSH-do-MGMT rule, or VM turned off (auto-shutdown).</p><pre><code>ssh -v labadmin@10.20.1.4 hostname 2&gt;&amp;1 | tail -5
+ansible SRV-APP -m ping -vvv | tail -20</code></pre><p><b>How to read:</b> <code>Connection timed out</code> = network/NSG or stopped VM. <code>Permission denied (publickey)</code> = key (see <a href="#e2-6">2.6</a>).</p></div>
+<div class="t"><p class="s">"/usr/bin/python3: not found" or an interpreter warning</p><p>The Ubuntu 24.04 image already has Python. If this shows up, the VM was created with another image: recreate it with Ubuntu Server 24.04 LTS.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e5-3" data-m="SRV-MGMT">
+<h3>Step 5.3 · Variables: all, prd and dev</h3>
+<!--FILE:ansible/inventories/group_vars/all/vars.yml-->
+<!--FILE:ansible/inventories/group_vars/prd/vars.yml-->
+<p>Check that the public keys in <code>all/vars.yml</code> are <b>your</b> current ones (the new MGMT's key changes every time you recreate the VM!):</p>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>cd ~/devops-lab-azure/ansible
+cat ~/.ssh/id_ed25519.pub
+grep -n "chave_" inventories/group_vars/all/vars.yml
+micro inventories/group_vars/all/vars.yml</code></pre>
+<div class="ler"><b>What to do:</b> if the <code>chave_mgmt:</code> line is not the same as the <code>cat</code>, change it in micro (Shift+Insert pastes, Ctrl+S, Ctrl+Q). Do the same with <code>chave_pc:</code> using the line from <a href="#e0-3">0.3</a>. A public key is not a secret, but never paste the private one here.</div></div>
+<div class="cmd"><pre><code>ansible SRV-APP -m debug -a "var=db_host"
+ansible SRV-DEV-APP -m debug -a "var=db_host"</code></pre>
+<div class="ler"><b>How to read:</b> SRV-APP shows <code>10.20.1.5</code> (from <code>group_vars/prd</code>); SRV-DEV-APP shows <code>10.40.1.5</code> (from <code>group_vars/dev</code>). Same role, different values per environment. <code>debug</code> does not need to connect to the VM: it works even with DEV turned off.</div></div>
+<details class="aula"><summary>Who wins when the same variable appears in two places</summary><div>
+<p>From weakest to strongest (the ones we use): <b>role defaults</b> → <b>group_vars/all</b> → <b>group_vars/&lt;group&gt;</b> (prd, dev) → <b>host_vars</b> → <b>-e on the command line</b> (beats everything). That is why <code>db_host</code> lives in the environment files and the <code>sites</code> list in <code>all</code>.</p>
+<p><b>The analogy you came up with:</b> a variable is like an A record in DNS: the name (<code>db_host</code>) is fixed in the code, the value changes with the "zone" (environment).</p>
+</div></details>
+<div class="pau">
+<div class="t real"><p class="s">Variable with an unexpected value (or a duplicate key error)</p><p><b>Cause:</b> the same key twice in the YAML (it happened with <code>oauth2_versao</code>). YAML keeps the last one and you edit the first.</p><pre><code>grep -n "^[a-z_]*:" inventories/group_vars/all/vars.yml | cut -d: -f2 | sort | uniq -d</code></pre><p><b>How to read:</b> any name that shows up is duplicated. Delete one of the lines.</p></div>
+<div class="t"><p class="s">"mapping values are not allowed here" / YAML error</p><p><b>Cause:</b> indentation with TAB, or a missing space after the colon.</p><pre><code>python3 -c "import yaml,sys;yaml.safe_load(open(sys.argv[1]))" inventories/group_vars/all/vars.yml</code></pre><p>No output = valid YAML. With an error, it points to the line and column.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e5-4" data-m="SRV-MGMT">
+<h3>Step 5.4 · The vault (Ansible Vault)</h3>
+<p><code>vault.yml</code> is already in the repo, encrypted. To open it, the new MGMT needs the <b>same</b> vault password you used before (kept in your password manager).</p>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>cd ~/devops-lab-azure/ansible
+read -s -p "Senha do cofre: " S; echo "$S" &gt; ~/.vault_pass; unset S; echo
+chmod 600 ~/.vault_pass
+head -1 inventories/group_vars/all/vault.yml
+ansible-vault view inventories/group_vars/all/vault.yml | cut -d: -f1</code></pre>
+<div class="ler"><b>What it did:</b> <code>read -s</code> reads the password (prompt "Senha do cofre" = vault password) without showing it on screen or saving it in history; <code>chmod 600</code> lets only you read the file. <b>How to read:</b> <code>head</code> shows <code>$ANSIBLE_VAULT;1.1;AES256</code> (encrypted). <code>view | cut</code> shows only the variable <b>names</b>, without the values: <code>vault_games_db_senha</code>, <code>vault_finops_db_senha</code>, <code>vault_finops_login_senha</code> and the Entra ones (<code>vault_oauth2_...</code>).</div></div>
+<p><b>Edit later:</b> <code>EDITOR=micro ansible-vault edit inventories/group_vars/all/vault.yml</code>. Example of the format (<b>FAKE</b> values):</p>
+<pre><code>vault_games_db_senha: "FALSO-troque-por-senha-forte-1"
+vault_finops_db_senha: "FALSO-troque-por-senha-forte-2"
+vault_finops_login_senha: "FALSO-troque-senha-do-login-finops"</code></pre>
+<details class="aula"><summary>Hash vs encryption, the Microsoft way</summary><div>
+<p>The vault uses <b>encryption</b> (AES256): with the password, the content comes back to the original. It is <b>BitLocker</b>: locked, but it opens with the key.</p>
+<p>The finops login stores a <b>hash</b> of the password (<code>password_hash</code> in the web role): you cannot get back to the original, only compare. It is what <b>AD does with passwords</b>: it does not know your password, it only checks whether the hash of what you typed matches the stored one.</p>
+<p><b>Interview:</b> "User password: encryption or hash?" Hash with salt, because nobody (not even the admin) needs to read the password back.</p>
+</div></details>
+<div class="pau">
+<div class="t"><p class="s">Decryption failed (no vault secrets were found that could decrypt)</p><p><b>Cause:</b> the password in <code>~/.vault_pass</code> is not the one that encrypted the file (typo, or an extra space).</p><p><b>Fix:</b> recreate <code>~/.vault_pass</code> with the command above. Lost the password for good? The vault will never open again: create a new one (<code>ansible-vault create</code> after deleting the old one) with new passwords for everything.</p></div>
+<div class="t real"><p class="s">ansible-vault create: "file already exists"</p><p><b>Cause:</b> <code>create</code> only works for a file that does not exist (it happened with the DEV vault, created empty before).</p><p><b>Fix:</b> use <code>ansible-vault edit</code>. If the file exists but is not encrypted: <code>ansible-vault encrypt arquivo</code>.</p></div>
+<div class="t"><p class="s">Error "vault_games_db_senha is undefined" on deploy</p><p><b>Cause:</b> the variable name is typed differently in the vault.</p><pre><code>ansible-vault view inventories/group_vars/all/vault.yml | cut -d: -f1
+grep -rhoE "vault_[a-z0-9_]+" roles | sort -u</code></pre><p>Both lists must match.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e5-5" data-m="SRV-MGMT">
+<h3>Step 5.5 · site.yml: the master playbook</h3>
+<!--FILE:ansible/playbooks/site.yml-->
+<div class="cmd"><div class="lab">SRV-MGMT, in ~/devops-lab-azure/ansible</div><pre><code>ansible-playbook playbooks/site.yml --syntax-check
+ansible-playbook playbooks/site.yml --limit prd --list-hosts
+ansible-playbook playbooks/site.yml --limit SRV-DB --list-tasks</code></pre>
+<div class="ler"><b>How to read:</b> <code>--syntax-check</code> answers <code>playbook: playbooks/site.yml</code> if the YAML is ok. <code>--list-hosts</code> shows, for each "play", which VMs are included: check that EDGE only shows up in the proxy play and that backup only takes APP and DB. <code>--list-tasks</code> is "reading the recipe before cooking": the list of tasks that would run on SRV-DB, in order.</div></div>
+<div class="porque"><b>House rule:</b> playbook = destination (where), role = service (what). EDGE comes last because it only publishes once the kitchen is ready. <code>become: true</code> = run as root (the "master key"), because installing packages and editing <code>/etc</code> require it.</div>
+</article>
+
+<article class="etapa" id="e5-6" data-m="SRV-MGMT">
+<h3>Step 5.6 · common role: everyone's baseline</h3>
+<p>What it guarantees on every Linux VM: hostname equal to the inventory, <code>/etc/hosts</code> with all the servers (generated from the inventory), São Paulo time zone, diagnostic tools, your authorized keys, SSH by key only and without root, and fail2ban on MGMT and EDGE.</p>
+<!--FILE:ansible/roles/common/tasks/main.yml-->
+<!--FILE:ansible/roles/common/handlers/main.yml-->
+<details class="aula"><summary>Three tricks in this role that come up in interviews</summary><div>
+<p><b>1. <code>validate: /usr/sbin/sshd -t -f %s</code></b>: before writing the SSH config, Ansible tests the new file. If it has an error, it does not write it. Without this, a typo takes SSH down and you are locked out of all VMs at the same time.</p>
+<p><b>2. <code>blockinfile</code> with an inventory loop</b>: <code>/etc/hosts</code> is built from <code>hosts.ini</code>. IP changed? Change it in one place and the deploy spreads it. Single source of truth.</p>
+<p><b>3. <code>notify</code> + handler</b>: SSH only restarts if the config really changed. In 50 deploys without changes, zero restarts.</p>
+</div></details>
+<div class="pau">
+<div class="t"><p class="s">After the deploy I cannot get in from my PC anymore</p><p><b>Cause:</b> wrong <code>chave_pc</code> in <code>vars.yml</code> and passwords are turned off.</p><p><b>Fix:</b> MGMT still gets in (chave_mgmt). Fix <code>chave_pc</code>, run <code>ansible-playbook playbooks/site.yml --limit prd</code>. Locked out of MGMT too? Portal → VM → <b>Reset password / SSH public key</b>.</p></div>
+<div class="t"><p class="s">fail2ban blocked me</p><p><b>Cause:</b> you got SSH wrong several times in a few minutes (or one of your scripts did).</p><pre><code>sudo fail2ban-client status sshd
+sudo fail2ban-client set sshd unbanip SEU_IP</code></pre><p>Run it from another machine that still gets in (e.g. from MGMT to EDGE). The block expires by itself in 10 min. <code>SEU_IP</code> = your IP.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e5-7" data-m="SRV-MGMT">
+<h3>Step 5.7 · mariadb role: the database</h3>
+<p>Installs MariaDB, makes it listen on the private IP, cleans the insecure defaults, creates <code>db_games</code> and <code>db_financas</code>, one user per app with only SELECT/INSERT/UPDATE/DELETE on its own database and only from the APP network, and imports the apps' SQL.</p>
+<!--FILE:ansible/roles/mariadb/tasks/main.yml-->
+<details class="aula"><summary>The stamp, the sempre/ folder and least privilege</summary><div>
+<p><b>Stamp (<code>.importado</code>)</b>: the old dashgamer SQL files do plain <code>INSERT</code>s. Running them twice would duplicate the cards. The role checks with <code>stat</code> + <code>register</code> and only imports <code>when: not carimbo.stat.exists</code>. It is the technician who stocks the shelf and sticks the "ALREADY STOCKED" label.</p>
+<p><b>The <code>sql/sempre/</code> folder</b> ("always"): scripts written to be idempotent (<code>IF NOT EXISTS</code>), which run on every deploy. This is how a new column reaches the database through the pipeline. The whole finops app follows this pattern.</p>
+<p><b>Least privilege</b>: the app user cannot create or drop tables, cannot see the other database, and cannot log in from outside the APP network. If the site is hacked, the damage is limited to that app's data. Structure changes run as root over the socket, only through Ansible.</p>
+</div></details>
+<div class="pau">
+<div class="t"><p class="s">Access denied for user 'app_games'@'10.20.1.4'</p><p><b>Cause:</b> the vault password differs from the one the database has, or <code>web_rede</code> does not match the APP IP.</p><pre><code>sudo mariadb -e "SELECT user,host FROM mysql.user"</code></pre><p><b>How to read:</b> run on SRV-DB, there must be <code>app_games | 10.20.1.%</code>. The <code>%</code> is a wildcard. Fix <code>web_rede</code> and run the deploy again (the role updates the password).</p></div>
+<div class="t"><p class="s">Can't connect to MySQL server on '10.20.1.5' (110)</p><p><b>Cause:</b> NSG without 3306 from APP, or MariaDB still listening only on 127.0.0.1.</p><pre><code>sudo ss -tlnp | grep 3306</code></pre><p>On SRV-DB it should show <code>10.20.1.5:3306</code> (or <code>0.0.0.0:3306</code>). On APP: <code>nc -zv -w3 10.20.1.5 3306</code>.</p></div>
+<div class="t real"><p class="s">I dropped the database to test and the cards did not come back</p><p><b>Cause:</b> the stamp is still there, so the role thinks it already imported.</p><p><b>Fix:</b> in a "total destruction" test, also delete <code>/opt/sql/dashgamer/.importado</code> (or restore from backup, which is the right way: Part 10).</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e5-8" data-m="SRV-MGMT">
+<h3>Step 5.8 · web role: Apache, PHP-FPM and the two sites</h3>
+<p>Installs Apache and PHP-FPM, copies only the <code>app/</code> folder of each system (root owns it, www-data only reads), generates the config files with the vault passwords, creates one vhost per site (chosen by <code>ServerName</code>), turns on clean URLs and applies Apache's security config.</p>
+<!--FILE:ansible/roles/web/tasks/main.yml-->
+<!--FILE:ansible/roles/web/handlers/main.yml-->
+<details class="aula"><summary>Why Apache behind Nginx, and what PHP-FPM is</summary><div>
+<div class="analog"><div><b>Nginx (EDGE)</b>The waiter: greets the customer, handles HTTPS and login, takes the order to the kitchen.</div><div><b>Apache (APP)</b>The head chef: knows which site it is by the name requested (ServerName).</div><div><b>PHP-FPM</b>The cooks: a group of processes that run the PHP. Apache only passes it on.</div></div>
+<p><b>Why split them:</b> the edge can be swapped, scaled or protected (WAF, Entra) without touching the application. And Apache's handler runs <code>apache2ctl configtest &amp;&amp;</code> before the restart: a broken config does not take the site down.</p>
+</div></details>
+<div class="pau">
+<div class="t real"><p class="s">The wrong site shows up (financas opens dashgamer)</p><p><b>Cause:</b> Apache did not find a <code>ServerName</code> equal to the requested name and used the first vhost in alphabetical order.</p><pre><code>sudo apache2ctl -S</code></pre><p><b>How to read:</b> lists each vhost with <code>namevhost</code> and the file. Check that the domains match the environment's <code>dominio_games</code> and <code>dominio_financas</code>.</p></div>
+<div class="t"><p class="s">500 Internal Server Error on the site</p><pre><code>sudo tail -30 /var/log/apache2/error.log
+sudo journalctl -u php8.3-fpm -o cat --since "15 min ago" | tail</code></pre><p><b>How to read:</b> <code>PHP Fatal error</code> shows file and line. <code>SQLSTATE[HY000] [1045]</code> = database password (see 5.7). <code>Permission denied</code> = folder owner/permission.</p></div>
+<div class="t real"><p class="s">The smoke test gives 301 instead of 200</p><p><b>Cause:</b> clean URLs: <code>/health.php</code> redirects to <code>/health</code>.</p><p><b>Fix:</b> always test the URL without <code>.php</code>, or use <code>curl -L</code> to follow the redirect.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e5-9" data-m="SRV-MGMT">
+<h3>Step 5.9 · First deploy, check and idempotence</h3>
+<div class="cmd"><div class="lab">SRV-MGMT, in ~/devops-lab-azure/ansible</div><pre><code>ansible-playbook playbooks/site.yml --limit 'prd:!edge'
+ssh labadmin@10.20.1.4 "curl -s -H 'Host: dashgamer.gobirudo.online' http://localhost/health"</code></pre>
+<div class="ler"><b>How to read the playbook output:</b> each task shows, per host, <code>ok</code> (already right, green), <code>changed</code> (changed something, yellow), <code>skipping</code> (the <code>when</code> skipped it, blue), <code>failed</code> (red, stops for that host). At the end, the <b>PLAY RECAP</b>: one line per VM with the counters. What matters: <code>failed=0</code> and <code>unreachable=0</code> on all of them.<br>The <code>curl</code> should return JSON with <code>"status":"ok"</code>. <b>Why without EDGE:</b> the HTTPS certificate needs DNS pointing to it (Part 6).</div></div>
+<div class="cmd"><div class="lab">Now prove idempotence</div><pre><code>ansible-playbook playbooks/site.yml --limit 'prd:!edge' --check --diff
+ansible-playbook playbooks/site.yml --limit 'prd:!edge'</code></pre>
+<div class="ler"><b>What it did:</b> <code>--check</code> = simulation (changes nothing), <code>--diff</code> = shows line by line what would change (<code>+</code>/<code>-</code>). <b>You should see:</b> on the second run, <code>changed=0</code> (or only the tasks marked as always changing). That number is the proof that the server matches the code.</div></div>
+<details class="aula"><summary>check, diff and the first deploy on a new VM</summary><div>
+<p><code>--check</code> does not really run, so tasks that depend on something created earlier fail in the simulation. On a blank VM, "restart MariaDB" fails in check because MariaDB has not been installed yet. That is why <b>the first deploy on a new VM is always manual</b>, without <code>--check</code>; after that Jenkins can simulate before applying.</p>
+<p><b>Interview line:</b> "I use <code>--check --diff</code> as a gate in the pipeline, and I measure idempotence by <code>changed=0</code> on the second run."</p>
+</div></details>
+<div class="pau">
+<div class="t real"><p class="s">In --check: "Could not find the requested service mariadb"</p><p><b>Cause:</b> new VM; the package does not exist yet, and the simulation does not install it.</p><p><b>Fix:</b> run the real deploy first (without <code>--check</code>). After that the check passes.</p></div>
+<div class="t"><p class="s">fatal: [SRV-APP]: FAILED! ... apt ... Temporary failure resolving</p><p><b>Cause:</b> APP has no way out to the internet (NAT-002 not associated).</p><p>See <a href="#e1-3">Step 1.3</a>.</p></div>
+<div class="t"><p class="s">How to read a big Ansible error</p><p>Look for the line <code>fatal: [HOST]: FAILED! =&gt; {...}</code> and, inside it, <code>"msg":</code> and <code>"stderr":</code>. The task name right above tells you which step failed. For more detail: add <code>-v</code> (up to <code>-vvv</code>).</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e5-10" data-m="SRV-DB and SRV-APP">
+<h3>Step 5.10 · Restore the real data</h3>
+<p>From MGMT, log in to SRV-DB: <code>ssh labadmin@SRV-DB</code>. Check the prompt <code>labadmin@SRV-DB</code>. Replace <code>NOME_DO_ARQUIVO</code> with the file name you uploaded in <a href="#e2-2">2.2</a>.</p>
+<div class="cmd"><div class="lab">SRV-DB</div><pre><code>sudo az login --identity --only-show-errors &gt;/dev/null
+sudo az storage blob download --account-name gobirudobackupprd --container-name backups --auth-mode login --name migracao/NOME_DO_ARQUIVO.sql.gz --file /tmp/db_games.sql.gz --only-show-errors
+gunzip -c /tmp/db_games.sql.gz | sudo mariadb db_games
+sudo mariadb -e "SELECT COUNT(*) AS cartas FROM db_games.jogos"
+sudo rm -f /tmp/db_games.sql.gz
+exit</code></pre>
+<div class="ler"><b>What it did:</b> the VM identified itself with its own Managed Identity (no password), downloaded the dump from Blob, decompressed it straight into the database and counted the cards. <code>az</code> was installed by the backup role during the deploy. <b>You should see:</b> the number of cards you had.</div></div>
+<p>Now the covers: <code>ssh labadmin@SRV-APP</code> and check the prompt.</p>
+<div class="cmd"><div class="lab">SRV-APP</div><pre><code>sudo az login --identity --only-show-errors &gt;/dev/null
+sudo az storage blob download --account-name gobirudobackupprd --container-name backups --auth-mode login --name migracao/NOME_DO_ARQUIVO.tar.gz --file /tmp/uploads.tar.gz --only-show-errors
+sudo tar -xzf /tmp/uploads.tar.gz -C /var/www
+sudo chown -R www-data:www-data /var/www/uploads_loja
+ls /var/www/uploads_loja | wc -l
+sudo rm -f /tmp/uploads.tar.gz
+exit</code></pre>
+<div class="ler"><b>You should see:</b> the number of covers (e.g. 77).</div></div>
+<div class="pau">
+<div class="t"><p class="s">AuthorizationPermissionMismatch</p><p><b>Cause:</b> the VM does not have the <i>Storage Blob Data Contributor</i> role on the storage account (or it has not propagated yet).</p><p>See <a href="#e2-5">2.5</a>. Wait 5 min after assigning.</p></div>
+<div class="t"><p class="s">az: command not found</p><p><b>Cause:</b> the backup role has not run on this VM yet.</p><pre><code>ansible-playbook playbooks/site.yml --limit 'prd:!edge' --tags backup</code></pre><p>Run it on MGMT, inside <code>~/devops-lab-azure/ansible</code>.</p></div>
+<div class="t"><p class="s">The specified blob does not exist</p><p>Different file name. Portal → storage → backups → migracao: copy the exact name.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e5-r" data-m="Review">
+<h3>Part 5 review · Interview</h3>
+<details class="q"><summary>What is idempotence?</summary><p>Applying the same configuration many times always leads to the same state, with no extra effects.</p></details>
+<details class="q"><summary>Role vs playbook?</summary><p>A role is a reusable service; a playbook says on which hosts to apply which roles.</p></details>
+<details class="q"><summary>What are handlers for?</summary><p>To run an action, such as restarting a service, only when a task signaled that something changed.</p></details>
+<details class="q"><summary>How do you keep secrets in Ansible?</summary><p>Ansible Vault with AES256 in the repo, and the vault password outside the repo, on MGMT and in Jenkins.</p></details>
+<details class="q"><summary>What do --check and --diff do?</summary><p>They simulate the run without changing anything and show the differences line by line.</p></details>
+<details class="q"><summary>How do you handle different environments with the same code?</summary><p>Inventory groups per environment and group_vars with each one's values.</p></details>
+<details class="q"><summary>Does Ansible need an agent?</summary><p>No: it gets in over SSH and runs Python modules, which is why it is agentless.</p></details>
+<ul class="apr"><li>Chain: inventory → playbook → role → task → handler</li><li>Host patterns with : &amp; !</li><li>Variable precedence</li><li>Vault and the password outside the repo</li><li>validate before writing critical config</li><li>Stamp for non-idempotent tasks</li><li>Least privilege in the database</li><li>RECAP and changed=0</li><li>Restore through the Managed Identity</li></ul>
+</article>
+</section>

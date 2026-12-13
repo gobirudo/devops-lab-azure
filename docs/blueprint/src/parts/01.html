@@ -1,0 +1,114 @@
+<section class="parte" id="p1" data-n="Parte 1" data-s="Rede">
+<h2>Rede pelo portal: RGs, VNets, NSGs, peering e NAT</h2>
+<p class="lead">A planta do condomínio. Tudo por cliques no <code>portal.azure.com</code>. Use sempre a mesma região em tudo (neste guia: "sua região").</p>
+
+<article class="etapa" id="e1-1" data-m="Portal">
+<h3>Etapa 1.1 · Resource groups</h3>
+<details class="aula"><summary>As peças da rede Azure, em linguagem de condomínio</summary><div>
+<table class="stack"><thead><tr><th>Azure</th><th>O que é</th><th>No condomínio</th><th>Equivalente on-premises</th></tr></thead><tbody>
+<tr><td>Resource group (RG)</td><td>Pasta que agrupa recursos com o mesmo ciclo de vida</td><td>Um bloco do condomínio</td><td>Uma OU no AD, só que para recursos</td></tr>
+<tr><td>VNet</td><td>Rede privada isolada, com uma faixa de IPs</td><td>O terreno murado do bloco</td><td>Uma VLAN / um site</td></tr>
+<tr><td>Subnet</td><td>Pedaço da VNet onde as VMs ficam</td><td>Um andar</td><td>Um segmento da VLAN</td></tr>
+<tr><td>NSG</td><td>Firewall com regras de entrada e saída, por VM ou subnet</td><td>O crachá: quem entra em qual sala</td><td>ACL / regra do firewall</td></tr>
+<tr><td>Peering</td><td>Liga duas VNets pela rede da Microsoft</td><td>Passarela entre dois blocos</td><td>Link entre sites</td></tr>
+<tr><td>NAT Gateway</td><td>Saída para a internet sem permitir entrada</td><td>A portaria que só deixa sair (pedir pizza)</td><td>NAT/PAT do firewall</td></tr>
+<tr><td>IP público</td><td>Endereço alcançável da internet</td><td>O portão da rua</td><td>IP válido do link</td></tr>
+</tbody></table>
+<p><b>Por que um RG por camada:</b> apagar o RG-004 (DEV) leva tudo do DEV de uma vez e não encosta em produção. E o backup fica num RG só dele (RG-006): apagar as VMs nunca apaga os backups.</p>
+</div></details>
+<p>Portal → <b>Resource groups</b> → <b>+ Create</b> → <i>Resource group</i> = <code>RG-001</code> → <i>Region</i> = sua região → <b>Review + create</b> → <b>Create</b>.</p>
+<p>Repita para <code>RG-002</code>, <code>RG-004</code> e <code>RG-006</code>. (RG-003 e RG-005 são dos opcionais.)</p>
+<div class="ler"><b>Deve aparecer:</b> em Resource groups, os 4 nomes na mesma região.</div>
+<div class="pau">
+<div class="t"><p class="s">Criei um RG em região diferente</p><p><b>Causa:</b> o portal lembra a última região usada.</p><p><b>Correção:</b> RG vazio pode ser apagado e recriado. Região de RG não muda depois. Recursos em regiões diferentes funcionam, mas peering entre regiões é cobrado e confunde: mantenha tudo igual.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e1-2" data-m="Portal">
+<h3>Etapa 1.2 · VNets e subnets</h3>
+<p>Portal → <b>Virtual networks</b> → <b>+ Create</b>:</p>
+<ol><li><b>Basics:</b> <i>Resource group</i> = <code>RG-001</code> · <i>Name</i> = <code>VNET-001</code> · região.</li>
+<li><b>IP addresses:</b> <i>IPv4 address space</i> = <code>10.10.0.0/16</code>. Clique na subnet <code>default</code> → <i>Name</i> = <code>SUBNET-001</code> · <i>Starting address</i> = <code>10.10.1.0</code> · <i>Size</i> = <code>/24</code> → <b>Save</b>.</li>
+<li><b>Review + create</b> → <b>Create</b>.</li></ol>
+<p>Repita: <code>VNET-002</code> em RG-002 com <code>10.20.0.0/16</code> e <code>SUBNET-002</code> <code>10.20.1.0/24</code>; <code>VNET-004</code> em RG-004 com <code>10.40.0.0/16</code> e <code>SUBNET-004</code> <code>10.40.1.0/24</code>.</p>
+<details class="aula"><summary>CIDR: o que significa /16 e /24</summary><div>
+<p>O número depois da barra diz quantos bits do endereço são "fixos" (a rede). <code>/16</code> fixa os 2 primeiros números: <code>10.10.x.x</code>, cerca de 65 mil endereços. <code>/24</code> fixa 3: <code>10.10.1.x</code>, 256 endereços. O Azure reserva 5 em cada subnet (.0, .1, .2, .3 e .255), por isso a primeira VM pega o <code>.4</code>.</p>
+<p><b>Regra que evita dor:</b> faixas de VNets pareadas não podem se sobrepor. Por isso cada RG tem a sua dezena: 10.10, 10.20, 10.40.</p>
+<p><b>Entrevista:</b> "Quantos IPs úteis numa /24 no Azure?" 251 (256 menos 5 reservados).</p>
+</div></details>
+<div class="pau">
+<div class="t"><p class="s">"Address space overlaps" no peering</p><p><b>Causa:</b> duas VNets com faixas que se cruzam (ex.: deixou o padrão 10.0.0.0/16 em duas).</p><p><b>Correção:</b> VNet → <b>Address space</b>: ajuste para a faixa da tabela antes de criar VMs nela.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e1-3" data-m="Portal">
+<h3>Etapa 1.3 · NAT Gateway da produção</h3>
+<p>Portal → <b>NAT gateways</b> → <b>+ Create</b>:</p>
+<ol><li><b>Basics:</b> RG-002 · <i>Name</i> = <code>NAT-002</code> · região · <i>TCP idle timeout</i> = 4.</li>
+<li><b>Outbound IP:</b> <b>Create a new public IP address</b> → <code>PIP-NAT-002</code> → OK.</li>
+<li><b>Networking:</b> <i>Virtual network</i> = <code>VNET-002</code> → marque <code>SUBNET-002</code>.</li>
+<li><b>Review + create</b> → <b>Create</b>.</li></ol>
+<div class="porque"><b>Por que:</b> VNets novas nascem com subnet <b>privada</b> (sem saída padrão para a internet). SRV-APP e SRV-DB não têm IP público, então sem NAT nem <code>apt update</code> funciona. O NAT só deixa <b>sair</b>: ninguém de fora inicia conexão por ele. A VNET-001 não precisa (MGMT e EDGE têm IP público). O DEV decide isso na <a href="#p7">Parte 7</a>, porque NAT custa por hora.</div>
+<div class="pau">
+<div class="t real"><p class="s">VM sem IP público não faz apt update (timeout)</p><p><b>Causa:</b> subnet sem NAT associado.</p><pre><code>curl -s -m 5 https://ifconfig.me; echo " codigo=$?"</code></pre><p><b>Como ler:</b> rodado na VM privada, deve imprimir o IP do <code>PIP-NAT-002</code>. <code>codigo=28</code> = timeout (sem saída). <b>Correção:</b> NAT gateway → <b>Subnets</b> → associe a subnet.</p></div>
+<div class="t real"><p class="s">A conta do trial está sumindo rápido</p><p><b>Causa:</b> NAT Gateway cobra por hora mesmo parado.</p><p><b>Correção:</b> mantenha só o NAT-002. Em lab, apagar e recriar o NAT quando precisar de <code>apt</code> é aceitável (o site continua no ar sem ele, só não atualiza pacotes).</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e1-4" data-m="Portal">
+<h3>Etapa 1.4 · Peerings: todo mundo só com a VNET-001</h3>
+<p>Portal → <b>Virtual networks</b> → <code>VNET-001</code> → <b>Peerings</b> → <b>+ Add</b>:</p>
+<ol><li><i>Remote virtual network</i> = <code>VNET-002</code>.</li>
+<li><i>Remote peering link name</i> = <code>VNET-002-para-VNET-001</code>; <i>Local peering link name</i> = <code>VNET-001-para-VNET-002</code>. Deixe marcados os <i>Allow ... to access ...</i>.</li>
+<li><b>Add</b>. Repita para <code>VNET-004</code>.</li></ol>
+<div class="ler"><b>Deve aparecer:</b> em VNET-001 → Peerings, 2 linhas com <i>Peering status</i> = <b>Connected</b>. <b>Não</b> crie peering entre 002 e 004.</div>
+<details class="aula"><summary>Peering não é transitivo (e isso é uma vantagem)</summary><div>
+<p>Se A fala com B e B fala com C, A <b>não</b> fala com C. Então produção (002) e DEV (004) se enxergam só através do MGMT/EDGE (001), nunca diretamente. Um DEV comprometido não alcança o banco de produção.</p>
+<p>Esse desenho chama <b>hub-and-spoke</b>: a VNET-001 é o hub (gestão e borda), as outras são spokes. É o padrão de referência da Microsoft para landing zones.</p>
+<p><b>Entrevista:</b> "Como você isolou DEV de PRD?" VNets separadas em spokes, peering só com o hub, e NSG com deny explícito.</p>
+</div></details>
+<div class="pau">
+<div class="t"><p class="s">Peering fica "Initiated" e não "Connected"</p><p><b>Causa:</b> só um dos lados foi criado (acontece quando se cria por dentro da VNet errada ou desmarca o link remoto).</p><p><b>Correção:</b> apague o peering e recrie pela VNET-001 com os dois nomes preenchidos.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e1-5" data-m="Portal">
+<h3>Etapa 1.5 · NSGs: um crachá por VM</h3>
+<p><b>Criar:</b> Portal → <b>Network security groups</b> → <b>+ Create</b> → RG da VM · <i>Name</i> = <code>NSG-</code> + VM → <b>Create</b>. São 6: <code>NSG-SRV-MGMT</code>, <code>NSG-SRV-EDGE</code> (RG-001), <code>NSG-SRV-APP</code>, <code>NSG-SRV-DB</code> (RG-002), <code>NSG-SRV-DEV-APP</code>, <code>NSG-SRV-DEV-DB</code> (RG-004).</p>
+<p><b>Regras:</b> NSG → <b>Inbound security rules</b> → <b>+ Add</b>. <i>Source</i> = IP Addresses (ou Service Tag), <i>Destination</i> = IP Addresses com o IP da própria VM (coluna Destino), <i>Service</i> = Custom, <i>Protocol</i> = TCP, <i>Action</i> = Allow.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>NSG</th><th>Prior.</th><th>Nome</th><th>Origem</th><th>Destino</th><th>Porta</th></tr></thead><tbody>
+<tr><td>SRV-MGMT</td><td>100</td><td>SSH-do-meu-IP</td><td>seu IP de casa (veja em ifconfig.me)</td><td>10.10.1.4</td><td>22</td></tr>
+<tr><td>SRV-EDGE</td><td>100</td><td>Web-da-Internet</td><td>Service Tag Internet</td><td>10.10.1.5</td><td>80,443</td></tr>
+<tr><td>SRV-EDGE</td><td>110</td><td>SSH-do-MGMT</td><td>10.10.1.4</td><td>10.10.1.5</td><td>22</td></tr>
+<tr><td>SRV-APP</td><td>100</td><td>HTTP-do-EDGE-e-MGMT</td><td>10.10.1.5,10.10.1.4</td><td>10.20.1.4</td><td>80</td></tr>
+<tr><td>SRV-APP</td><td>110</td><td>SSH-do-MGMT</td><td>10.10.1.4</td><td>10.20.1.4</td><td>22</td></tr>
+<tr><td>SRV-DB</td><td>100</td><td>MySQL-do-APP</td><td>10.20.1.4</td><td>10.20.1.5</td><td>3306</td></tr>
+<tr><td>SRV-DB</td><td>110</td><td>SSH-do-MGMT</td><td>10.10.1.4</td><td>10.20.1.5</td><td>22</td></tr>
+<tr><td>SRV-DEV-APP</td><td>100</td><td>HTTP-do-EDGE-e-MGMT</td><td>10.10.1.5,10.10.1.4</td><td>10.40.1.4</td><td>80</td></tr>
+<tr><td>SRV-DEV-APP</td><td>110</td><td>SSH-do-MGMT</td><td>10.10.1.4</td><td>10.40.1.4</td><td>22</td></tr>
+<tr><td>SRV-DEV-DB</td><td>100</td><td>MySQL-do-DEV-APP</td><td>10.40.1.4</td><td>10.40.1.5</td><td>3306</td></tr>
+<tr><td>SRV-DEV-DB</td><td>110</td><td>SSH-do-MGMT</td><td>10.10.1.4</td><td>10.40.1.5</td><td>22</td></tr>
+</tbody></table></div>
+<p><b>Em TODOS os 6</b>, a regra final: <i>Source</i> = Service Tag <b>VirtualNetwork</b> · <i>Destination</i> = <b>Any</b> (vale para qualquer destino dentro da rede) · porta <code>*</code> · Protocol <b>Any</b> · <b>Deny</b> · Priority <b>4000</b> · <code>Negar-Resto-VNet</code>.</p>
+<div class="porque"><b>Por que o deny 4000:</b> todo NSG nasce com a regra padrão <code>AllowVnetInBound</code> (65000), que libera tudo vindo de VNets pareadas. Sem o deny, o DEV-APP poderia abrir a 3306 do banco de produção. Menor número = maior prioridade: as liberações (100, 110) passam antes, o resto morre no 4000. A 8080 do Jenkins não abre para ninguém: você usa túnel SSH.</div>
+<details class="aula"><summary>Como o NSG decide (e como ler isso no portal)</summary><div>
+<p>O NSG lê as regras da menor prioridade para a maior e para na <b>primeira</b> que casar. Ele é <b>stateful</b>: se a entrada foi permitida, a resposta sai sozinha, sem regra de saída.</p>
+<p>Ferramentas de diagnóstico do portal: VM → <b>Networking</b> → <b>Effective security rules</b> (todas as regras que valem de fato) e <b>Network Watcher → IP flow verify</b> (você informa origem, destino e porta e ele diz qual regra permite ou bloqueia).</p>
+<p><b>Analogia Intune:</b> é como a ordem de prioridade das políticas de conformidade: a primeira que se aplica decide.</p>
+</div></details>
+<div class="pau">
+<div class="t real"><p class="s">SSH no MGMT dá timeout de casa (ou do trabalho)</p><p><b>Causa:</b> o seu IP mudou (a operadora troca) ou você está em outra rede.</p><p><b>Diagnóstico:</b> abra <code>ifconfig.me</code> e compare com a origem da regra 100. No PowerShell: <code>Test-NetConnection IP_PUBLICO_DO_MGMT -Port 22</code> (<code>TcpTestSucceeded : False</code> = bloqueado). <b>Correção:</b> atualize a origem da regra. Lab: aceitável colocar o IP do trabalho também; o fail2ban da Parte 5 ajuda.</p></div>
+<div class="t"><p class="s">O site responde 504 no EDGE</p><p><b>Causa:</b> EDGE não alcança a porta 80 do APP (regra 100 do NSG-SRV-APP faltando ou com IP errado).</p><pre><code>nc -zv -w3 SRV-APP 80</code></pre><p><b>Como ler:</b> rodado no EDGE, <code>succeeded</code> = porta aberta; <code>timed out</code> = NSG bloqueando; <code>refused</code> = chegou mas o Apache não escuta.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e1-r" data-m="Revisão">
+<h3>Revisão da Parte 1 · Entrevista</h3>
+<details class="q"><summary>NSG é stateful ou stateless?</summary><p>Stateful: a resposta de uma conexão permitida volta sem precisar de regra de saída.</p></details>
+<details class="q"><summary>Por que o deny explícito com VirtualNetwork?</summary><p>Porque a regra padrão AllowVnetInBound liberaria todo tráfego vindo de VNets pareadas.</p></details>
+<details class="q"><summary>O que é hub-and-spoke?</summary><p>Uma VNet central com serviços compartilhados ligada por peering a VNets de carga, que não se falam entre si.</p></details>
+<details class="q"><summary>Para que serve o NAT Gateway?</summary><p>Dá saída para a internet a VMs sem IP público, sem permitir conexões de entrada.</p></details>
+<details class="q"><summary>Como você diagnostica tráfego bloqueado no Azure?</summary><p>Effective security rules na NIC e IP flow verify do Network Watcher.</p></details>
+<ul class="apr"><li>RG por camada e por ciclo de vida</li><li>CIDR e os 5 IPs reservados</li><li>Peering não transitivo</li><li>NAT só de saída</li><li>NSG por prioridade, stateful</li><li>Deny explícito entre VNets</li></ul>
+</article>
+</section>

@@ -1,0 +1,141 @@
+<section class="parte" id="p9" data-n="Parte 9" data-s="Entra">
+<h2>Entra ID: login com 2 opções (Microsoft + senha de plano B)</h2>
+<p class="lead">Os apps ganham o botão "Entrar com conta Microsoft". Quem faz o login é o oauth2-proxy no EDGE; o Nginx entrega ao PHP o e-mail confirmado e o app casa com o usuário do banco. A senha clássica continua funcionando, caso o Entra caia.</p>
+
+<article class="etapa" id="e9-1" data-m="Leitura">
+<h3>Etapa 9.1 · OIDC sem mistério</h3>
+<div class="diag"><svg viewBox="0 0 900 230" width="900" role="img" aria-label="Fluxo de login OIDC"><style>.ob{fill:var(--pn2);stroke:var(--ink);stroke-width:1.5}.ot{fill:var(--ink);font:600 14px Geist,sans-serif}.os{fill:var(--mut);font:12px "Geist Mono",monospace}.oa{stroke:#ff4f00;stroke-width:2;marker-end:url(#oa)}.ok2{stroke:var(--ink);stroke-width:2;marker-end:url(#ok2);stroke-dasharray:5 4}</style><defs><marker id="oa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff4f00"/></marker><marker id="ok2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect class="ob" x="5" y="80" width="120" height="70" rx="8"/><text class="ot" x="18" y="110">Navegador</text><text class="os" x="18" y="130">clica no botão</text>
+<rect class="ob" x="220" y="80" width="190" height="70" rx="8"/><text class="ot" x="232" y="108">Nginx (EDGE)</text><text class="os" x="232" y="128">auth_request → 401?</text>
+<rect class="ob" x="220" y="175" width="190" height="50" rx="8"/><text class="ot" x="232" y="205">oauth2-proxy :4180</text>
+<rect class="ob" x="500" y="5" width="200" height="60" rx="8"/><text class="ot" x="512" y="32">Entra ID</text><text class="os" x="512" y="52">login + MFA</text>
+<rect class="ob" x="760" y="80" width="135" height="70" rx="8"/><text class="ot" x="772" y="108">PHP do app</text><text class="os" x="772" y="128">X-Entra-Email</text>
+<line class="oa" x1="125" y1="115" x2="216" y2="115"/><line class="ok2" x1="315" y1="150" x2="315" y2="172"/>
+<path class="oa" d="M100 80 C150 20 400 20 496 30"/><path class="oa" d="M600 65 C600 110 520 170 414 195"/>
+<line class="oa" x1="410" y1="115" x2="756" y2="115"/>
+<text class="os" x="140" y="42">1 redireciona para a Microsoft</text><text class="os" x="560" y="150">2 volta em /oauth2/callback</text><text class="os" x="470" y="108">3 repassa com o e-mail</text>
+</svg></div>
+<details class="aula"><summary>As palavras que o entrevistador vai usar</summary><div>
+<table class="stack"><thead><tr><th>Termo</th><th>O que é</th><th>Analogia</th></tr></thead><tbody>
+<tr><td>IdP (Entra ID)</td><td>Quem confere identidade (senha, MFA)</td><td>O cartório que emite a identidade</td></tr>
+<tr><td>OAuth 2.0</td><td>Protocolo de <b>autorização</b> (acesso delegado)</td><td>Uma procuração</td></tr>
+<tr><td>OIDC</td><td>Camada de <b>autenticação</b> sobre o OAuth 2.0: diz quem é a pessoa</td><td>A carteira de identidade junto com a procuração</td></tr>
+<tr><td>App registration</td><td>O cadastro do seu site no Entra (client id, redirect URIs, secret)</td><td>O alvará do estabelecimento no cartório</td></tr>
+<tr><td>Redirect URI</td><td>Para onde o Entra pode devolver a pessoa logada</td><td>Endereço autorizado para entregar o documento</td></tr>
+<tr><td>Client secret</td><td>A senha do <b>app</b> (não do usuário) para trocar o código pelo token</td><td>A assinatura do dono do estabelecimento</td></tr>
+<tr><td>id_token e claims</td><td>Documento assinado com dados da pessoa (e-mail, nome)</td><td>Os campos da carteira</td></tr>
+<tr><td>Enterprise application</td><td>A "instância" do app no seu tenant: quem pode entrar</td><td>A lista de convidados</td></tr>
+</tbody></table>
+<p><b>Por que o oauth2-proxy e não OIDC dentro do PHP:</b> um programa só, no EDGE, protege qualquer site sem mudar código; o PHP só lê um header que <b>só o Nginx escreve</b>. Trocar de app ou de provedor não mexe na aplicação.</p>
+<p><b>Analogia Intune:</b> é o Acesso Condicional na frente do app: a Microsoft confere a pessoa e o MFA antes de o pedido chegar ao recurso.</p>
+</div></details>
+</article>
+
+<article class="etapa" id="e9-2" data-m="Portal (Entra)">
+<h3>Etapa 9.2 · Usuário admin com MFA e o app registration</h3>
+<p><b>Usuário:</b> Portal → <b>Microsoft Entra ID</b> → Users → <b>New user</b> → <code>juan.admin</code> @ <code>SEU-TENANT.onmicrosoft.com</code>. Primeiro login numa aba anônima em <code>portal.azure.com</code>: troca a senha e cadastra o Microsoft Authenticator.</p>
+<p><b>App:</b> Entra ID → <b>App registrations</b> → <b>New registration</b> → Name <code>gobirudo-login</code> → <b>Accounts in this organizational directory only</b> → Redirect URI <b>Web</b> <code>https://dev-dashgamer.gobirudo.online/oauth2/callback</code> → Register.</p>
+<p>Depois: <b>Authentication</b> → <i>Add URI</i> para os outros 3: <code>https://dev-financas.gobirudo.online/oauth2/callback</code>, <code>https://dashgamer.gobirudo.online/oauth2/callback</code>, <code>https://financas.gobirudo.online/oauth2/callback</code> → Save. Em <b>Overview</b>, anote o <i>Application (client) ID</i> e o <i>Directory (tenant) ID</i>.</p>
+<div class="porque"><b>Por que um usuário novo:</b> conta de admin separada da conta do dia a dia é prática real. E a sua conta pessoal Microsoft entra no tenant do trial como convidada, o que complica.</div>
+<div class="pau">
+<div class="t"><p class="s">AADSTS50011: redirect URI mismatch</p><p><b>Causa:</b> o domínio usado não está em Authentication (um a um, com <code>/oauth2/callback</code> no fim e <code>https</code>).</p><p>A mensagem de erro mostra a URI recebida: copie e cadastre exatamente ela.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e9-3" data-m="Portal (Entra)">
+<h3>Etapa 9.3 · Client secret: copie o VALUE, não a Secret ID</h3>
+<p>App <code>gobirudo-login</code> → <b>Certificates &amp; secrets</b> → <b>New client secret</b> → validade 6 meses → Add. Aparece uma linha com duas colunas:</p>
+<table><thead><tr><th>Description</th><th>Expires</th><th>Value (copie ESTA)</th><th>Secret ID (NÃO)</th></tr></thead><tbody>
+<tr><td>gobirudo</td><td>06/2027</td><td><code>Abc8Q~FALSOexemploXyZ12...</code></td><td><code>4f2c9e1a-FALSO-...</code></td></tr>
+</tbody></table>
+<div class="porque"><b>Como reconhecer:</b> o <b>Value</b> é uma sequência longa que costuma ter um <code>~</code> perto do começo, e só aparece <b>uma vez</b>, logo após criar. A <b>Secret ID</b> tem formato de GUID (8-4-4-4-12) e fica visível para sempre: ela só identifica o segredo, não serve para logar. Saiu da tela sem copiar o Value? Apague e crie outro.</div>
+<div class="pau">
+<div class="t real"><p class="s">500 no login e AADSTS7000215: Invalid client secret provided</p><p><b>Causa:</b> foi para o cofre a Secret ID em vez do Value (aconteceu no lab).</p><pre><code>ssh labadmin@SRV-EDGE "sudo journalctl -u oauth2-proxy -o cat --since '30 min ago' | grep -i AADSTS | tail -3"</code></pre><p><b>Correção:</b> crie um novo secret, cole o <b>Value</b> no cofre (<a href="#e9-5">9.5</a>) e rode o EDGE de novo.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e9-4" data-m="Portal (Entra)">
+<h3>Etapa 9.4 · Só quem você atribuir entra (e o consentimento)</h3>
+<p>Entra ID → <b>Enterprise applications</b> → <code>gobirudo-login</code>:</p>
+<ol><li><b>Properties</b> → <i>Assignment required?</i> = <b>Yes</b> → Save.</li>
+<li><b>Users and groups</b> → <i>Add user/group</i> → <code>juan.admin</code> (e quem mais puder entrar) → Assign.</li></ol>
+<p>Depois: <b>App registrations</b> → <code>gobirudo-login</code> → <b>API permissions</b> → <b>Grant admin consent for</b> (seu tenant) → Yes.</p>
+<div class="porque"><b>Por que:</b> sem atribuição obrigatória, qualquer conta do tenant entraria. O consentimento do admin evita que usuário comum veja "precisa de aprovação do administrador". É a mesma lógica de atribuir política a grupo no Intune.</div>
+<div class="pau">
+<div class="t real"><p class="s">Usuário comum vê "Necessidade de aprovação de administrador"</p><p><b>Causa:</b> faltou o <b>Grant admin consent</b>.</p></div>
+<div class="t"><p class="s">AADSTS50105: user is not assigned to a role for the application</p><p><b>Causa:</b> esperado para quem não está em Users and groups. Atribua o usuário se ele deve entrar.</p></div>
+<div class="t real"><p class="s">500 em /oauth2/callback? vazio e "invalid length" no log</p><p><b>Causa:</b> a pessoa voltou para o site sem terminar o login na Microsoft (consequência dos dois erros acima). Resolva a causa e tente numa aba anônima.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e9-5" data-m="SRV-MGMT">
+<h3>Etapa 9.5 · Segredos no cofre e IDs nas variáveis</h3>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>openssl rand -base64 32 | tr -- '+/' '-_'
+cd ~/devops-lab-azure/ansible
+EDITOR=micro ansible-vault edit inventories/group_vars/all/vault.yml</code></pre>
+<div class="ler"><b>O que fez:</b> gerou 32 bytes aleatórios para cifrar o cookie de sessão (o <code>tr</code> troca dois caracteres para o formato que o oauth2-proxy aceita). No micro, as duas linhas ficam assim (valores <b>FALSOS</b>), Ctrl+S, Ctrl+Q:</div></div>
+<pre><code>vault_oauth2_client_secret: "Abc8Q~FALSO-cole-o-VALUE-da-9.3"
+vault_oauth2_cookie_secret: "FALSO-saida-do-openssl-acima"</code></pre>
+<p>No <code>group_vars/all/vars.yml</code>, <code>entra_tenant_id</code> e <code>entra_client_id</code> recebem os IDs da 9.2 (identificam, não são segredo). Confira que não há duplicado nem <code>COLE_O_</code>:</p>
+<div class="cmd"><pre><code>grep -n "entra_\|oauth2_versao\|COLE_O" inventories/group_vars/all/vars.yml</code></pre>
+<div class="ler"><b>Deve aparecer:</b> uma linha de cada (<code>entra_tenant_id</code>, <code>entra_client_id</code>, <code>oauth2_versao</code>) e nenhum <code>COLE_O</code>.</div></div>
+<div class="pau">
+<div class="t real"><p class="s">O trabalho do Entra existia só no MGMT e sumiu</p><p><b>Causa:</b> role e variáveis criadas e nunca commitadas.</p><p><b>Hábito:</b> criou ou mudou role? <code>git status</code>, commit e push na mesma hora (em feature com PR). Confira que o cofre está cifrado antes: <code>head -1 inventories/group_vars/all/vault.yml</code>.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e9-6" data-m="SRV-MGMT">
+<h3>Etapa 9.6 · A role oauth2proxy e as rotas do Entra no Nginx</h3>
+<!--FILE:ansible/roles/oauth2proxy/tasks/main.yml-->
+<!--FILE:ansible/roles/oauth2proxy/handlers/main.yml-->
+<table class="stack"><thead><tr><th>Linha</th><th>Por que existe</th></tr></thead><tbody>
+<tr><td><code>http_address = "127.0.0.1:4180"</code></td><td>Só o Nginx da mesma VM fala com ele: nada exposto.</td></tr>
+<tr><td><code>oidc_email_claim = "preferred_username"</code></td><td>Usuário de nuvem sem e-mail cadastrado: usa o login (UPN) como e-mail.</td></tr>
+<tr><td><code>upstreams = ["static://202"]</code></td><td>Modo porteiro: só responde 202 (logado) ou 401 ao Nginx.</td></tr>
+<tr><td><code>set_xauthrequest = true</code></td><td>Devolve quem logou no header <code>X-Auth-Request-Email</code>.</td></tr>
+<tr><td><code>cookie_secure / httponly / samesite</code>, <code>cookie_expire = "12h"</code></td><td>Cookie só em HTTPS, invisível ao JavaScript, não usado por outros sites, sessão de 12 h.</td></tr>
+<tr><td><code>no_log: true</code> na task</td><td>O segredo não aparece no log do Ansible nem do Jenkins.</td></tr>
+</tbody></table>
+<p>No Nginx (role da <a href="#e6-3">6.3</a>), cada site com <code>entra: true</code> pede login <b>só</b> nas rotas de <code>entra_rotas</code>: <code>/admin/entra</code> no dashgamer e <code>/entra</code> no financas. Nessas rotas o Nginx escreve <code>X-Entra-Email</code>; em todas as outras ele <b>apaga</b> esse header, então ninguém consegue falsificá-lo vindo do navegador.</p>
+<div class="pau">
+<div class="t real"><p class="s">502 logo depois do login na Microsoft</p><p><b>Causa:</b> os cookies do Entra são grandes e estouram o buffer padrão do Nginx.</p><pre><code>ssh labadmin@SRV-EDGE "sudo grep -i 'too big header' /var/log/nginx/error.log | tail -2"</code></pre><p><b>Correção:</b> no <code>location /oauth2/</code>: <code>proxy_buffer_size 32k; proxy_buffers 8 32k; proxy_busy_buffers_size 64k;</code> (já está na role).</p></div>
+<div class="t real"><p class="s">500: "neither the id_token nor the profileURL set an email"</p><p><b>Causa:</b> usuário Entra sem e-mail.</p><p><b>Correção:</b> <code>oidc_email_claim = "preferred_username"</code> (já está na role).</p></div>
+<div class="t"><p class="s">O oauth2-proxy não sobe</p><pre><code>ssh labadmin@SRV-EDGE "systemctl status oauth2-proxy --no-pager | head -5"
+ssh labadmin@SRV-EDGE "sudo journalctl -u oauth2-proxy -o cat -n 20"</code></pre><p><b>Como ler:</b> <code>invalid configuration</code> aponta a linha do <code>/etc/oauth2-proxy.cfg</code>; <code>cookie_secret must be 16, 24, or 32 bytes</code> = segredo do cookie gerado errado (refaça o openssl da 9.5).</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e9-7" data-m="SRV-MGMT + Navegador">
+<h3>Etapa 9.7 · Aplicar e ligar a conta Entra ao usuário do app</h3>
+<div class="cmd"><div class="lab">SRV-MGMT, em ~/devops-lab-azure/ansible</div><pre><code>ansible-playbook playbooks/site.yml --limit edge
+curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" https://dev-financas.gobirudo.online/entra
+curl -s -o /dev/null -w "%{http_code}\n" https://dev-financas.gobirudo.online/login</code></pre>
+<div class="ler"><b>Como ler:</b> a rota <code>/entra</code> responde <code>302</code> com destino em <code>login.microsoftonline.com</code> (pede login). O <code>/login</code> responde <code>200</code> (público: é o plano B). Lembre: o Jenkins não aplica o EDGE; mudanças no Nginx ou no oauth2-proxy rodam assim, à mão.</div></div>
+<p><b>Ligar a conta:</b> entre no app pelo login clássico (usuário e senha) → <b>Admin</b> → Usuários → no seu usuário, preencha <i>e-mail Entra</i> com <code>juan.admin@SEU-TENANT.onmicrosoft.com</code> → Salvar. Nada é criado sozinho: só quem tem o e-mail ligado entra pelo botão.</p>
+<p><b>Teste no navegador (aba anônima):</b> tela de login → <b>Entrar com conta Microsoft</b> → login + MFA → você volta logado no app. Faça nos 4 sites (DEV e PRD).</p>
+<div class="pau">
+<div class="t"><p class="s">Logou na Microsoft mas o app diz "conta não vinculada"</p><p><b>Causa:</b> o e-mail no Admin é diferente do que o Entra mandou (maiúsculas, domínio).</p><pre><code>ssh labadmin@SRV-EDGE "sudo journalctl -u oauth2-proxy -o cat -n 5 | grep -i authenticated"</code></pre><p>A linha mostra o e-mail que chegou. Copie igual no Admin.</p></div>
+<div class="t"><p class="s">Login clássico do DEV não aceita a senha</p><p><b>Causa:</b> no DEV, o usuário <code>juan</code> sem senha própria usa a <code>vault_finops_login_senha</code> do cofre <b>do DEV</b>, não a de PRD.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e9-8" data-m="Portal (Entra) + SRV-MGMT">
+<h3>Etapa 9.8 · Rotacionar o client secret (faça agora e a cada 6 meses)</h3>
+<ol><li>Entra → app → Certificates &amp; secrets → <b>New client secret</b> → copie o <b>Value</b>.</li>
+<li>No MGMT: <code>EDITOR=micro ansible-vault edit inventories/group_vars/all/vault.yml</code> → troque <code>vault_oauth2_client_secret</code>.</li>
+<li><code>ansible-playbook playbooks/site.yml --limit edge</code> e teste o login.</li>
+<li>Funcionou? Volte ao portal e <b>apague o secret antigo</b>. Commit do cofre (cifrado) por PR.</li></ol>
+<div class="porque"><b>Por que nessa ordem:</b> criar o novo antes de apagar o velho = troca sem queda. É a mesma técnica de rotação de qualquer credencial em produção. Se um Value apareceu em chat, print ou log, rotacione na hora.</div>
+</article>
+
+<article class="etapa" id="e9-r" data-m="Revisão">
+<h3>Revisão da Parte 9 · Entrevista</h3>
+<details class="q"><summary>OAuth 2.0 x OIDC?</summary><p>OAuth 2.0 é autorização delegada; OIDC é a camada de autenticação que diz quem é o usuário via id_token.</p></details>
+<details class="q"><summary>O que é redirect URI?</summary><p>O endereço autorizado para onde o provedor devolve o usuário com o código de login.</p></details>
+<details class="q"><summary>Client secret x Secret ID?</summary><p>O Value é a credencial do app e aparece uma vez; a Secret ID só identifica o segredo.</p></details>
+<details class="q"><summary>Como você limita quem pode logar?</summary><p>Assignment required no Enterprise application e atribuição explícita de usuários.</p></details>
+<details class="q"><summary>Por que manter login local também?</summary><p>Como plano B se o provedor de identidade ficar indisponível, com limite de tentativas.</p></details>
+<details class="q"><summary>Como o app confia no e-mail recebido?</summary><p>O header é escrito só pelo Nginx na rota do Entra e apagado em todas as outras, e o PHP confere que veio do IP do EDGE.</p></details>
+<ul class="apr"><li>IdP, OIDC, claims, redirect URI</li><li>App registration x Enterprise app</li><li>Value x Secret ID</li><li>Assignment required + admin consent</li><li>auth_request e o porteiro 202/401</li><li>Header confiável só da borda</li><li>Buffers grandes para cookies</li><li>Rotação sem queda</li></ul>
+</article>
+</section>
