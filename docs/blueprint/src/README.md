@@ -28,6 +28,10 @@ Se aparecer `UI EN nao encontrado`, um texto da interface mudou em PT e falta o 
 | `lx/quiz.py` | Quiz de multipla escolha de cada Parte (PT e EN). O build embaralha as opcoes |
 | `lx/desafios.py` | Desafios "Quebre e conserte" (viram a Parte opcional Desafios, so no DEV) |
 | `lx/qz.js` | Desenha o mapa da Parte, o quiz e o status de quiz/desafios na Home |
+| `lx/glossario.py` | Termos do glossario (balao ao passar o mouse e o guia Glossario) |
+| `lx/crianca.py` | Caixas "Explica como se eu tivesse 10 anos", por etapa |
+| `lx/guias_intro.py` | "Como pensar" no topo dos guias e as secoes Git e Glossario |
+| `lx/gl.js` | Desenha o balao do glossario e as caixas da crianca |
 | `arquivos/` | Copia dos arquivos do repo mostrada nos quadros "Arquivo completo" (chaves e IDs FALSOS) |
 | `tools/build.py` | Monta tudo num HTML unico |
 | `tools/sync_src.sh` | Atualiza `arquivos/` a partir do repo, trocando segredos por FALSOS |
@@ -36,6 +40,8 @@ Se aparecer `UI EN nao encontrado`, um texto da interface mudou em PT e falta o 
 
 - **Mudar um passo:** edite `parts/NN.html` (e `parts-en/NN.html`), rode `./build.sh`.
 - **Pergunta nova no quiz:** mais uma linha `Q(...)` na Parte em `lx/quiz.py`.
+- **Termo novo no glossario:** mais um `T(...)` em `lx/glossario.py`.
+- **Caixa "10 anos" nova:** mais uma linha em `lx/crianca.py` com o id da etapa.
 - **Desafio novo:** mais um `dict(...)` em `lx/desafios.py` (so quebrar o DEV ou o repo local).
 - **Explicar um comando novo no Entender:** acrescente a entrada em `lx/dict.py` (e em `lx/dict_en.py`).
 - **Mudou uma role, o inventario ou o Jenkinsfile:** rode `tools/sync_src.sh` e depois `./build.sh`.

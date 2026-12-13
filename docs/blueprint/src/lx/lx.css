@@ -18,6 +18,7 @@
 #lx .it.op>a{background:var(--mut)}
 #lx .it.ans>a{background:#d83a3a}
 #lx .it.dok>a{background:#1d6fd1}
+#lx .it.gitc>a{background:#c2410c}
 #lx .an{display:block;color:var(--mut);font-size:14px;margin-top:2px}
 #lx .an::before{content:"Analogia: ";font-weight:600}
 #lx dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:6px 0 0 4px;font-size:14px}
@@ -178,3 +179,25 @@ details.dso>summary{color:var(--ok)}
 .dsl{font-size:14px}.dsl b{color:var(--or2)}
 .dsr{font-size:13px;color:var(--mut)}
 @media (max-width:640px){.qzo{grid-template-columns:1fr}}
+/* ===== GLOSSARIO, CRIANCA E "COMO PENSAR" DOS GUIAS (gl.js) ===== */
+.gl{text-decoration:underline dotted var(--or);text-decoration-thickness:1.5px;text-underline-offset:3px;cursor:help}
+.gl:focus-visible{outline:2px solid var(--or);outline-offset:2px;border-radius:2px}
+#glb{position:fixed;z-index:80;display:none;background:var(--pn);color:var(--ink);border:1px solid var(--or);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#glb.on{display:block}
+#glb b{display:block;font:700 13px "Geist Mono",monospace;color:var(--or2);margin-bottom:4px}
+#glb a{display:block;margin-top:6px;font-size:12px;color:var(--or2)}
+details.kid{border:1px solid var(--ln);border-left:3px solid #e6a700;border-radius:0 8px 8px 0;background:var(--pn2);margin:4px 0 12px}
+details.kid>summary{padding:8px 12px;cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+details.kid>p{margin:0 12px 10px;font-size:16px;line-height:1.6}
+details.gi{border:1px solid var(--or);border-radius:10px;background:var(--pn);margin:12px 0 18px}
+details.gi>summary{padding:12px 14px;font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}
+details.gi>div{padding:0 16px 14px}
+details.gi h4{margin:16px 0 6px;color:var(--or2)}
+details.gi .er{color:var(--bad);font-weight:600}
+.gflow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 10px}
+.gflow i{font-style:normal;font:600 13px "Geist Mono",monospace;padding:8px 10px;border:1px solid var(--ln);border-radius:8px;background:var(--pn2)}
+.gflow i.on{background:var(--or);border-color:var(--or);color:#fff}
+.gflow b{font:600 12px "Geist Mono",monospace;color:var(--or)}
+.glg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-top:12px}
+.glg .lxcard{margin:0}
+.glg .lxcard:target{outline:2px solid var(--or)}

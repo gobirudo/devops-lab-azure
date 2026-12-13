@@ -48,7 +48,7 @@ UI = [
  ('Nada encontrado. Tente outra palavra (sem acento também vale).','Nothing found. Try another word.'),
  # ---- build.py (faixas) ----
  ('<div class="faixa">Opcionais interessantes: faça depois do núcleo, se quiser</div>','<div class="faixa">Interesting extras: do them after the core, if you want</div>'),
- ('<div class="faixa" id="guias">Guias de referência: Linux, Ansible e Docker</div>','<div class="faixa" id="guias">Reference guides: Linux, Ansible and Docker</div>'),
+ ('<div class="faixa" id="guias">Guias de referência: Linux, Ansible, Docker, Git e Glossário</div>','<div class="faixa" id="guias">Reference guides: Linux, Ansible, Docker, Git and Glossary</div>'),
  # ---- lx.css ----
  ('#lx .an::before{content:"Analogia: "','#lx .an::before{content:"Analogy: "'),
  ('.lxcard .an::before{content:"Analogia: "','.lxcard .an::before{content:"Analogy: "'),
@@ -80,7 +80,6 @@ UI = [
  ('aria-label="Entender os comandos" aria-hidden="true"><div class="lh"><b>🐧 Entender os comandos<small id="lxW"></small></b><button class="bt" id="lxX">Fechar</button></div><div class="lbd" id="lxB"></div><div class="lf"><a class="bt" href="#g-linux">Guia Linux</a><a class="bt" href="#g-ansible">Guia Ansible</a><a class="bt" href="#g-docker">Guia Docker</a>',
   'aria-label="Understand the commands" aria-hidden="true"><div class="lh"><b>🐧 Understand the commands<small id="lxW"></small></b><button class="bt" id="lxX">Close</button></div><div class="lbd" id="lxB"></div><div class="lf"><a class="bt" href="#g-linux">Linux guide</a><a class="bt" href="#g-ansible">Ansible guide</a><a class="bt" href="#g-docker">Docker guide</a>'),
  ("title=\"Abrir no guia '+GN[e.g]+'\"","title=\"Open in the '+GN[e.g]+' guide\""),
- ("'<span class=\"cm\">(explicado acima)</span>'","'<span class=\"cm\">(explained above)</span>'"),
  ("Clique no nome colorido para abrir o cartão completo no guia (exemplo e erro comum).","Click the colored name to open the full card in the guide (example and common error)."),
  ("Este bloco é o conteúdo de um arquivo (não se digita linha a linha). Abaixo, cada palavra-chave dele, na ordem em que aparece.","This block is the content of a file (not typed line by line). Below, each of its keywords, in the order they appear."),
  ("↳ entre aspas: roda LÁ na outra máquina","↳ inside the quotes: runs THERE on the other machine"),
@@ -100,4 +99,5 @@ UI = [
  ('data-n="Docker" data-s="guia">\n<h2>Docker para administradores</h2>','data-n="Docker" data-s="guide">\n<h2>Docker for administrators</h2>'),
  ('<p class="lead">Os comandos e as chaves do <code>docker-compose.yml</code> e do <code>Dockerfile</code> que aparecem nas Partes 12 e 14.</p>',
   '<p class="lead">The commands and the <code>docker-compose.yml</code> and <code>Dockerfile</code> keys used in Parts 12 and 14.</p>'),
+ ('>Guia Git</a>','>Git guide</a>'),
 ]
