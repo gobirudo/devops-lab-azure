@@ -285,6 +285,13 @@ function paintHome(){
 }
 
 window.LXPH=paintHome;
+/* Zerar progresso: apaga etapas feitas, Revisar, quiz, etapa aberta e ultima atividade.
+   NAO apaga Meu lab (bp13.meulab), idioma (bp13.lang) nem a trilha escolhida. */
+$('#hZr').addEventListener('click',()=>{
+  if(!confirm(EN?'Reset all progress? Done steps, Review marks and quiz answers will be erased. My lab and language stay.':'Zerar todo o progresso? Etapas feitas, marcas de Revisar e respostas do quiz serão apagadas. Meu lab e idioma ficam.'))return;
+  try{['bp13.done','bp13.rev','bp13.quiz','bp13.open','bp13.last'].forEach(k=>localStorage.removeItem(k))}catch(e){}
+  location.hash='';location.reload();
+});
 /* inicio */
 paint();paintBack();
 const hid=location.hash.slice(1);

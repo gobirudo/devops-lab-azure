@@ -201,3 +201,5 @@ details.gi .er{color:var(--bad);font-weight:600}
 .glg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-top:12px}
 .glg .lxcard{margin:0}
 .glg .lxcard:target{outline:2px solid var(--or)}
+.hzr{margin:10px 0 0 8px;min-height:48px;font-size:14px;color:var(--mut)}
+.hzr:hover{color:var(--bad);border-color:var(--bad)}

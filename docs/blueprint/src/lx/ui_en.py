@@ -100,4 +100,5 @@ UI = [
  ('<p class="lead">Os comandos e as chaves do <code>docker-compose.yml</code> e do <code>Dockerfile</code> que aparecem nas Partes 12 e 14.</p>',
   '<p class="lead">The commands and the <code>docker-compose.yml</code> and <code>Dockerfile</code> keys used in Parts 12 and 14.</p>'),
  ('>Guia Git</a>','>Git guide</a>'),
+ ('title="Apaga etapas feitas, Revisar e quiz (mantém Meu lab e idioma)">↺ Zerar progresso','title="Clears done steps, Review and quiz (keeps My lab and language)">↺ Reset progress'),
 ]

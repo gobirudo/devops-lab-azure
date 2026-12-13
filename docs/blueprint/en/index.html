@@ -349,6 +349,8 @@ details.gi .er{color:var(--bad);font-weight:600}
 .glg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-top:12px}
 .glg .lxcard{margin:0}
 .glg .lxcard:target{outline:2px solid var(--or)}
+.hzr{margin:10px 0 0 8px;min-height:48px;font-size:14px;color:var(--mut)}
+.hzr:hover{color:var(--bad);border-color:var(--bad)}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -369,7 +371,7 @@ details.gi .er{color:var(--bad);font-weight:600}
 <div id="home">
 <div class="hc hmain">
 <div class="hbig"><svg id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" class="r0"/><circle cx="60" cy="60" r="50" class="r1" id="hArc"/><text x="60" y="62" id="hPct">0%</text><text x="60" y="80" class="rs" id="hPctL"></text></svg>
-<div id="read"><div class="n" id="rN">0<small> / 0 steps</small></div><div class="nx" id="rNx"></div><div class="hlast" id="hLast"></div><button class="bt or hgo" id="hGo"></button></div></div>
+<div id="read"><div class="n" id="rN">0<small> / 0 steps</small></div><div class="nx" id="rNx"></div><div class="hlast" id="hLast"></div><button class="bt or hgo" id="hGo"></button><button class="bt hzr" id="hZr" title="Clears done steps, Review and quiz (keeps My lab and language)">↺ Reset progress</button></div></div>
 <label class="hsrch"><span aria-hidden="true">🔎</span><input id="hq" type="search" autocomplete="off"><kbd>/</kbd></label>
 <div class="hhint" id="hHint"></div>
 </div>
@@ -5176,6 +5178,13 @@ function paintHome(){
 }
 
 window.LXPH=paintHome;
+/* Zerar progresso: apaga etapas feitas, Revisar, quiz, etapa aberta e ultima atividade.
+   NAO apaga Meu lab (bp13.meulab), idioma (bp13.lang) nem a trilha escolhida. */
+$('#hZr').addEventListener('click',()=>{
+  if(!confirm(EN?'Reset all progress? Done steps, Review marks and quiz answers will be erased. My lab and language stay.':'Zerar todo o progresso? Etapas feitas, marcas de Revisar e respostas do quiz serão apagadas. Meu lab e idioma ficam.'))return;
+  try{['bp13.done','bp13.rev','bp13.quiz','bp13.open','bp13.last'].forEach(k=>localStorage.removeItem(k))}catch(e){}
+  location.hash='';location.reload();
+});
 /* inicio */
 paint();paintBack();
 const hid=location.hash.slice(1);
