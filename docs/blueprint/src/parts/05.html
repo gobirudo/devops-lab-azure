@@ -142,6 +142,7 @@ sudo fail2ban-client set sshd unbanip SEU_IP</code></pre><p>Rode a partir de out
 <h3>Etapa 5.7 · Role mariadb: o banco</h3>
 <p>Instala o MariaDB, faz escutar no IP privado, limpa os padrões inseguros, cria <code>db_games</code> e <code>db_financas</code>, um usuário por app só com SELECT/INSERT/UPDATE/DELETE no seu banco e só vindo da rede do APP, e importa os SQL dos apps.</p>
 <!--FILE:ansible/roles/mariadb/tasks/main.yml-->
+<!--FILE:ansible/roles/mariadb/handlers/main.yml-->
 <details class="aula"><summary>O carimbo, a pasta sempre/ e o privilégio mínimo</summary><div>
 <p><b>Carimbo (<code>.importado</code>)</b>: os SQL antigos do dashgamer fazem <code>INSERT</code> simples. Rodar duas vezes duplicaria as cartas. A role checa com <code>stat</code> + <code>register</code> e só importa <code>when: not carimbo.stat.exists</code>. É o técnico que abastece a prateleira e cola o adesivo "JÁ ABASTECIDO".</p>
 <p><b>Pasta <code>sql/sempre/</code></b>: scripts escritos para serem idempotentes (<code>IF NOT EXISTS</code>), que rodam todo deploy. É assim que uma coluna nova chega ao banco pela esteira. O finops inteiro segue esse padrão.</p>

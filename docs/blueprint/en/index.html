@@ -1989,6 +1989,22 @@ cat &gt; ~/devops-lab-azure/ansible/roles/mariadb/tasks/main.yml &lt;&lt;&#x27;E
   changed_when: false
 EOF
 wc -l ~/devops-lab-azure/ansible/roles/mariadb/tasks/main.yml</code></pre></div></details>
+<details class="aula arq"><summary>Full file: ansible/roles/mariadb/handlers/main.yml (6 lines)</summary><div><pre><code>---
+# Reinicia o banco so se a config de rede mudou
+- name: Reiniciar MariaDB
+  ansible.builtin.service:
+    name: mariadb
+    state: restarted
+</code></pre></div></details><details class="aula est"><summary>✍ Study mode: create ansible/roles/mariadb/handlers/main.yml</summary><div><p>Paste the whole block in the terminal: it creates the folder and the file with the content below (FAKE values: swap in yours when the step asks). The <code>wc -l</code> at the end checks the line count.</p><pre><code>mkdir -p ~/devops-lab-azure/ansible/roles/mariadb/handlers
+cat &gt; ~/devops-lab-azure/ansible/roles/mariadb/handlers/main.yml &lt;&lt;&#x27;EOF&#x27;
+---
+# Reinicia o banco so se a config de rede mudou
+- name: Reiniciar MariaDB
+  ansible.builtin.service:
+    name: mariadb
+    state: restarted
+EOF
+wc -l ~/devops-lab-azure/ansible/roles/mariadb/handlers/main.yml</code></pre></div></details>
 <details class="aula"><summary>The stamp, the sempre/ folder and least privilege</summary><div>
 <p><b>Stamp (<code>.importado</code>)</b>: the old dashgamer SQL files do plain <code>INSERT</code>s. Running them twice would duplicate the cards. The role checks with <code>stat</code> + <code>register</code> and only imports <code>when: not carimbo.stat.exists</code>. It is the technician who stocks the shelf and sticks the "ALREADY STOCKED" label.</p>
 <p><b>The <code>sql/sempre/</code> folder</b> ("always"): scripts written to be idempotent (<code>IF NOT EXISTS</code>), which run on every deploy. This is how a new column reaches the database through the pipeline. The whole finops app follows this pattern.</p>

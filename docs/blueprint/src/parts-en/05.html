@@ -142,6 +142,7 @@ sudo fail2ban-client set sshd unbanip SEU_IP</code></pre><p>Run it from another 
 <h3>Step 5.7 · mariadb role: the database</h3>
 <p>Installs MariaDB, makes it listen on the private IP, cleans the insecure defaults, creates <code>db_games</code> and <code>db_financas</code>, one user per app with only SELECT/INSERT/UPDATE/DELETE on its own database and only from the APP network, and imports the apps' SQL.</p>
 <!--FILE:ansible/roles/mariadb/tasks/main.yml-->
+<!--FILE:ansible/roles/mariadb/handlers/main.yml-->
 <details class="aula"><summary>The stamp, the sempre/ folder and least privilege</summary><div>
 <p><b>Stamp (<code>.importado</code>)</b>: the old dashgamer SQL files do plain <code>INSERT</code>s. Running them twice would duplicate the cards. The role checks with <code>stat</code> + <code>register</code> and only imports <code>when: not carimbo.stat.exists</code>. It is the technician who stocks the shelf and sticks the "ALREADY STOCKED" label.</p>
 <p><b>The <code>sql/sempre/</code> folder</b> ("always"): scripts written to be idempotent (<code>IF NOT EXISTS</code>), which run on every deploy. This is how a new column reaches the database through the pipeline. The whole finops app follows this pattern.</p>
