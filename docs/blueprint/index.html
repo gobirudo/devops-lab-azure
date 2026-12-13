@@ -312,21 +312,21 @@ Get-Content $env:USERPROFILE\.ssh\juan_azure.pub</code></pre>
 <article class="etapa" id="e1-5" data-m="Portal">
 <h3>Etapa 1.5 · NSGs: um crachá por VM</h3>
 <p><b>Criar:</b> Portal → <b>Network security groups</b> → <b>+ Create</b> → RG da VM · <i>Name</i> = <code>NSG-</code> + VM → <b>Create</b>. São 6: <code>NSG-SRV-MGMT</code>, <code>NSG-SRV-EDGE</code> (RG-001), <code>NSG-SRV-APP</code>, <code>NSG-SRV-DB</code> (RG-002), <code>NSG-SRV-DEV-APP</code>, <code>NSG-SRV-DEV-DB</code> (RG-004).</p>
-<p><b>Regras:</b> NSG → <b>Inbound security rules</b> → <b>+ Add</b>. <i>Source</i> = IP Addresses (ou Service Tag), <i>Destination</i> = Any, <i>Service</i> = Custom, <i>Protocol</i> = TCP, <i>Action</i> = Allow.</p>
-<div class="scroll"><table class="stack"><thead><tr><th>NSG</th><th>Prior.</th><th>Nome</th><th>Origem</th><th>Porta</th></tr></thead><tbody>
-<tr><td>SRV-MGMT</td><td>100</td><td>SSH-do-meu-IP</td><td>seu IP de casa (veja em ifconfig.me)</td><td>22</td></tr>
-<tr><td>SRV-EDGE</td><td>100</td><td>Web-da-Internet</td><td>Service Tag Internet</td><td>80,443</td></tr>
-<tr><td>SRV-EDGE</td><td>110</td><td>SSH-do-MGMT</td><td>10.10.1.4</td><td>22</td></tr>
-<tr><td>SRV-APP</td><td>100</td><td>HTTP-do-EDGE-e-MGMT</td><td>10.10.1.5,10.10.1.4</td><td>80</td></tr>
-<tr><td>SRV-APP</td><td>110</td><td>SSH-do-MGMT</td><td>10.10.1.4</td><td>22</td></tr>
-<tr><td>SRV-DB</td><td>100</td><td>MySQL-do-APP</td><td>10.20.1.4</td><td>3306</td></tr>
-<tr><td>SRV-DB</td><td>110</td><td>SSH-do-MGMT</td><td>10.10.1.4</td><td>22</td></tr>
-<tr><td>SRV-DEV-APP</td><td>100</td><td>HTTP-do-EDGE-e-MGMT</td><td>10.10.1.5,10.10.1.4</td><td>80</td></tr>
-<tr><td>SRV-DEV-APP</td><td>110</td><td>SSH-do-MGMT</td><td>10.10.1.4</td><td>22</td></tr>
-<tr><td>SRV-DEV-DB</td><td>100</td><td>MySQL-do-DEV-APP</td><td>10.40.1.4</td><td>3306</td></tr>
-<tr><td>SRV-DEV-DB</td><td>110</td><td>SSH-do-MGMT</td><td>10.10.1.4</td><td>22</td></tr>
+<p><b>Regras:</b> NSG → <b>Inbound security rules</b> → <b>+ Add</b>. <i>Source</i> = IP Addresses (ou Service Tag), <i>Destination</i> = IP Addresses com o IP da própria VM (coluna Destino), <i>Service</i> = Custom, <i>Protocol</i> = TCP, <i>Action</i> = Allow.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>NSG</th><th>Prior.</th><th>Nome</th><th>Origem</th><th>Destino</th><th>Porta</th></tr></thead><tbody>
+<tr><td>SRV-MGMT</td><td>100</td><td>SSH-do-meu-IP</td><td>seu IP de casa (veja em ifconfig.me)</td><td>10.10.1.4</td><td>22</td></tr>
+<tr><td>SRV-EDGE</td><td>100</td><td>Web-da-Internet</td><td>Service Tag Internet</td><td>10.10.1.5</td><td>80,443</td></tr>
+<tr><td>SRV-EDGE</td><td>110</td><td>SSH-do-MGMT</td><td>10.10.1.4</td><td>10.10.1.5</td><td>22</td></tr>
+<tr><td>SRV-APP</td><td>100</td><td>HTTP-do-EDGE-e-MGMT</td><td>10.10.1.5,10.10.1.4</td><td>10.20.1.4</td><td>80</td></tr>
+<tr><td>SRV-APP</td><td>110</td><td>SSH-do-MGMT</td><td>10.10.1.4</td><td>10.20.1.4</td><td>22</td></tr>
+<tr><td>SRV-DB</td><td>100</td><td>MySQL-do-APP</td><td>10.20.1.4</td><td>10.20.1.5</td><td>3306</td></tr>
+<tr><td>SRV-DB</td><td>110</td><td>SSH-do-MGMT</td><td>10.10.1.4</td><td>10.20.1.5</td><td>22</td></tr>
+<tr><td>SRV-DEV-APP</td><td>100</td><td>HTTP-do-EDGE-e-MGMT</td><td>10.10.1.5,10.10.1.4</td><td>10.40.1.4</td><td>80</td></tr>
+<tr><td>SRV-DEV-APP</td><td>110</td><td>SSH-do-MGMT</td><td>10.10.1.4</td><td>10.40.1.4</td><td>22</td></tr>
+<tr><td>SRV-DEV-DB</td><td>100</td><td>MySQL-do-DEV-APP</td><td>10.40.1.4</td><td>10.40.1.5</td><td>3306</td></tr>
+<tr><td>SRV-DEV-DB</td><td>110</td><td>SSH-do-MGMT</td><td>10.10.1.4</td><td>10.40.1.5</td><td>22</td></tr>
 </tbody></table></div>
-<p><b>Em TODOS os 6</b>, a regra final: <i>Source</i> = Service Tag <b>VirtualNetwork</b> · porta <code>*</code> · Protocol <b>Any</b> · <b>Deny</b> · Priority <b>4000</b> · <code>Negar-Resto-VNet</code>.</p>
+<p><b>Em TODOS os 6</b>, a regra final: <i>Source</i> = Service Tag <b>VirtualNetwork</b> · <i>Destination</i> = <b>Any</b> (vale para qualquer destino dentro da rede) · porta <code>*</code> · Protocol <b>Any</b> · <b>Deny</b> · Priority <b>4000</b> · <code>Negar-Resto-VNet</code>.</p>
 <div class="porque"><b>Por que o deny 4000:</b> todo NSG nasce com a regra padrão <code>AllowVnetInBound</code> (65000), que libera tudo vindo de VNets pareadas. Sem o deny, o DEV-APP poderia abrir a 3306 do banco de produção. Menor número = maior prioridade: as liberações (100, 110) passam antes, o resto morre no 4000. A 8080 do Jenkins não abre para ninguém: você usa túnel SSH.</div>
 <details class="aula"><summary>Como o NSG decide (e como ler isso no portal)</summary><div>
 <p>O NSG lê as regras da menor prioridade para a maior e para na <b>primeira</b> que casar. Ele é <b>stateful</b>: se a entrada foi permitida, a resposta sai sozinha, sem regra de saída.</p>
