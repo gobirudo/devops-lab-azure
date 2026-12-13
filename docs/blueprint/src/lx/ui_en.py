@@ -101,4 +101,5 @@ UI = [
   '<p class="lead">The commands and the <code>docker-compose.yml</code> and <code>Dockerfile</code> keys used in Parts 12 and 14.</p>'),
  ('>Guia Git</a>','>Git guide</a>'),
  ('title="Apaga etapas feitas, Revisar e quiz (mantém Meu lab e idioma)">↺ Zerar progresso','title="Clears done steps, Review and quiz (keeps My lab and language)">↺ Reset progress'),
+ ('details.est>summary::before{content:"Estudo"','details.est>summary::before{content:"Study"'),
 ]

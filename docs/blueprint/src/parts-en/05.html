@@ -1,6 +1,6 @@
 <section class="parte" id="p5" data-n="Part 5" data-s="Ansible">
 <h2>Ansible: roles, vault and the first deploy</h2>
-<p class="lead">The building manager who leaves each server exactly as the code describes, however many times you run it. The files are already in the repo: here you understand each one, check it, run it and read the result. The "Full file" boxes show the repo's current content (keys and IDs replaced by FAKE ones).</p>
+<p class="lead">The building manager who leaves each server exactly as the code describes, however many times you run it. If you brought everything ready (shortcut mode), the files are already in the repo: here you understand each one, check it, run it and read the result. <b>In study mode</b>, at each step open the <b>✍ Study mode: create ...</b> box first and paste the block: it creates the file. Only then run the step's commands. The "Full file" boxes show the repo's current content (keys and IDs replaced by FAKE ones).</p>
 
 <article class="etapa" id="e5-1" data-m="SRV-MGMT">
 <h3>Step 5.1 · How Ansible thinks, and ansible.cfg</h3>
@@ -94,6 +94,15 @@ vault_finops_login_senha: "FALSO-troque-senha-do-login-finops"</code></pre>
 <p>The finops login stores a <b>hash</b> of the password (<code>password_hash</code> in the web role): you cannot get back to the original, only compare. It is what <b>AD does with passwords</b>: it does not know your password, it only checks whether the hash of what you typed matches the stored one.</p>
 <p><b>Interview:</b> "User password: encryption or hash?" Hash with salt, because nobody (not even the admin) needs to read the password back.</p>
 </div></details>
+<details class="aula est"><summary>✍ Study mode: create the vault (vault.yml) from scratch</summary><div><p>In study mode <code>vault.yml</code> did not come from the old lab: create it now. The command opens micro with an empty file; paste the template, change the values, <b>Ctrl+S</b> and <b>Ctrl+Q</b>. When you exit, Ansible encrypts the file with the <code>~/.vault_pass</code> password.</p><pre><code>cd ~/devops-lab-azure/ansible
+mkdir -p inventories/group_vars/all
+EDITOR=micro ansible-vault create inventories/group_vars/all/vault.yml</code></pre><p>Template to paste inside micro (<b>FAKE</b> values):</p><pre><code># Cofre de PRD (all). Troque os FALSOS por senhas fortes suas.
+vault_games_db_senha: "FALSO-troque-por-senha-forte-1"
+vault_finops_db_senha: "FALSO-troque-por-senha-forte-2"
+vault_finops_login_senha: "FALSO-troque-senha-do-login-finops"
+# Login Entra: preencha na Parte 9 (EDITOR=micro ansible-vault edit ...)
+vault_oauth2_client_secret: "FALSO-preencher-na-parte-9"
+vault_oauth2_cookie_secret: "FALSO-preencher-na-parte-9"</code></pre><p>Then run the check commands above (<code>head -1</code> and <code>view | cut</code>): the first shows <code>$ANSIBLE_VAULT;1.1;AES256</code>.</p></div></details>
 <div class="pau">
 <div class="t"><p class="s">Decryption failed (no vault secrets were found that could decrypt)</p><p><b>Cause:</b> the password in <code>~/.vault_pass</code> is not the one that encrypted the file (typo, or an extra space).</p><p><b>Fix:</b> recreate <code>~/.vault_pass</code> with the command above. Lost the password for good? The vault will never open again: create a new one (<code>ansible-vault create</code> after deleting the old one) with new passwords for everything.</p></div>
 <div class="t real"><p class="s">ansible-vault create: "file already exists"</p><p><b>Cause:</b> <code>create</code> only works for a file that does not exist (it happened with the DEV vault, created empty before).</p><p><b>Fix:</b> use <code>ansible-vault edit</code>. If the file exists but is not encrypted: <code>ansible-vault encrypt arquivo</code>.</p></div>

@@ -351,6 +351,9 @@ details.gi .er{color:var(--bad);font-weight:600}
 .glg .lxcard:target{outline:2px solid var(--or)}
 .hzr{margin:10px 0 0 8px;min-height:48px;font-size:14px;color:var(--mut)}
 .hzr:hover{color:var(--bad);border-color:var(--bad)}
+/* ===== MODO ESTUDO: caixa irma do "Arquivo completo" ===== */
+details.est{border-color:var(--ok)}
+details.est>summary::before{content:"Study";background:var(--ok)}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -770,7 +773,7 @@ ssh -vT git@github.com 2&gt;&amp;1 | grep -E "Offering|Authenticated|denied"</co
 <ol><li>Fill in the repo name in <b>⚙ My lab</b> (top of the page): the commands below already come out with it.</li>
 <li>GitHub → <b>+ → New repository</b> → name = the one in My lab → do <b>not</b> tick README, .gitignore or license (truly empty) → <b>Create</b>.</li>
 <li>Run the block below. With an empty repo it is normal to see <code>You appear to have cloned an empty repository</code> and for <code>git switch develop</code> to fail: the next block creates develop.</li>
-<li>Want to start from the old lab's files? Use the "Bring the old lab's files" block right after: it copies <b>without</b> the <code>.git</code> folder, so the old repo's history and address do not come along.</li></ol></div>
+<li>Want to start from the old lab's files? Pick one of the 2 blocks right after (both copy <b>without</b> the <code>.git</code> folder, so the old repo's history and address do not come along):<br><b>Study mode (recommended):</b> brings only the <b>applications</b> (<code>apps/</code>). You write the infra (<code>ansible/</code>, <code>Jenkinsfile</code>) from scratch, file by file, in Parts 5 to 10, through the <b>✍ Study mode: create ...</b> boxes.<br><b>Shortcut mode:</b> brings everything ready (apps and infra). Use it only to rebuild quickly a lab you already know how to do.</li></ol></div>
 <div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>git clone git@github.com:gobirudo/devops-lab-azure.git ~/devops-lab-azure
 cd ~/devops-lab-azure
 git remote -v
@@ -778,7 +781,19 @@ git branch -a
 git switch develop
 tree -L 2 -d</code></pre>
 <div class="ler"><b>Before the 1st push, check the address:</b> <code>git remote -v</code> must show the <b>new</b> repo on both lines (fetch and push). If it shows the old one, fix it with <code>git remote set-url origin git@github.com:gobirudo/devops-lab-azure.git</code> (with the new name) before any push.<br><b>How to read <code>git branch -a</code>:</b> the line with <code>*</code> is the branch you are on. The <code>remotes/origin/...</code> lines are the branches that exist on GitHub (<code>origin</code> = nickname of the central repo). After the <code>switch</code>, <code>git status</code> says <code>On branch develop</code>.</div></div>
-<div class="cmd"><div class="lab">SRV-MGMT · new lab only: bring the old lab's files (replace NOME-DO-REPO-ANTIGO with the old repo name)</div><pre><code>git clone git@github.com:gobirudo/NOME-DO-REPO-ANTIGO.git /tmp/lab-antigo
+<div class="cmd"><div class="lab">SRV-MGMT · STUDY MODE: bring only the applications (replace NOME-DO-REPO-ANTIGO with the old repo name)</div><pre><code>git clone git@github.com:gobirudo/NOME-DO-REPO-ANTIGO.git /tmp/lab-antigo
+rsync -a /tmp/lab-antigo/apps/ ~/devops-lab-azure/apps/
+rm -rf /tmp/lab-antigo
+cd ~/devops-lab-azure
+git remote -v
+git add .
+git status
+git commit -m "Lab novo: so as aplicacoes (infra do zero)"
+git push -u origin main
+git switch -c develop
+git push -u origin develop</code></pre>
+<div class="ler"><b>What it did:</b> cloned the old repo into a temporary folder, copied <b>only</b> the <code>apps/</code> folder (the two sites) and deleted the temporary folder. <b>You should see</b> in <code>git status</code>: only files inside <code>apps/</code>. There is no <code>ansible/</code> or <code>Jenkinsfile</code>: they are born in the next Parts. Use <b>one</b> of the two blocks, not both.</div></div>
+<div class="cmd"><div class="lab">SRV-MGMT · SHORTCUT MODE: bring everything ready from the old lab (replace NOME-DO-REPO-ANTIGO with the old repo name)</div><pre><code>git clone git@github.com:gobirudo/NOME-DO-REPO-ANTIGO.git /tmp/lab-antigo
 rsync -a --exclude .git /tmp/lab-antigo/ ~/devops-lab-azure/
 rm -rf /tmp/lab-antigo
 cd ~/devops-lab-azure
@@ -1060,7 +1075,7 @@ git push</code></pre>
 </section>
 <section class="parte" id="p5" data-n="Part 5" data-s="Ansible">
 <h2>Ansible: roles, vault and the first deploy</h2>
-<p class="lead">The building manager who leaves each server exactly as the code describes, however many times you run it. The files are already in the repo: here you understand each one, check it, run it and read the result. The "Full file" boxes show the repo's current content (keys and IDs replaced by FAKE ones).</p>
+<p class="lead">The building manager who leaves each server exactly as the code describes, however many times you run it. If you brought everything ready (shortcut mode), the files are already in the repo: here you understand each one, check it, run it and read the result. <b>In study mode</b>, at each step open the <b>✍ Study mode: create ...</b> box first and paste the block: it creates the file. Only then run the step's commands. The "Full file" boxes show the repo's current content (keys and IDs replaced by FAKE ones).</p>
 
 <article class="etapa" id="e5-1" data-m="SRV-MGMT">
 <h3>Step 5.1 · How Ansible thinks, and ansible.cfg</h3>
@@ -1108,7 +1123,30 @@ private_key_file = ~/.ssh/id_ed25519
 host_key_checking = False
 # Acha o Python dos servidores sem aviso
 interpreter_python = auto_silent
-</code></pre></div></details>
+</code></pre></div></details><details class="aula est"><summary>✍ Study mode: create ansible/ansible.cfg</summary><div><p>Paste the whole block in the terminal: it creates the folder and the file with the content below (FAKE values: swap in yours when the step asks). The <code>wc -l</code> at the end checks the line count.</p><pre><code>mkdir -p ~/devops-lab-azure/ansible
+cat &gt; ~/devops-lab-azure/ansible/ansible.cfg &lt;&lt;&#x27;EOF&#x27;
+# =====================================================
+# ansible.cfg - &quot;manual da casa&quot; do sindico
+# Lido quando o Ansible roda DENTRO desta pasta.
+# ATENCAO: comentario so em linha propria, nunca no fim da linha
+# =====================================================
+[defaults]
+# Lista de servidores (agenda do tecnico)
+inventory = inventories/hosts.ini
+# Onde ficam as roles (pastas de servico)
+roles_path = roles
+# Senha do cofre fica FORA do repo (no Jenkins: variavel ANSIBLE_VAULT_PASSWORD_FILE)
+vault_password_file = ~/.vault_pass
+# Usuario que entra por SSH nos servidores
+remote_user = labadmin
+# Chave privada do sindico (no Jenkins: variavel ANSIBLE_PRIVATE_KEY_FILE)
+private_key_file = ~/.ssh/id_ed25519
+# Nao perguntar yes/no na 1a conexao (lab; em producao seria True)
+host_key_checking = False
+# Acha o Python dos servidores sem aviso
+interpreter_python = auto_silent
+EOF
+wc -l ~/devops-lab-azure/ansible/ansible.cfg</code></pre></div></details>
 <div class="pau">
 <div class="t real"><p class="s">ERROR! The vault password file /home/.../.vault_pass was not found</p><p><b>Cause:</b> <code>ansible.cfg</code> tells Ansible to read <code>~/.vault_pass</code> on every command, and the file does not exist yet (new MGMT).</p><p><b>Fix:</b> run this step's vault password block (the <code>read -s</code>) and repeat the command.</p></div>
 <div class="t real"><p class="s">"Unable to parse inventory" / Ansible cannot find the hosts</p><p><b>Cause:</b> you ran it outside <code>~/devops-lab-azure/ansible</code>.</p><pre><code>pwd</code></pre><p>It must end in <code>/devops-lab-azure/ansible</code>. Always <code>cd</code> first.</p></div>
@@ -1174,7 +1212,66 @@ dev_db
 [dev:children]
 dev_web
 dev_db
-</code></pre></div></details>
+</code></pre></div></details><details class="aula est"><summary>✍ Study mode: create ansible/inventories/hosts.ini</summary><div><p>Paste the whole block in the terminal: it creates the folder and the file with the content below (FAKE values: swap in yours when the step asks). The <code>wc -l</code> at the end checks the line count.</p><pre><code>mkdir -p ~/devops-lab-azure/ansible/inventories
+cat &gt; ~/devops-lab-azure/ansible/inventories/hosts.ini &lt;&lt;&#x27;EOF&#x27;
+# =====================================================
+# hosts.ini - inventario (cadastro dos servidores)
+# Nome aqui = nome da VM no portal = nome no prompt
+# Grupos por FUNCAO (web, db) e por AMBIENTE (prd, dev)
+# DEV e ferramentas entram depois (Partes 8 e 11) com cat &gt;&gt;
+# =====================================================
+
+# Almoxarifado: Ansible e Jenkins (roda local, sem SSH nele mesmo)
+[mgmt]
+SRV-MGMT ansible_host=10.10.1.4 ansible_connection=local
+
+# Garcom: Nginx + HTTPS, unico aberto para a internet
+[edge]
+SRV-EDGE ansible_host=10.10.1.5
+
+# Producao: cozinha e despensa
+[prd_web]
+SRV-APP ansible_host=10.20.1.4
+
+[prd_db]
+SRV-DB ansible_host=10.20.1.5
+
+# Windows fica fora das roles Linux (preenchido na Parte 11)
+[windows]
+
+# Por funcao: as roles usam estes grupos
+[web:children]
+prd_web
+
+[db:children]
+prd_db
+
+# Por ambiente: o --limit e o group_vars/prd usam este
+[prd:children]
+mgmt
+edge
+prd_web
+prd_db
+
+# ===== Desenvolvimento (RG-004, VNET-004) =====
+[dev_web]
+SRV-DEV-APP ansible_host=10.40.1.4
+
+[dev_db]
+SRV-DEV-DB ansible_host=10.40.1.5
+
+# Mesmo grupo de funcao repetido = acrescenta (as roles pegam o DEV tambem)
+[web:children]
+dev_web
+
+[db:children]
+dev_db
+
+[dev:children]
+dev_web
+dev_db
+EOF
+wc -l ~/devops-lab-azure/ansible/inventories/hosts.ini</code></pre></div></details>
 <div class="cmd"><div class="lab">SRV-MGMT, inside ~/devops-lab-azure/ansible</div><pre><code>ansible-inventory --graph
 ansible web --list-hosts
 ansible 'db:web:&amp;prd' --list-hosts
@@ -1233,7 +1330,52 @@ entra_tenant_id: &quot;00000000-FALSO-0000-0000-000000000000&quot;
 entra_client_id: &quot;11111111-FALSO-1111-1111-111111111111&quot;
 # Versao do oauth2-proxy (github.com/oauth2-proxy/oauth2-proxy/releases)
 oauth2_versao: &quot;v7.15.6&quot;
-</code></pre></div></details>
+</code></pre></div></details><details class="aula est"><summary>✍ Study mode: create ansible/inventories/group_vars/all/vars.yml</summary><div><p>Paste the whole block in the terminal: it creates the folder and the file with the content below (FAKE values: swap in yours when the step asks). The <code>wc -l</code> at the end checks the line count.</p><pre><code>mkdir -p ~/devops-lab-azure/ansible/inventories/group_vars/all
+cat &gt; ~/devops-lab-azure/ansible/inventories/group_vars/all/vars.yml &lt;&lt;&#x27;EOF&#x27;
+# =====================================================
+# all/vars.yml - variaveis SEM segredo, valem para todos
+# Senhas NAO ficam aqui: ficam no vault.yml (criptografado)
+# =====================================================
+
+# Storage Account e container do backup (Parte 2)
+storage_account: gobirudobackupprd
+backup_container: backups
+
+# Sites que o EDGE publica (role nginx)
+# backend     = VM que atende
+# entra       = true liga o login Entra ID neste site
+# entra_rotas = ONDE o Entra pede login (lista de regex do Nginx).
+#               O resto do site fica publico e o app decide sozinho.
+#               Sem entra_rotas (ou lista vazia) = o site INTEIRO pede Entra.
+#   Hoje: so a rota do botao &quot;Entrar com conta Microsoft&quot; de cada app.
+#   O login normal (usuario e senha) continua aberto = plano B se o Entra cair.
+#   dashgamer: &#x27;^/admin/entra(\.php)?$&#x27; = botao no /admin/login (login secreto)
+#   financas : &#x27;^/entra(\.php)?$&#x27;       = botao na tela de login do app
+#   O Nginx entrega ao PHP o e-mail confirmado (X-Entra-Email) e o app
+#   casa com a coluna email_entra da tabela usuarios (Admin do app).
+# PRD igual ao DEV (testado no DEV em 11/12). Cada dominio precisa do seu
+# Redirect URI no app Entra: https://&lt;dominio&gt;/oauth2/callback
+sites:
+  - { nome: dashgamer, dominio: dashgamer.gobirudo.online, backend: SRV-APP, entra: true, entra_rotas: [&#x27;^/admin/entra(\.php)?$&#x27;] }
+  - { nome: financas, dominio: financas.gobirudo.online, backend: SRV-APP, entra: true, entra_rotas: [&#x27;^/entra(\.php)?$&#x27;] }
+  - { nome: dev-dashgamer, dominio: dev-dashgamer.gobirudo.online, backend: SRV-DEV-APP, entra: true, entra_rotas: [&#x27;^/admin/entra(\.php)?$&#x27;] }
+  - { nome: dev-financas, dominio: dev-financas.gobirudo.online, backend: SRV-DEV-APP, entra: true, entra_rotas: [&#x27;^/entra(\.php)?$&#x27;] }
+  # Painel de visitas (role goaccess): servidor local 127.0.0.1:8090, SITE INTEIRO pede Entra
+  - { nome: stats, dominio: stats.gobirudo.online, backend: &#x27;127.0.0.1:8090&#x27;, entra: true }
+
+# Chave do MGMT (Ansible e Jenkins)
+chave_mgmt: &quot;ssh-ed25519 AAAAC3NzaFALSOtroquePelaSuaChaveDoMGMT ansible@SRV-MGMT&quot;
+
+# Chave do PC do Juan (login de admin)
+chave_pc: &quot;ssh-ed25519 AAAAC3NzaFALSOtroquePelaSuaChaveDoPC juan-casa&quot;
+
+# Login Entra ID (oauth2-proxy no EDGE) - IDs nao sao segredo
+entra_tenant_id: &quot;00000000-FALSO-0000-0000-000000000000&quot;
+entra_client_id: &quot;11111111-FALSO-1111-1111-111111111111&quot;
+# Versao do oauth2-proxy (github.com/oauth2-proxy/oauth2-proxy/releases)
+oauth2_versao: &quot;v7.15.6&quot;
+EOF
+wc -l ~/devops-lab-azure/ansible/inventories/group_vars/all/vars.yml</code></pre></div></details>
 <details class="aula arq"><summary>Full file: ansible/inventories/group_vars/prd/vars.yml (14 lines)</summary><div><pre><code># =====================================================
 # prd/vars.yml - valem SO para o grupo prd
 # O DEV tera um arquivo igual com os valores dele (Parte 8)
@@ -1248,7 +1390,24 @@ dominio_financas: financas.gobirudo.online
 # Botao &quot;Entrar com conta Microsoft&quot; nos logins dos apps (Entra ID)
 # true so onde o site tem entra: true na lista sites (group_vars/all)
 entra_login: true
-</code></pre></div></details>
+</code></pre></div></details><details class="aula est"><summary>✍ Study mode: create ansible/inventories/group_vars/prd/vars.yml</summary><div><p>Paste the whole block in the terminal: it creates the folder and the file with the content below (FAKE values: swap in yours when the step asks). The <code>wc -l</code> at the end checks the line count.</p><pre><code>mkdir -p ~/devops-lab-azure/ansible/inventories/group_vars/prd
+cat &gt; ~/devops-lab-azure/ansible/inventories/group_vars/prd/vars.yml &lt;&lt;&#x27;EOF&#x27;
+# =====================================================
+# prd/vars.yml - valem SO para o grupo prd
+# O DEV tera um arquivo igual com os valores dele (Parte 8)
+# =====================================================
+# Banco que o PHP usa
+db_host: 10.20.1.5
+# De onde o banco aceita login dos sites (% = qualquer final)
+web_rede: &quot;10.20.1.%&quot;
+# Nomes dos sites neste ambiente (ServerName no Apache)
+dominio_games: dashgamer.gobirudo.online
+dominio_financas: financas.gobirudo.online
+# Botao &quot;Entrar com conta Microsoft&quot; nos logins dos apps (Entra ID)
+# true so onde o site tem entra: true na lista sites (group_vars/all)
+entra_login: true
+EOF
+wc -l ~/devops-lab-azure/ansible/inventories/group_vars/prd/vars.yml</code></pre></div></details>
 <p>Check that the public keys in <code>all/vars.yml</code> are <b>your</b> current ones (the new MGMT's key changes every time you recreate the VM!):</p>
 <div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>cd ~/devops-lab-azure/ansible
 cat ~/.ssh/id_ed25519.pub
@@ -1286,6 +1445,15 @@ vault_finops_login_senha: "FALSO-troque-senha-do-login-finops"</code></pre>
 <p>The finops login stores a <b>hash</b> of the password (<code>password_hash</code> in the web role): you cannot get back to the original, only compare. It is what <b>AD does with passwords</b>: it does not know your password, it only checks whether the hash of what you typed matches the stored one.</p>
 <p><b>Interview:</b> "User password: encryption or hash?" Hash with salt, because nobody (not even the admin) needs to read the password back.</p>
 </div></details>
+<details class="aula est"><summary>✍ Study mode: create the vault (vault.yml) from scratch</summary><div><p>In study mode <code>vault.yml</code> did not come from the old lab: create it now. The command opens micro with an empty file; paste the template, change the values, <b>Ctrl+S</b> and <b>Ctrl+Q</b>. When you exit, Ansible encrypts the file with the <code>~/.vault_pass</code> password.</p><pre><code>cd ~/devops-lab-azure/ansible
+mkdir -p inventories/group_vars/all
+EDITOR=micro ansible-vault create inventories/group_vars/all/vault.yml</code></pre><p>Template to paste inside micro (<b>FAKE</b> values):</p><pre><code># Cofre de PRD (all). Troque os FALSOS por senhas fortes suas.
+vault_games_db_senha: "FALSO-troque-por-senha-forte-1"
+vault_finops_db_senha: "FALSO-troque-por-senha-forte-2"
+vault_finops_login_senha: "FALSO-troque-senha-do-login-finops"
+# Login Entra: preencha na Parte 9 (EDITOR=micro ansible-vault edit ...)
+vault_oauth2_client_secret: "FALSO-preencher-na-parte-9"
+vault_oauth2_cookie_secret: "FALSO-preencher-na-parte-9"</code></pre><p>Then run the check commands above (<code>head -1</code> and <code>view | cut</code>): the first shows <code>$ANSIBLE_VAULT;1.1;AES256</code>.</p></div></details>
 <div class="pau">
 <div class="t"><p class="s">Decryption failed (no vault secrets were found that could decrypt)</p><p><b>Cause:</b> the password in <code>~/.vault_pass</code> is not the one that encrypted the file (typo, or an extra space).</p><p><b>Fix:</b> recreate <code>~/.vault_pass</code> with the command above. Lost the password for good? The vault will never open again: create a new one (<code>ansible-vault create</code> after deleting the old one) with new passwords for everything.</p></div>
 <div class="t real"><p class="s">ansible-vault create: "file already exists"</p><p><b>Cause:</b> <code>create</code> only works for a file that does not exist (it happened with the DEV vault, created empty before).</p><p><b>Fix:</b> use <code>ansible-vault edit</code>. If the file exists but is not encrypted: <code>ansible-vault encrypt arquivo</code>.</p></div>
@@ -1340,7 +1508,38 @@ grep -rhoE "vault_[a-z0-9_]+" roles | sort -u</code></pre><p>Both lists must mat
   become: true
   roles:
     - { role: backup, tags: backup }
-</code></pre></div></details>
+</code></pre></div></details><details class="aula est"><summary>✍ Study mode: create ansible/playbooks/site.yml</summary><div><p>Paste the whole block in the terminal: it creates the folder and the file with the content below (FAKE values: swap in yours when the step asks). The <code>wc -l</code> at the end checks the line count. <b>At this step the file starts smaller: only what exists so far. Later Parts add the rest.</b></p><pre><code>mkdir -p ~/devops-lab-azure/ansible/playbooks
+cat &gt; ~/devops-lab-azure/ansible/playbooks/site.yml &lt;&lt;&#x27;EOF&#x27;
+---
+# =====================================================
+# site.yml - PLAYBOOK MESTRE (o ambiente inteiro, na ordem)
+# So PRD:    ansible-playbook playbooks/site.yml --limit prd
+# So DEV:    ansible-playbook playbooks/site.yml --limit dev
+# So backup: ansible-playbook playbooks/site.yml --tags backup
+# =====================================================
+
+# 1) Base em todas as Linux (Windows fica fora)
+- name: Base em todos os servidores Linux
+  hosts: &quot;all:!windows&quot;
+  become: true
+  roles:
+    - common
+
+# 2) Bancos (SRV-DB e, depois, SRV-DEV-DB)
+- name: Servidores de banco
+  hosts: db
+  become: true
+  roles:
+    - mariadb
+
+# 3) Cozinhas: os 2 sites PHP (SRV-APP e, depois, SRV-DEV-APP)
+- name: Servidores web
+  hosts: web
+  become: true
+  roles:
+    - web
+EOF
+wc -l ~/devops-lab-azure/ansible/playbooks/site.yml</code></pre></div></details>
 <div class="cmd"><div class="lab">SRV-MGMT, in ~/devops-lab-azure/ansible</div><pre><code>ansible-playbook playbooks/site.yml --syntax-check
 ansible-playbook playbooks/site.yml --limit prd --list-hosts
 ansible-playbook playbooks/site.yml --limit SRV-DB --list-tasks</code></pre>
@@ -1434,14 +1633,109 @@ ansible-playbook playbooks/site.yml --limit SRV-DB --list-tasks</code></pre>
     enabled: true
   when: inventory_hostname in groups[&#x27;mgmt&#x27;] + groups[&#x27;edge&#x27;]
   ignore_errors: &quot;{{ ansible_check_mode }}&quot;
-</code></pre></div></details>
+</code></pre></div></details><details class="aula est"><summary>✍ Study mode: create ansible/roles/common/tasks/main.yml</summary><div><p>Paste the whole block in the terminal: it creates the folder and the file with the content below (FAKE values: swap in yours when the step asks). The <code>wc -l</code> at the end checks the line count.</p><pre><code>mkdir -p ~/devops-lab-azure/ansible/roles/common/tasks
+cat &gt; ~/devops-lab-azure/ansible/roles/common/tasks/main.yml &lt;&lt;&#x27;EOF&#x27;
+---
+# =====================================================
+# role common - base de TODOS os servidores
+# (a &quot;politica de baseline&quot;, como no Intune)
+# =====================================================
+
+# 1) Nome da maquina igual ao do inventario (aparece no prompt)
+- name: Definir hostname
+  ansible.builtin.hostname:
+    name: &quot;{{ inventory_hostname }}&quot;
+
+# 2) Todos se conhecem pelo nome. O loop monta 1 linha por servidor
+#    lendo o inventario (nada de IP repetido em varios lugares)
+- name: Cadastrar servidores no /etc/hosts
+  ansible.builtin.blockinfile:
+    path: /etc/hosts
+    block: |
+      {% for h in groups[&#x27;all&#x27;] %}
+      {{ hostvars[h].ansible_host }} {{ h }}
+      {% endfor %}
+
+# 3) Mesmo fuso em todos: logs comparaveis entre servidores
+- name: Fuso horario de Sao Paulo
+  community.general.timezone:
+    name: America/Sao_Paulo
+
+# 4) Ferramentas de diagnostico (usadas na secao de troubleshooting)
+#    cache_valid_time: so roda apt update se o ultimo foi ha mais de 1 dia
+- name: Instalar pacotes basicos
+  ansible.builtin.apt:
+    name:
+      - curl
+      - htop
+      - tree
+      - micro
+      - unzip
+      - ncdu
+      - dnsutils
+      - netcat-openbsd
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
+
+# 5) Garante as chaves do MGMT e do PC no labadmin (drift: se alguem apagar, volta)
+- name: Autorizar chaves do MGMT e do PC
+  ansible.posix.authorized_key:
+    user: labadmin
+    key: &quot;{{ item }}&quot;
+  loop:
+    - &quot;{{ chave_mgmt }}&quot;
+    - &quot;{{ chave_pc }}&quot;
+
+# 6) Hardening do SSH: so chave, root nao loga direto
+#    validate testa a config ANTES de gravar (erro aqui nao derruba o SSH)
+- name: SSH seguro
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/99-hardening.conf
+    mode: &quot;0644&quot;
+    content: |
+      # Gerenciado pelo Ansible - nao editar a mao
+      # Senha desligada: entra so com chave (ou Entra ID)
+      PasswordAuthentication no
+      PermitRootLogin no
+      PubkeyAuthentication yes
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Reiniciar SSH
+
+# 7) fail2ban: bloqueia por 10 min o IP que errar o SSH varias vezes
+#    So no MGMT e no EDGE (os que tem IP publico e levam ataque de robo)
+#    No Ubuntu ele ja vem com a &quot;jail&quot; do sshd ligada (revisao 11/12)
+- name: Instalar fail2ban (MGMT e EDGE)
+  ansible.builtin.apt:
+    name: fail2ban
+    state: present
+  when: inventory_hostname in groups[&#x27;mgmt&#x27;] + groups[&#x27;edge&#x27;]
+
+- name: fail2ban ligado
+  ansible.builtin.service:
+    name: fail2ban
+    state: started
+    enabled: true
+  when: inventory_hostname in groups[&#x27;mgmt&#x27;] + groups[&#x27;edge&#x27;]
+  ignore_errors: &quot;{{ ansible_check_mode }}&quot;
+EOF
+wc -l ~/devops-lab-azure/ansible/roles/common/tasks/main.yml</code></pre></div></details>
 <details class="aula arq"><summary>Full file: ansible/roles/common/handlers/main.yml (6 lines)</summary><div><pre><code>---
 # Handler (eletricista): so roda se uma task com notify MUDOU algo
 - name: Reiniciar SSH
   ansible.builtin.service:
     name: ssh
     state: restarted
-</code></pre></div></details>
+</code></pre></div></details><details class="aula est"><summary>✍ Study mode: create ansible/roles/common/handlers/main.yml</summary><div><p>Paste the whole block in the terminal: it creates the folder and the file with the content below (FAKE values: swap in yours when the step asks). The <code>wc -l</code> at the end checks the line count.</p><pre><code>mkdir -p ~/devops-lab-azure/ansible/roles/common/handlers
+cat &gt; ~/devops-lab-azure/ansible/roles/common/handlers/main.yml &lt;&lt;&#x27;EOF&#x27;
+---
+# Handler (eletricista): so roda se uma task com notify MUDOU algo
+- name: Reiniciar SSH
+  ansible.builtin.service:
+    name: ssh
+    state: restarted
+EOF
+wc -l ~/devops-lab-azure/ansible/roles/common/handlers/main.yml</code></pre></div></details>
 <details class="aula"><summary>Three tricks in this role that come up in interviews</summary><div>
 <p><b>1. <code>validate: /usr/sbin/sshd -t -f %s</code></b>: before writing the SSH config, Ansible tests the new file. If it has an error, it does not write it. Without this, a typo takes SSH down and you are locked out of all VMs at the same time.</p>
 <p><b>2. <code>blockinfile</code> with an inventory loop</b>: <code>/etc/hosts</code> is built from <code>hosts.ini</code>. IP changed? Change it in one place and the deploy spreads it. Single source of truth.</p>
@@ -1574,7 +1868,127 @@ sudo fail2ban-client set sshd unbanip SEU_IP</code></pre><p>Run it from another 
 - name: Importar SQL do finops
   ansible.builtin.shell: cat /opt/sql/finops/*.sql | mariadb db_financas
   changed_when: false
-</code></pre></div></details>
+</code></pre></div></details><details class="aula est"><summary>✍ Study mode: create ansible/roles/mariadb/tasks/main.yml</summary><div><p>Paste the whole block in the terminal: it creates the folder and the file with the content below (FAKE values: swap in yours when the step asks). The <code>wc -l</code> at the end checks the line count.</p><pre><code>mkdir -p ~/devops-lab-azure/ansible/roles/mariadb/tasks
+cat &gt; ~/devops-lab-azure/ansible/roles/mariadb/tasks/main.yml &lt;&lt;&#x27;EOF&#x27;
+---
+# =====================================================
+# role mariadb - servidor de banco (SRV-DB e SRV-DEV-DB)
+# Cria db_games (Dashboard Gamer) e db_financas (finops)
+# Root do MariaDB entra pelo socket (quem e root no Linux entra sem senha)
+# =====================================================
+
+# 1) Banco + biblioteca que o Ansible usa para criar bancos/usuarios
+- name: Instalar MariaDB
+  ansible.builtin.apt:
+    name:
+      - mariadb-server
+      - python3-pymysql
+    state: present
+
+# 2) Ligado agora e no boot
+- name: MariaDB ligado
+  ansible.builtin.service:
+    name: mariadb
+    state: started
+    enabled: true
+
+# 3) Escutar no IP privado (padrao de fabrica e so 127.0.0.1)
+#    Quem pode entrar continua limitado pelo NSG e pelo usuario
+- name: Escutar no IP privado
+  ansible.builtin.copy:
+    dest: /etc/mysql/mariadb.conf.d/99-gobirudo.cnf
+    mode: &quot;0644&quot;
+    content: |
+      # Gerenciado pelo Ansible
+      [mysqld]
+      bind-address = {{ ansible_host }}
+  notify: Reiniciar MariaDB
+
+# 4) Limpeza de fabrica (igual mysql_secure_installation)
+- name: Remover usuarios anonimos
+  community.mysql.mysql_user:
+    name: &quot;&quot;
+    host_all: true
+    state: absent
+    login_unix_socket: /run/mysqld/mysqld.sock
+
+- name: Remover banco test
+  community.mysql.mysql_db:
+    name: test
+    state: absent
+    login_unix_socket: /run/mysqld/mysqld.sock
+
+# 5) Os 2 bancos (utf8mb4 aceita acento e emoji)
+- name: Criar bancos
+  community.mysql.mysql_db:
+    name: &quot;{{ item.nome }}&quot;
+    encoding: utf8mb4
+    collation: &quot;{{ item.collation }}&quot;
+    state: present
+    login_unix_socket: /run/mysqld/mysqld.sock
+  loop:
+    - { nome: db_games, collation: utf8mb4_unicode_ci }
+    - { nome: db_financas, collation: utf8mb4_general_ci }
+
+# 6) Um usuario por app, cada um so enxerga o seu banco (menor privilegio)
+#    host = so aceita login vindo da sub-rede do WEB
+- name: Criar usuarios dos apps
+  community.mysql.mysql_user:
+    name: &quot;{{ item.usuario }}&quot;
+    host: &quot;{{ web_rede }}&quot;
+    password: &quot;{{ item.senha }}&quot;
+    priv: &quot;{{ item.priv }}&quot;
+    state: present
+    login_unix_socket: /run/mysqld/mysqld.sock
+  loop:
+    - { usuario: app_games, senha: &quot;{{ vault_games_db_senha }}&quot;, priv: &quot;db_games.*:SELECT,INSERT,UPDATE,DELETE&quot; }
+    # finops tinha ALL; o app so le/grava dados. Criar/alterar tabela e
+    # papel dos .sql, que rodam como root pelo socket (revisao 11/12)
+    - { usuario: finops, senha: &quot;{{ vault_finops_db_senha }}&quot;, priv: &quot;db_financas.*:SELECT,INSERT,UPDATE,DELETE&quot; }
+  no_log: true
+
+# 7) Leva os scripts SQL dos 2 apps para o DB
+#    playbook_dir = ansible/playbooks -&gt; ../../apps = raiz do repo
+- name: Copiar SQL dos apps
+  ansible.builtin.copy:
+    src: &quot;{{ playbook_dir }}/../../apps/{{ item }}/sql/&quot;
+    dest: &quot;/opt/sql/{{ item }}/&quot;
+    mode: &quot;0640&quot;
+  loop:
+    - dashgamer
+    - finops
+
+# 8) Dashboard Gamer: scripts com INSERT simples DUPLICAM se rodar 2x.
+#    Por isso o &quot;carimbo&quot;: se existe, nao importa de novo
+- name: Ver carimbo do dashgamer
+  ansible.builtin.stat:
+    path: /opt/sql/dashgamer/.importado
+  register: carimbo
+
+- name: Importar SQL do dashgamer (so 1 vez)
+  ansible.builtin.shell: cat /opt/sql/dashgamer/*.sql | mariadb db_games
+  when: not carimbo.stat.exists
+
+- name: Criar carimbo do dashgamer
+  ansible.builtin.file:
+    path: /opt/sql/dashgamer/.importado
+    state: touch
+    mode: &quot;0640&quot;
+  when: not carimbo.stat.exists
+
+# 8b) Dashboard Gamer: a pasta sql/sempre/ tem so scripts idempotentes
+#     (IF NOT EXISTS) que rodam em TODO deploy, mesmo com o carimbo.
+#     E assim que mudancas novas (ex.: coluna email_entra) chegam no banco.
+- name: SQL do dashgamer que roda sempre (pasta sempre/)
+  ansible.builtin.shell: cat /opt/sql/dashgamer/sempre/*.sql | mariadb db_games
+  changed_when: false
+
+# 9) finops: scripts idempotentes (IF NOT EXISTS / INSERT IGNORE), pode rodar sempre
+- name: Importar SQL do finops
+  ansible.builtin.shell: cat /opt/sql/finops/*.sql | mariadb db_financas
+  changed_when: false
+EOF
+wc -l ~/devops-lab-azure/ansible/roles/mariadb/tasks/main.yml</code></pre></div></details>
 <details class="aula"><summary>The stamp, the sempre/ folder and least privilege</summary><div>
 <p><b>Stamp (<code>.importado</code>)</b>: the old dashgamer SQL files do plain <code>INSERT</code>s. Running them twice would duplicate the cards. The role checks with <code>stat</code> + <code>register</code> and only imports <code>when: not carimbo.stat.exists</code>. It is the technician who stocks the shelf and sticks the "ALREADY STOCKED" label.</p>
 <p><b>The <code>sql/sempre/</code> folder</b> ("always"): scripts written to be idempotent (<code>IF NOT EXISTS</code>), which run on every deploy. This is how a new column reaches the database through the pipeline. The whole finops app follows this pattern.</p>
@@ -1840,12 +2254,272 @@ sudo fail2ban-client set sshd unbanip SEU_IP</code></pre><p>Run it from another 
     state: link
   ignore_errors: &quot;{{ ansible_check_mode }}&quot;
   notify: Reiniciar Apache
-</code></pre></div></details>
+</code></pre></div></details><details class="aula est"><summary>✍ Study mode: create ansible/roles/web/tasks/main.yml</summary><div><p>Paste the whole block in the terminal: it creates the folder and the file with the content below (FAKE values: swap in yours when the step asks). The <code>wc -l</code> at the end checks the line count.</p><pre><code>mkdir -p ~/devops-lab-azure/ansible/roles/web/tasks
+cat &gt; ~/devops-lab-azure/ansible/roles/web/tasks/main.yml &lt;&lt;&#x27;EOF&#x27;
+---
+# =====================================================
+# role web - SRV-APP e SRV-DEV-APP (a cozinha)
+# Apache recebe do Nginx e passa o PHP para o PHP-FPM
+# Dois sites no mesmo Apache, separados pelo NOME (ServerName)
+# =====================================================
+
+# 1) Apache + PHP-FPM + extensoes usadas pelos apps
+- name: Instalar Apache e PHP
+  ansible.builtin.apt:
+    name:
+      - apache2
+      - php-fpm
+      - php-mysql
+      - php-gd
+      - php-mbstring
+    state: present
+
+# 2) Liga o Apache ao PHP-FPM (creates = so faz 1 vez)
+- name: Ativar PHP-FPM no Apache
+  ansible.builtin.shell: a2enmod proxy_fcgi setenvif &amp;&amp; a2enconf $(basename /etc/apache2/conf-available/php*-fpm.conf .conf)
+  args:
+    creates: /etc/apache2/mods-enabled/proxy_fcgi.load
+  notify: Reiniciar Apache
+
+# 3) Desliga o site de exemplo do Apache
+- name: Remover site padrao
+  ansible.builtin.file:
+    path: /etc/apache2/sites-enabled/000-default.conf
+    state: absent
+  notify: Reiniciar Apache
+
+# 4) Pastas fora do codigo: configs com senha, capas e sessoes
+- name: Criar pastas de config e dados
+  ansible.builtin.file:
+    path: &quot;{{ item.path }}&quot;
+    state: directory
+    owner: &quot;{{ item.dono }}&quot;
+    group: www-data
+    mode: &quot;{{ item.modo }}&quot;
+  loop:
+    - { path: /etc/gobirudo-games, dono: root, modo: &quot;0750&quot; }
+    - { path: /etc/gobirudo-finops, dono: root, modo: &quot;0750&quot; }
+    - { path: /var/www/uploads_loja, dono: www-data, modo: &quot;0755&quot; }
+    - { path: /var/lib/gobirudo-finops/sessoes, dono: www-data, modo: &quot;0700&quot; }
+
+# 5) Copia SO a pasta app/ de cada sistema (sem .git, sem sql)
+#    root e dono, www-data so LE (site invadido nao reescreve o codigo)
+- name: Copiar codigo dos apps
+  ansible.builtin.copy:
+    src: &quot;{{ playbook_dir }}/../../apps/{{ item.app }}/app/&quot;
+    dest: &quot;/var/www/{{ item.app }}/&quot;
+    owner: root
+    group: www-data
+    mode: &quot;u=rwX,g=rX,o=&quot;
+  loop:
+    - { app: dashgamer }
+    - { app: finops }
+
+# 6) Configs que o PHP le (senha vem do cofre; 0640 = root e www-data leem)
+- name: db.php do dashgamer
+  ansible.builtin.copy:
+    dest: /etc/gobirudo-games/db.php
+    owner: root
+    group: www-data
+    mode: &quot;0640&quot;
+    content: |
+      &lt;?php
+      // Gerenciado pelo Ansible - NAO editar a mao
+      return [
+          &#x27;host&#x27;    =&gt; &#x27;{{ db_host }}&#x27;,
+          &#x27;banco&#x27;   =&gt; &#x27;db_games&#x27;,
+          &#x27;usuario&#x27; =&gt; &#x27;app_games&#x27;,
+          &#x27;senha&#x27;   =&gt; &#x27;{{ vault_games_db_senha }}&#x27;,
+      ];
+  no_log: true
+
+- name: db.php do finops
+  ansible.builtin.copy:
+    dest: /etc/gobirudo-finops/db.php
+    owner: root
+    group: www-data
+    mode: &quot;0640&quot;
+    content: |
+      &lt;?php
+      // Gerenciado pelo Ansible - NAO editar a mao
+      return [
+          &#x27;host&#x27;    =&gt; &#x27;{{ db_host }}&#x27;,
+          &#x27;banco&#x27;   =&gt; &#x27;db_financas&#x27;,
+          &#x27;usuario&#x27; =&gt; &#x27;finops&#x27;,
+          &#x27;senha&#x27;   =&gt; &#x27;{{ vault_finops_db_senha }}&#x27;,
+      ];
+  no_log: true
+
+# Login do finops: guarda so o HASH da senha (nao a senha)
+# rounds=5000: rapido de conferir (656 mil rounds deixava o site lento)
+- name: login.php do finops
+  ansible.builtin.copy:
+    dest: /etc/gobirudo-finops/login.php
+    owner: root
+    group: www-data
+    mode: &quot;0640&quot;
+    content: |
+      &lt;?php
+      // Gerenciado pelo Ansible - so o hash, nunca a senha
+      return [
+          &#x27;usuario&#x27; =&gt; &#x27;juan&#x27;,
+          &#x27;hash&#x27;    =&gt; &#x27;{{ vault_finops_login_senha | password_hash(&#x27;sha512&#x27;, &#x27;finopssalt2026&#x27;, rounds=5000) }}&#x27;,
+          // Login com conta Entra (botao &quot;Entrar com conta Microsoft&quot;)
+          // entra   = liga o botao (entra_login no group_vars do ambiente)
+          // edge_ip = IP do SRV-EDGE: so dele o PHP aceita o cabecalho X-Entra-Email
+          &#x27;entra&#x27;   =&gt; {{ entra_login | default(false) | bool | ternary(&#x27;true&#x27;, &#x27;false&#x27;) }},
+          &#x27;edge_ip&#x27; =&gt; &#x27;{{ hostvars[groups[&#x27;edge&#x27;][0]][&#x27;ansible_host&#x27;] }}&#x27;,
+      ];
+  no_log: true
+
+# Login Entra do admin do dashgamer (mesma ideia do finops, sem segredo)
+- name: entra.php do dashgamer
+  ansible.builtin.copy:
+    dest: /etc/gobirudo-games/entra.php
+    owner: root
+    group: www-data
+    mode: &quot;0640&quot;
+    content: |
+      &lt;?php
+      // Gerenciado pelo Ansible - NAO editar a mao
+      // entra   = mostra o botao &quot;Entrar com conta Microsoft&quot; no /admin/login
+      // edge_ip = IP do SRV-EDGE: so dele o PHP aceita o cabecalho X-Entra-Email
+      return [
+          &#x27;entra&#x27;   =&gt; {{ entra_login | default(false) | bool | ternary(&#x27;true&#x27;, &#x27;false&#x27;) }},
+          &#x27;edge_ip&#x27; =&gt; &#x27;{{ hostvars[groups[&#x27;edge&#x27;][0]][&#x27;ansible_host&#x27;] }}&#x27;,
+      ];
+
+# 7) Um vhost por site. O Apache escolhe pelo nome pedido (ServerName).
+#    Licao aprendida: o 1o arquivo em ordem alfabetica vira o site padrao.
+#    dashgamer.conf vem antes de financas.conf, entao dashgamer e o padrao.
+- name: Vhost do dashgamer
+  ansible.builtin.copy:
+    dest: /etc/apache2/sites-available/dashgamer.conf
+    content: |
+      # Gerenciado pelo Ansible
+      &lt;VirtualHost *:80&gt;
+          ServerName {{ dominio_games }}
+          DocumentRoot /var/www/dashgamer
+          # Capas ficam FORA do codigo (deploy nao apaga)
+          Alias /uploads /var/www/uploads_loja
+          &lt;Directory /var/www/uploads_loja&gt;
+              Require all granted
+          &lt;/Directory&gt;
+          ErrorLog ${APACHE_LOG_DIR}/dashgamer_error.log
+          CustomLog ${APACHE_LOG_DIR}/dashgamer_access.log combined
+      &lt;/VirtualHost&gt;
+  notify: Reiniciar Apache
+
+- name: Vhost do finops
+  ansible.builtin.copy:
+    dest: /etc/apache2/sites-available/financas.conf
+    content: |
+      # Gerenciado pelo Ansible
+      &lt;VirtualHost *:80&gt;
+          ServerName {{ dominio_financas }}
+          DocumentRoot /var/www/finops
+          ErrorLog ${APACHE_LOG_DIR}/financas_error.log
+          CustomLog ${APACHE_LOG_DIR}/financas_access.log combined
+      &lt;/VirtualHost&gt;
+  notify: Reiniciar Apache
+
+# 8) Liga os 2 sites (= a2ensite)
+- name: Ativar vhosts
+  ansible.builtin.file:
+    src: &quot;/etc/apache2/sites-available/{{ item }}.conf&quot;
+    dest: &quot;/etc/apache2/sites-enabled/{{ item }}.conf&quot;
+    state: link
+  loop:
+    - dashgamer
+    - financas
+  notify: Reiniciar Apache
+
+# 9) URLs limpas: /colecao em vez de /colecao.php (vale para os 2 apps)
+- name: Ligar mod_rewrite
+  ansible.builtin.command: a2enmod rewrite
+  args:
+    creates: /etc/apache2/mods-enabled/rewrite.load
+  notify: Reiniciar Apache
+
+- name: Regras de URL limpa
+  ansible.builtin.copy:
+    dest: /etc/apache2/conf-available/urls-limpas.conf
+    mode: &quot;0644&quot;
+    content: |
+      # Gerenciado pelo Ansible - URLs sem .php
+      # Um bloco igual para cada pasta de app (o for abaixo repete)
+      {% for app in [&#x27;dashgamer&#x27;, &#x27;finops&#x27;] %}
+      &lt;Directory /var/www/{{ app }}&gt;
+          RewriteEngine On
+          # 1) Pediu /pagina.php por GET? Manda (301) para /pagina
+          #    POST fica de fora: formulario de login continua funcionando
+          RewriteCond %{REQUEST_METHOD} =GET
+          RewriteCond %{THE_REQUEST} \s/+([^?\s]*?)\.php[\s?]
+          RewriteRule ^ /%1 [R=301,L,NE]
+          # 2) Pediu /pagina (e nao e pasta)? Entrega pagina.php por dentro
+          RewriteCond %{REQUEST_FILENAME} !-d
+          RewriteCond %{REQUEST_FILENAME}.php -f
+          RewriteRule ^(.+)$ $1.php [L]
+      &lt;/Directory&gt;
+      {% endfor %}
+  notify: Reiniciar Apache
+
+- name: Ativar regras de URL limpa
+  ansible.builtin.file:
+    src: /etc/apache2/conf-available/urls-limpas.conf
+    dest: /etc/apache2/conf-enabled/urls-limpas.conf
+    state: link
+  ignore_errors: &quot;{{ ansible_check_mode }}&quot;
+  notify: Reiniciar Apache
+
+# 10) Seguranca do Apache (revisao de 11/12)
+#     zz- no nome: carrega DEPOIS do security.conf do Ubuntu e vence ele
+- name: Config de seguranca do Apache
+  ansible.builtin.copy:
+    dest: /etc/apache2/conf-available/zz-gobirudo-seguranca.conf
+    mode: &quot;0644&quot;
+    content: |
+      # Gerenciado pelo Ansible - revisao de seguranca
+      # Nao contar versao do Apache/sistema em erros e cabecalhos
+      ServerTokens Prod
+      ServerSignature Off
+      # Metodo TRACE desligado (so serve para debug e ataque)
+      TraceEnable Off
+      # Sem listagem de pasta (ex.: /css/ nao mostra a lista de arquivos)
+      &lt;Directory /var/www/&gt;
+          Options -Indexes
+      &lt;/Directory&gt;
+      # Pasta de capas: so imagem. Mesmo que alguem consiga subir um .php
+      # aqui, o Apache NUNCA executa nem entrega (defesa extra)
+      &lt;Directory /var/www/uploads_loja&gt;
+          Options -Indexes -ExecCGI
+          &lt;FilesMatch &quot;\.(php|phtml|phar|php[0-9])$&quot;&gt;
+              Require all denied
+          &lt;/FilesMatch&gt;
+      &lt;/Directory&gt;
+  notify: Reiniciar Apache
+
+- name: Ativar config de seguranca do Apache
+  ansible.builtin.file:
+    src: /etc/apache2/conf-available/zz-gobirudo-seguranca.conf
+    dest: /etc/apache2/conf-enabled/zz-gobirudo-seguranca.conf
+    state: link
+  ignore_errors: &quot;{{ ansible_check_mode }}&quot;
+  notify: Reiniciar Apache
+EOF
+wc -l ~/devops-lab-azure/ansible/roles/web/tasks/main.yml</code></pre></div></details>
 <details class="aula arq"><summary>Full file: ansible/roles/web/handlers/main.yml (4 lines)</summary><div><pre><code>---
 # Testa a config ANTES (apache2ctl configtest) e so reinicia se estiver ok
 - name: Reiniciar Apache
   ansible.builtin.shell: apache2ctl configtest &amp;&amp; systemctl restart apache2
-</code></pre></div></details>
+</code></pre></div></details><details class="aula est"><summary>✍ Study mode: create ansible/roles/web/handlers/main.yml</summary><div><p>Paste the whole block in the terminal: it creates the folder and the file with the content below (FAKE values: swap in yours when the step asks). The <code>wc -l</code> at the end checks the line count.</p><pre><code>mkdir -p ~/devops-lab-azure/ansible/roles/web/handlers
+cat &gt; ~/devops-lab-azure/ansible/roles/web/handlers/main.yml &lt;&lt;&#x27;EOF&#x27;
+---
+# Testa a config ANTES (apache2ctl configtest) e so reinicia se estiver ok
+- name: Reiniciar Apache
+  ansible.builtin.shell: apache2ctl configtest &amp;&amp; systemctl restart apache2
+EOF
+wc -l ~/devops-lab-azure/ansible/roles/web/handlers/main.yml</code></pre></div></details>
 <details class="aula"><summary>Why Apache behind Nginx, and what PHP-FPM is</summary><div>
 <div class="analog"><div><b>Nginx (EDGE)</b>The waiter: greets the customer, handles HTTPS and login, takes the order to the kitchen.</div><div><b>Apache (APP)</b>The head chef: knows which site it is by the name requested (ServerName).</div><div><b>PHP-FPM</b>The cooks: a group of processes that run the PHP. Apache only passes it on.</div></div>
 <p><b>Why split them:</b> the edge can be swapped, scaled or protected (WAF, Entra) without touching the application. And Apache's handler runs <code>apache2ctl configtest &amp;&amp;</code> before the restart: a broken config does not take the site down.</p>
@@ -2166,13 +2840,247 @@ dig +short @1.1.1.1 dashgamer.gobirudo.online</code></pre>
     state: link
   loop: &quot;{{ sites }}&quot;
   notify: Recarregar Nginx
-</code></pre></div></details>
+</code></pre></div></details><details class="aula est"><summary>✍ Study mode: create ansible/roles/nginx/tasks/main.yml</summary><div><p>Paste the whole block in the terminal: it creates the folder and the file with the content below (FAKE values: swap in yours when the step asks). The <code>wc -l</code> at the end checks the line count.</p><pre><code>mkdir -p ~/devops-lab-azure/ansible/roles/nginx/tasks
+cat &gt; ~/devops-lab-azure/ansible/roles/nginx/tasks/main.yml &lt;&lt;&#x27;EOF&#x27;
+---
+# =====================================================
+# role nginx - SRV-EDGE (o garcom)
+# Recebe o visitante, cuida do HTTPS, pede login Entra quando
+# o site tem &quot;entra: true&quot; (so nas rotas de entra_rotas, se tiver) e repassa ao backend (SRV-APP, SRV-DEV-APP...)
+# Lista de sites: group_vars/all/vars.yml (variavel sites)
+# =====================================================
+
+# 1) Nginx + certbot (cliente do Let&#x27;s Encrypt)
+- name: Instalar Nginx e Certbot
+  ansible.builtin.apt:
+    name:
+      - nginx
+      - certbot
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
+
+# 2) Pasta onde o certbot deixa o &quot;desafio&quot; que prova que o dominio e seu
+- name: Pasta do desafio ACME
+  ansible.builtin.file:
+    path: /var/www/letsencrypt
+    state: directory
+    mode: &quot;0755&quot;
+
+# 3) Desliga a pagina padrao do Nginx
+- name: Remover site default
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Recarregar Nginx
+
+# 4) Ajustes globais: limite no login, compressao, cache TLS
+- name: Config global do gobirudo
+  ansible.builtin.copy:
+    dest: /etc/nginx/conf.d/gobirudo.conf
+    mode: &quot;0644&quot;
+    content: |
+      # Gerenciado pelo Ansible
+      # Ate 10 tentativas por minuto por IP nas paginas de login (anti forca bruta)
+      limit_req_zone $binary_remote_addr zone=login:1m rate=10r/m;
+      # Compactar texto
+      gzip_types text/css application/javascript image/svg+xml application/json;
+      # Nao mostrar a versao do Nginx nas paginas de erro
+      server_tokens off;
+      # Reaproveitar sessoes TLS (HTTPS mais rapido)
+      ssl_session_cache shared:SSL:10m;
+      # WebSocket (o Guacamole usa): so pede &quot;upgrade&quot; quando o navegador pede
+      map $http_upgrade $connection_upgrade {
+          default upgrade;
+          &#x27;&#x27;      close;
+      }
+  notify: Recarregar Nginx
+
+# 5) Porta 80 de cada site: responde o desafio e manda o resto para https
+- name: Sites porta 80
+  ansible.builtin.copy:
+    dest: &quot;/etc/nginx/sites-available/{{ item.nome }}-http&quot;
+    mode: &quot;0644&quot;
+    content: |
+      # Gerenciado pelo Ansible - porta 80 do {{ item.dominio }}
+      server {
+          listen 80;
+          server_name {{ item.dominio }};
+          # Let&#x27;s Encrypt busca o arquivo de prova aqui
+          location /.well-known/acme-challenge/ {
+              root /var/www/letsencrypt;
+          }
+          # Todo o resto vai para https
+          location / {
+              return 301 https://$host$request_uri;
+          }
+      }
+  loop: &quot;{{ sites }}&quot;
+  notify: Recarregar Nginx
+
+- name: Ativar sites porta 80
+  ansible.builtin.file:
+    src: &quot;/etc/nginx/sites-available/{{ item.nome }}-http&quot;
+    dest: &quot;/etc/nginx/sites-enabled/{{ item.nome }}-http&quot;
+    state: link
+  loop: &quot;{{ sites }}&quot;
+  notify: Recarregar Nginx
+
+# 6) Recarrega AGORA para o desafio ja funcionar
+- name: Aplicar porta 80 antes do certbot
+  ansible.builtin.meta: flush_handlers
+
+# 7) Certificado SO se ainda nao existe (creates = idempotente)
+- name: Pedir certificado Let&#x27;s Encrypt
+  ansible.builtin.command: &gt;
+    certbot certonly --webroot -w /var/www/letsencrypt
+    -d {{ item.dominio }}
+    --non-interactive --agree-tos --register-unsafely-without-email
+    --deploy-hook &quot;systemctl reload nginx&quot;
+  args:
+    creates: &quot;/etc/letsencrypt/live/{{ item.dominio }}/fullchain.pem&quot;
+  loop: &quot;{{ sites }}&quot;
+
+# 8) Porta 443 de cada site: cadeado + (login Entra) + repasse ao backend
+- name: Sites porta 443
+  ansible.builtin.copy:
+    dest: &quot;/etc/nginx/sites-available/{{ item.nome }}-https&quot;
+    mode: &quot;0644&quot;
+    content: |
+      # Gerenciado pelo Ansible - HTTPS do {{ item.dominio }} -&gt; {{ item.backend }}
+      server {
+          listen 443 ssl http2;
+          server_name {{ item.dominio }};
+
+          # Certificado e chave (renovados sozinhos pelo timer do certbot)
+          ssl_certificate /etc/letsencrypt/live/{{ item.dominio }}/fullchain.pem;
+          ssl_certificate_key /etc/letsencrypt/live/{{ item.dominio }}/privkey.pem;
+          ssl_protocols TLSv1.2 TLSv1.3;
+
+          # Navegador passa a usar so https neste dominio por 1 ano
+          add_header Strict-Transport-Security &quot;max-age=31536000&quot; always;
+          # Cabecalhos de seguranca (revisao 11/12):
+          # nosniff = navegador nao &quot;adivinha&quot; tipo de arquivo (evita rodar script disfarcado)
+          add_header X-Content-Type-Options &quot;nosniff&quot; always;
+          # SAMEORIGIN = outro site nao consegue abrir o nosso dentro de um iframe (clickjacking)
+          add_header X-Frame-Options &quot;SAMEORIGIN&quot; always;
+          # Ao clicar num link externo, nao manda o caminho completo da pagina
+          add_header Referrer-Policy &quot;strict-origin-when-cross-origin&quot; always;
+          # Esconde a versao do PHP que o backend anuncia (X-Powered-By)
+          proxy_hide_header X-Powered-By;
+      {% if item.entra %}
+
+          # ---------- Login Entra ID (oauth2-proxy em 127.0.0.1:4180) ----------
+          # Rotas do proprio porteiro: inicio do login, retorno da Microsoft, sair
+          location /oauth2/ {
+              auth_request off;
+              proxy_pass http://127.0.0.1:4180;
+              proxy_buffer_size 32k;
+              proxy_buffers 8 32k;
+              proxy_busy_buffers_size 64k;
+              proxy_set_header Host $host;
+              proxy_set_header X-Real-IP $remote_addr;
+              proxy_set_header X-Forwarded-Proto $scheme;
+              proxy_set_header X-Auth-Request-Redirect $request_uri;
+          }
+          # Pergunta rapida &quot;esta logado?&quot; (202 = sim, 401 = nao)
+          location = /oauth2/auth {
+              auth_request off;
+              proxy_pass http://127.0.0.1:4180;
+              proxy_set_header Host $host;
+              proxy_set_header X-Forwarded-Proto $scheme;
+              proxy_set_header Content-Length &quot;&quot;;
+              proxy_pass_request_body off;
+          }
+      {% if item.entra_rotas | default([]) | length == 0 %}
+          # Sem entra_rotas: TODA pagina deste site passa pelo porteiro
+          auth_request /oauth2/auth;
+          # Nao logado (401)? Vai para o login da Microsoft e volta para a mesma pagina
+          error_page 401 = /oauth2/start?rd=$scheme://$host$request_uri;
+      {% else %}
+          # Com entra_rotas: SO estas rotas passam pelo porteiro, o resto e publico.
+          # Hoje e a rota do botao &quot;Entrar com conta Microsoft&quot;: o login normal
+          # (usuario e senha) fica aberto como plano B.
+          # Ficam ANTES das outras regex: no Nginx a 1a regex que casa vence.
+          # Sem limit_req aqui: anonimo nem chega no PHP (para no Entra antes).
+      {% for rota in item.entra_rotas %}
+          location ~ {{ rota }} {
+              # Pergunta ao porteiro antes de repassar
+              auth_request /oauth2/auth;
+              # Nao logado (401)? Login da Microsoft e volta para a mesma pagina
+              error_page 401 = /oauth2/start?rd=$scheme://$host$request_uri;
+              # Quem logou: o porteiro responde X-Auth-Request-Email (set_xauthrequest)
+              auth_request_set $entra_email $upstream_http_x_auth_request_email;
+              proxy_pass http://{{ item.backend }};
+              include /etc/nginx/proxy_params;
+              # O PHP le este cabecalho. Quem escreve e o Nginx (sobrescreve o
+              # que vier do navegador), entao ninguem consegue falsificar.
+              proxy_set_header X-Entra-Email $entra_email;
+          }
+      {% endfor %}
+      {% endif %}
+      {% endif %}
+
+          # Paginas de login (com ou sem .php): limite de tentativas
+          location ~ /login(\.php)?$ {
+              limit_req zone=login burst=5 nodelay;
+              proxy_pass http://{{ item.backend }};
+              include /etc/nginx/proxy_params;
+              # Apaga X-Entra-Email vindo de fora (valor vazio = nao repassa)
+              proxy_set_header X-Entra-Email &quot;&quot;;
+          }
+
+          # Todo o resto: repassa para a cozinha do ambiente
+          # proxy_params manda o Host original (o Apache escolhe o site por ele)
+          location / {
+              proxy_pass http://{{ item.backend }};
+              include /etc/nginx/proxy_params;
+              # Apaga X-Entra-Email vindo de fora (so a rota do Entra escreve ele)
+              proxy_set_header X-Entra-Email &quot;&quot;;
+              # WebSocket e streaming (Guacamole): conexao longa, sem buffer
+              proxy_http_version 1.1;
+              proxy_set_header Upgrade $http_upgrade;
+              proxy_set_header Connection $connection_upgrade;
+              proxy_buffering off;
+          }
+      }
+  loop: &quot;{{ sites }}&quot;
+  notify: Recarregar Nginx
+
+- name: Ativar sites 443
+  ansible.builtin.file:
+    src: &quot;/etc/nginx/sites-available/{{ item.nome }}-https&quot;
+    dest: &quot;/etc/nginx/sites-enabled/{{ item.nome }}-https&quot;
+    state: link
+  loop: &quot;{{ sites }}&quot;
+  notify: Recarregar Nginx
+EOF
+wc -l ~/devops-lab-azure/ansible/roles/nginx/tasks/main.yml</code></pre><p>Now append the EDGE play to site.yml. It uses the <code>oauth2proxy</code> role too: also create its 2 files, which are in <a href="#e9-6">Step 9.6</a>, before running 6.5. (The old lab's goaccess role is left out in study mode.)</p><pre><code>cd ~/devops-lab-azure/ansible
+cat &gt;&gt; playbooks/site.yml &lt;&lt;&#x27;EOF&#x27;
+
+# 4) Garcom por ultimo: so publica quando a cozinha esta pronta
+- name: Proxy reverso com HTTPS
+  hosts: edge
+  become: true
+  roles:
+    - oauth2proxy
+    - nginx
+EOF
+ansible-playbook playbooks/site.yml --syntax-check</code></pre></div></details>
 <details class="aula arq"><summary>Full file: ansible/roles/nginx/handlers/main.yml (5 lines)</summary><div><pre><code>---
 # Testa a config (nginx -t) e so recarrega se estiver ok
 # reload = troca a config sem derrubar quem esta conectado
 - name: Recarregar Nginx
   ansible.builtin.shell: nginx -t &amp;&amp; systemctl reload nginx
-</code></pre></div></details>
+</code></pre></div></details><details class="aula est"><summary>✍ Study mode: create ansible/roles/nginx/handlers/main.yml</summary><div><p>Paste the whole block in the terminal: it creates the folder and the file with the content below (FAKE values: swap in yours when the step asks). The <code>wc -l</code> at the end checks the line count.</p><pre><code>mkdir -p ~/devops-lab-azure/ansible/roles/nginx/handlers
+cat &gt; ~/devops-lab-azure/ansible/roles/nginx/handlers/main.yml &lt;&lt;&#x27;EOF&#x27;
+---
+# Testa a config (nginx -t) e so recarrega se estiver ok
+# reload = troca a config sem derrubar quem esta conectado
+- name: Recarregar Nginx
+  ansible.builtin.shell: nginx -t &amp;&amp; systemctl reload nginx
+EOF
+wc -l ~/devops-lab-azure/ansible/roles/nginx/handlers/main.yml</code></pre></div></details>
 <table class="stack"><thead><tr><th>Config line</th><th>What it protects</th></tr></thead><tbody>
 <tr><td><code>Strict-Transport-Security</code> (HSTS)</td><td>The browser uses only HTTPS on this domain for 1 year, even if someone types http.</td></tr>
 <tr><td><code>X-Content-Type-Options nosniff</code></td><td>The browser does not "guess" the file type (avoids running a script disguised as an image).</td></tr>
@@ -2282,7 +3190,27 @@ dominio_financas: dev-financas.gobirudo.online
 # Botao &quot;Entrar com conta Microsoft&quot; nos logins dos apps (Entra ID)
 # true so onde o site tem entra: true na lista sites (group_vars/all)
 entra_login: true
-</code></pre></div></details>
+</code></pre></div></details><details class="aula est"><summary>✍ Study mode: create ansible/inventories/group_vars/dev/vars.yml</summary><div><p>Paste the whole block in the terminal: it creates the folder and the file with the content below (FAKE values: swap in yours when the step asks). The <code>wc -l</code> at the end checks the line count.</p><pre><code>mkdir -p ~/devops-lab-azure/ansible/inventories/group_vars/dev
+cat &gt; ~/devops-lab-azure/ansible/inventories/group_vars/dev/vars.yml &lt;&lt;&#x27;EOF&#x27;
+# =====================================================
+# dev/vars.yml - valem SO para o grupo dev
+# Mesmas chaves do prd, valores do DEV
+# =====================================================
+db_host: 10.40.1.5
+web_rede: &quot;10.40.1.%&quot;
+dominio_games: dev-dashgamer.gobirudo.online
+dominio_financas: dev-financas.gobirudo.online
+# Botao &quot;Entrar com conta Microsoft&quot; nos logins dos apps (Entra ID)
+# true so onde o site tem entra: true na lista sites (group_vars/all)
+entra_login: true
+EOF
+wc -l ~/devops-lab-azure/ansible/inventories/group_vars/dev/vars.yml</code></pre></div></details>
+<details class="aula est"><summary>✍ Study mode: create the DEV vault</summary><div><p>Create the DEV vault before the check commands. Same as 5.4: micro opens empty, paste, change, <b>Ctrl+S</b>, <b>Ctrl+Q</b>.</p><pre><code>cd ~/devops-lab-azure/ansible
+mkdir -p inventories/group_vars/dev
+EDITOR=micro ansible-vault create inventories/group_vars/dev/vault.yml</code></pre><p>Template (<b>FAKE</b> values; use passwords different from PRD):</p><pre><code># Cofre do DEV: MESMOS nomes do cofre de PRD, senhas DIFERENTES
+vault_games_db_senha: "FALSO-senha-do-dev-1"
+vault_finops_db_senha: "FALSO-senha-do-dev-2"
+vault_finops_login_senha: "FALSO-login-do-dev"</code></pre><p>The Entra secrets live only in the PRD vault (all), which DEV also reads.</p></div></details>
 <div class="cmd"><div class="lab">SRV-MGMT, in ~/devops-lab-azure/ansible</div><pre><code>head -1 inventories/group_vars/dev/vault.yml
 ansible-vault view inventories/group_vars/dev/vault.yml | cut -d: -f1
 ansible SRV-DEV-APP -m debug -a "var=db_host"
@@ -2532,7 +3460,106 @@ pipeline {
         failure { echo &#x27;FALHOU: abra o estagio vermelho e leia as ultimas linhas.&#x27; }
     }
 }
-</code></pre></div></details>
+</code></pre></div></details><details class="aula est"><summary>✍ Study mode: create Jenkinsfile</summary><div><p>Paste the whole block in the terminal: it creates the folder and the file with the content below (FAKE values: swap in yours when the step asks). The <code>wc -l</code> at the end checks the line count.</p><pre><code>cat &gt; ~/devops-lab-azure/Jenkinsfile &lt;&lt;&#x27;EOF&#x27;
+// =====================================================
+// Jenkinsfile - a &quot;ordem de servico&quot; da esteira (multibranch)
+// develop -&gt; publica no DEV | main -&gt; publica em PRD
+// Se um estagio falhar, os seguintes NAO rodam (site fica como estava)
+// =====================================================
+pipeline {
+    agent any
+
+    // Olha o GitHub a cada ~5 min (H = minuto espalhado)
+    triggers {
+        pollSCM(&#x27;H/5 * * * *&#x27;)
+    }
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: &#x27;20&#x27;))
+    }
+
+    environment {
+        ANSIBLE_HOST_KEY_CHECKING = &#x27;False&#x27;
+        ANSIBLE_FORCE_COLOR = &#x27;true&#x27;
+        // Para onde vai: main = producao (sem o MGMT), resto = DEV
+        ALVO = &quot;${env.BRANCH_NAME == &#x27;main&#x27; ? &#x27;prd:!mgmt&#x27; : &#x27;dev&#x27;}&quot;
+    }
+
+    stages {
+        stage(&#x27;0. Destino&#x27;) {
+            steps {
+                echo &quot;Branch ${env.BRANCH_NAME} -&gt; publica em: ${env.ALVO}&quot;
+            }
+        }
+
+        // 1) Erro de sintaxe em qualquer PHP para tudo aqui
+        stage(&#x27;1. Validar PHP&#x27;) {
+            steps {
+                sh &quot;find apps -name &#x27;*.php&#x27; -print0 | xargs -0 -n1 php -l &gt; /dev/null&quot;
+            }
+        }
+
+        // 2) Erro de YAML/indentacao no Ansible para tudo aqui
+        stage(&#x27;2. Validar Ansible&#x27;) {
+            steps {
+                dir(&#x27;ansible&#x27;) {
+                    withCredentials([file(credentialsId: &#x27;ansible-vault-pass&#x27;, variable: &#x27;VAULT_FILE&#x27;)]) {
+                        sh &#x27;ANSIBLE_VAULT_PASSWORD_FILE=&quot;$VAULT_FILE&quot; ansible-playbook playbooks/site.yml --syntax-check&#x27;
+                    }
+                }
+            }
+        }
+
+        // 3) Ensaio (--check --diff) e 4) deploy de verdade, so no ALVO
+        stage(&#x27;3. Simular e 4. Deploy&#x27;) {
+            steps {
+                dir(&#x27;ansible&#x27;) {
+                    withCredentials([
+                        file(credentialsId: &#x27;ansible-vault-pass&#x27;, variable: &#x27;VAULT_FILE&#x27;),
+                        sshUserPrivateKey(credentialsId: &#x27;ansible-ssh&#x27;, keyFileVariable: &#x27;SSH_KEY&#x27;)
+                    ]) {
+                        sh &#x27;&#x27;&#x27;
+                            export ANSIBLE_VAULT_PASSWORD_FILE=&quot;$VAULT_FILE&quot;
+                            export ANSIBLE_PRIVATE_KEY_FILE=&quot;$SSH_KEY&quot;
+                            echo &quot;===== 3. SIMULACAO (--check) em $ALVO =====&quot;
+                            ansible-playbook playbooks/site.yml --limit &quot;$ALVO&quot; --check --diff
+                            echo &quot;===== 4. DEPLOY em $ALVO =====&quot;
+                            ansible-playbook playbooks/site.yml --limit &quot;$ALVO&quot;
+                        &#x27;&#x27;&#x27;
+                    }
+                }
+            }
+        }
+
+        // 5) Teste de fumaca do DEV: por dentro (DEV tem login Entra por fora)
+        //    -f = falha se o site devolver erro (4xx/5xx)
+        stage(&#x27;5. Fumaca DEV&#x27;) {
+            when { not { branch &#x27;main&#x27; } }
+            steps {
+                sh &#x27;curl -fsS -o /dev/null -w &quot;dashgamer DEV HTTP %{http_code}\\n&quot; -H &quot;Host: dev-dashgamer.gobirudo.online&quot; http://SRV-DEV-APP/health.php&#x27;
+                sh &#x27;curl -fsS -o /dev/null -w &quot;finops DEV HTTP %{http_code}\\n&quot; -H &quot;Host: dev-financas.gobirudo.online&quot; http://SRV-DEV-APP/login.php&#x27;
+            }
+        }
+
+        // 5) Teste de fumaca de PRD: pela internet, igual ao visitante
+        stage(&#x27;5. Fumaca PRD&#x27;) {
+            when { branch &#x27;main&#x27; }
+            steps {
+                sh &#x27;curl -fsSL -o /dev/null -w &quot;dashgamer PRD HTTP %{http_code}\\n&quot; https://dashgamer.gobirudo.online/health.php&#x27;
+                sh &#x27;curl -fsSL -o /dev/null -w &quot;finops PRD HTTP %{http_code}\\n&quot; https://financas.gobirudo.online/login.php&#x27;
+            }
+        }
+    }
+
+    post {
+        success { echo &quot;DEPLOY OK em ${env.ALVO}&quot; }
+        failure { echo &#x27;FALHOU: abra o estagio vermelho e leia as ultimas linhas.&#x27; }
+    }
+}
+EOF
+wc -l ~/devops-lab-azure/Jenkinsfile</code></pre></div></details>
 <div class="scroll"><table class="stack"><thead><tr><th>Block</th><th>What it does</th><th>Why this way</th></tr></thead><tbody>
 <tr><td><code>pipeline { agent any }</code></td><td><b>Declarative</b> pipeline, runs on any agent (here, MGMT itself)</td><td>Declarative is structured and validated before running; "scripted" is free Groovy, more powerful and easier to mess up</td></tr>
 <tr><td><code>triggers { pollSCM('H/5 * * * *') }</code></td><td>Asks GitHub every ~5 min whether there is a new commit</td><td>Jenkins closed to the internet; <code>H</code> spreads the minute so jobs do not collide</td></tr>
@@ -2822,7 +3849,110 @@ vault_oauth2_cookie_secret: "FALSO-saida-do-openssl-acima"</code></pre>
     enabled: true
     state: started
     daemon_reload: true
-</code></pre></div></details>
+</code></pre></div></details><details class="aula est"><summary>✍ Study mode: create ansible/roles/oauth2proxy/tasks/main.yml</summary><div><p>Paste the whole block in the terminal: it creates the folder and the file with the content below (FAKE values: swap in yours when the step asks). The <code>wc -l</code> at the end checks the line count.</p><pre><code>mkdir -p ~/devops-lab-azure/ansible/roles/oauth2proxy/tasks
+cat &gt; ~/devops-lab-azure/ansible/roles/oauth2proxy/tasks/main.yml &lt;&lt;&#x27;EOF&#x27;
+---
+# =====================================================
+# role oauth2proxy - SRV-EDGE (o porteiro do login)
+# O Nginx pergunta a ele &quot;esta logado?&quot; antes de abrir um site
+# Ele manda quem nao esta logado para o login da Microsoft (Entra ID)
+# =====================================================
+
+# 1) Usuario proprio, sem login (se o programa for invadido, nao e root)
+- name: Usuario do oauth2-proxy
+  ansible.builtin.user:
+    name: oauth2-proxy
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+
+# 2) Baixa a versao escolhida em vars.yml (creates = so baixa 1 vez)
+- name: Baixar oauth2-proxy
+  ansible.builtin.unarchive:
+    src: &quot;https://github.com/oauth2-proxy/oauth2-proxy/releases/download/{{ oauth2_versao }}/oauth2-proxy-{{ oauth2_versao }}.linux-amd64.tar.gz&quot;
+    dest: /opt
+    remote_src: true
+    creates: &quot;/opt/oauth2-proxy-{{ oauth2_versao }}.linux-amd64/oauth2-proxy&quot;
+
+# 3) Atalho fixo: trocar de versao = mudar so a variavel
+- name: Atalho /opt/oauth2-proxy
+  ansible.builtin.file:
+    src: &quot;/opt/oauth2-proxy-{{ oauth2_versao }}.linux-amd64&quot;
+    dest: /opt/oauth2-proxy
+    state: link
+  notify: Reiniciar oauth2-proxy
+
+# 4) Config (tem segredo: 0640 e no_log para nao aparecer no log)
+- name: Config do oauth2-proxy
+  ansible.builtin.copy:
+    dest: /etc/oauth2-proxy.cfg
+    owner: root
+    group: oauth2-proxy
+    mode: &quot;0640&quot;
+    content: |
+      # Gerenciado pelo Ansible
+      # So escuta local: quem fala com ele e o Nginx da mesma maquina
+      http_address = &quot;127.0.0.1:4180&quot;
+      # Esta atras do Nginx: confia nos cabecalhos X-Forwarded-*
+      reverse_proxy = true
+      # Login da Microsoft (Entra ID) do seu tenant
+      provider = &quot;entra-id&quot;
+      oidc_issuer_url = &quot;https://login.microsoftonline.com/{{ entra_tenant_id }}/v2.0&quot;
+      oidc_email_claim = &quot;preferred_username&quot;
+      client_id = &quot;{{ entra_client_id }}&quot;
+      client_secret = &quot;{{ vault_oauth2_client_secret }}&quot;
+      # Cookie de sessao: criptografado, so HTTPS, vale para *.gobirudo.online
+      cookie_secret = &quot;{{ vault_oauth2_cookie_secret }}&quot;
+      cookie_secure = true
+      # JavaScript nao le o cookie e outro site nao usa ele (revisao 11/12)
+      cookie_httponly = true
+      cookie_samesite = &quot;lax&quot;
+      # Login Microsoft vale 12 h (padrao era 7 dias)
+      cookie_expire = &quot;12h&quot;
+      cookie_domains = [&quot;.gobirudo.online&quot;]
+      whitelist_domains = [&quot;.gobirudo.online&quot;]
+      # Quem entra e decidido no Entra (Assignment required = SIM no portal)
+      # e, nos apps, so quem tem email_entra ligado na tabela usuarios
+      email_domains = [&quot;*&quot;]
+      # Vai direto para a Microsoft, sem tela intermediaria
+      skip_provider_button = true
+      # Modo &quot;porteiro&quot;: so responde 202 (ok) ou 401 (nao logado) ao Nginx
+      upstreams = [&quot;static://202&quot;]
+      # Na resposta 202 manda tambem quem logou (X-Auth-Request-Email).
+      # O Nginx pega esse valor e repassa ao PHP como X-Entra-Email,
+      # so na rota do botao &quot;Entrar com conta Microsoft&quot;.
+      set_xauthrequest = true
+  no_log: true
+  notify: Reiniciar oauth2-proxy
+
+# 5) Servico do systemd (sobe sozinho no boot)
+- name: Servico oauth2-proxy
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/oauth2-proxy.service
+    mode: &quot;0644&quot;
+    content: |
+      # Gerenciado pelo Ansible
+      [Unit]
+      Description=oauth2-proxy (login Entra ID)
+      After=network-online.target
+
+      [Service]
+      User=oauth2-proxy
+      ExecStart=/opt/oauth2-proxy/oauth2-proxy --config=/etc/oauth2-proxy.cfg
+      Restart=on-failure
+
+      [Install]
+      WantedBy=multi-user.target
+  notify: Reiniciar oauth2-proxy
+
+- name: oauth2-proxy ligado
+  ansible.builtin.systemd:
+    name: oauth2-proxy
+    enabled: true
+    state: started
+    daemon_reload: true
+EOF
+wc -l ~/devops-lab-azure/ansible/roles/oauth2proxy/tasks/main.yml</code></pre></div></details>
 <details class="aula arq"><summary>Full file: ansible/roles/oauth2proxy/handlers/main.yml (7 lines)</summary><div><pre><code>---
 # Reinicia o porteiro quando a config ou a versao mudam
 - name: Reiniciar oauth2-proxy
@@ -2830,7 +3960,17 @@ vault_oauth2_cookie_secret: "FALSO-saida-do-openssl-acima"</code></pre>
     name: oauth2-proxy
     state: restarted
     daemon_reload: true
-</code></pre></div></details>
+</code></pre></div></details><details class="aula est"><summary>✍ Study mode: create ansible/roles/oauth2proxy/handlers/main.yml</summary><div><p>Paste the whole block in the terminal: it creates the folder and the file with the content below (FAKE values: swap in yours when the step asks). The <code>wc -l</code> at the end checks the line count.</p><pre><code>mkdir -p ~/devops-lab-azure/ansible/roles/oauth2proxy/handlers
+cat &gt; ~/devops-lab-azure/ansible/roles/oauth2proxy/handlers/main.yml &lt;&lt;&#x27;EOF&#x27;
+---
+# Reinicia o porteiro quando a config ou a versao mudam
+- name: Reiniciar oauth2-proxy
+  ansible.builtin.systemd:
+    name: oauth2-proxy
+    state: restarted
+    daemon_reload: true
+EOF
+wc -l ~/devops-lab-azure/ansible/roles/oauth2proxy/handlers/main.yml</code></pre></div></details>
 <table class="stack"><thead><tr><th>Line</th><th>Why it exists</th></tr></thead><tbody>
 <tr><td><code>http_address = "127.0.0.1:4180"</code></td><td>Only Nginx on the same VM talks to it: nothing exposed.</td></tr>
 <tr><td><code>oidc_email_claim = "preferred_username"</code></td><td>Cloud user without a registered email: uses the login (UPN) as the email.</td></tr>
@@ -3001,7 +4141,133 @@ curl -s -o /dev/null -w "%{http_code}\n" https://dev-financas.gobirudo.online/lo
     minute: &quot;0&quot;
     hour: &quot;23&quot;
     job: &quot;/usr/local/bin/backup-gobirudo.sh &gt;&gt; /var/log/backup-gobirudo.log 2&gt;&amp;1&quot;
-</code></pre></div></details>
+</code></pre></div></details><details class="aula est"><summary>✍ Study mode: create ansible/roles/backup/tasks/main.yml</summary><div><p>Paste the whole block in the terminal: it creates the folder and the file with the content below (FAKE values: swap in yours when the step asks). The <code>wc -l</code> at the end checks the line count.</p><pre><code>mkdir -p ~/devops-lab-azure/ansible/roles/backup/tasks
+cat &gt; ~/devops-lab-azure/ansible/roles/backup/tasks/main.yml &lt;&lt;&#x27;EOF&#x27;
+---
+# =====================================================
+# role backup - SRV-APP e SRV-DB (so producao)
+# Dump dos bancos + uploads -&gt; Azure Blob via Managed Identity
+# Sem senha nem chave no disco: az login --identity
+# =====================================================
+
+# 1) Pasta local (so root le)
+- name: Pasta local de backup
+  ansible.builtin.file:
+    path: /var/backups/gobirudo
+    state: directory
+    owner: root
+    group: root
+    mode: &quot;0700&quot;
+
+# 2) Pre-requisitos do repositorio da Microsoft
+- name: Instalar dependencias basicas
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+      - apt-transport-https
+      - lsb-release
+      - gnupg
+    state: present
+    update_cache: true
+
+# 3) Azure CLI do repositorio oficial (creates = so 1 vez)
+- name: Chave e repositorio oficial do Azure CLI
+  ansible.builtin.shell:
+    executable: /bin/bash
+    cmd: |
+      set -euo pipefail
+      mkdir -p /etc/apt/keyrings
+      curl -sLS https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor | tee /etc/apt/keyrings/microsoft.gpg &gt; /dev/null
+      chmod go+r /etc/apt/keyrings/microsoft.gpg
+      AZ_DIST=$(lsb_release -cs)
+      cat &lt;&lt;REPO &gt; /etc/apt/sources.list.d/azure-cli.sources
+      Types: deb
+      URIs: https://packages.microsoft.com/repos/azure-cli/
+      Suites: ${AZ_DIST}
+      Components: main
+      Architectures: $(dpkg --print-architecture)
+      Signed-by: /etc/apt/keyrings/microsoft.gpg
+      REPO
+      apt-get update -y &amp;&amp; apt-get install -y azure-cli
+    creates: /usr/bin/az
+
+# 4) O script (nome do storage vem do vars.yml)
+- name: Script de backup para Azure Blob
+  ansible.builtin.copy:
+    dest: /usr/local/bin/backup-gobirudo.sh
+    owner: root
+    group: root
+    mode: &quot;0750&quot;
+    content: |
+      #!/bin/bash
+      set -euo pipefail
+
+      export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+      export TZ=&quot;America/Sao_Paulo&quot;
+
+      STORAGE_ACCOUNT=&quot;{{ storage_account }}&quot;
+      CONTAINER=&quot;{{ backup_container }}&quot;
+      PASTA=&quot;/var/backups/gobirudo&quot;
+      DATA=$(date +%Y-%m-%d_%H-%M)
+      MAQUINA=$(hostname)
+      DIAS_LOCAL=7
+
+      echo &quot;==========================================&quot;
+      echo &quot;[$(date &#x27;+%Y-%m-%d %H:%M:%S&#x27;)] BACKUP INICIADO | HOST: $MAQUINA&quot;
+      echo &quot;------------------------------------------&quot;
+
+      if command -v mariadb-dump &gt;/dev/null 2&gt;&amp;1; then
+        for BANCO in db_games db_financas; do
+          ARQ=&quot;$PASTA/${BANCO}_${DATA}.sql.gz&quot;
+          mariadb-dump --single-transaction --routines --triggers &quot;$BANCO&quot; | gzip &gt; &quot;$ARQ&quot;
+          echo &quot;  [OK] DB   -&gt; $(basename &quot;$ARQ&quot;) ($(du -h &quot;$ARQ&quot; | cut -f1))&quot;
+        done
+      fi
+
+      if [ -d /var/www/uploads_loja ]; then
+        ARQ=&quot;$PASTA/uploads_${DATA}.tar.gz&quot;
+        tar -czf &quot;$ARQ&quot; -C /var/www uploads_loja
+        echo &quot;  [OK] FILE -&gt; $(basename &quot;$ARQ&quot;) ($(du -h &quot;$ARQ&quot; | cut -f1))&quot;
+      fi
+
+      REMOVIDOS=$(find &quot;$PASTA&quot; -type f -mtime +&quot;$DIAS_LOCAL&quot; -print -delete | wc -l)
+      echo &quot;  [INFO] Retencao local (${DIAS_LOCAL}d): ${REMOVIDOS} arquivo(s) removido(s)&quot;
+
+      az login --identity --only-show-errors &gt;/dev/null
+      az storage blob upload-batch \
+        --account-name &quot;$STORAGE_ACCOUNT&quot; \
+        --auth-mode login \
+        --destination &quot;$CONTAINER&quot; \
+        --destination-path &quot;$MAQUINA&quot; \
+        --source &quot;$PASTA&quot; \
+        --overwrite \
+        --only-show-errors &gt;/dev/null
+
+      echo &quot;  [OK] BLOB -&gt; $STORAGE_ACCOUNT/$CONTAINER/$MAQUINA&quot;
+      echo &quot;[$(date &#x27;+%Y-%m-%d %H:%M:%S&#x27;)] BACKUP FINALIZADO&quot;
+      echo &quot;==========================================&quot;
+
+# 5) Cron 23h, saida no log
+- name: Agendar backup diario as 23h
+  ansible.builtin.cron:
+    name: &quot;Backup gobirudo para Azure Blob&quot;
+    user: root
+    minute: &quot;0&quot;
+    hour: &quot;23&quot;
+    job: &quot;/usr/local/bin/backup-gobirudo.sh &gt;&gt; /var/log/backup-gobirudo.log 2&gt;&amp;1&quot;
+EOF
+wc -l ~/devops-lab-azure/ansible/roles/backup/tasks/main.yml</code></pre><p>Now append the backup play to the end of site.yml:</p><pre><code>cd ~/devops-lab-azure/ansible
+cat &gt;&gt; playbooks/site.yml &lt;&lt;&#x27;EOF&#x27;
+
+# 5) Backup SO de producao: (db OU web) E prd
+- name: Backup para Azure Blob (so PRD)
+  hosts: &quot;db:web:&amp;prd&quot;
+  become: true
+  roles:
+    - { role: backup, tags: backup }
+EOF
+ansible-playbook playbooks/site.yml --syntax-check</code></pre></div></details>
 <table class="stack"><thead><tr><th>Piece</th><th>How it is in the lab</th></tr></thead><tbody>
 <tr><td>What</td><td><code>db_games</code>, <code>db_financas</code> (consistent dump) and the covers folder</td></tr>
 <tr><td>When</td><td>Cron every day at 23:00 (SRV-DB and SRV-APP); log at <code>/var/log/backup-gobirudo.log</code></td></tr>
