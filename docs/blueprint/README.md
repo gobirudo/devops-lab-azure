@@ -12,4 +12,7 @@ https://blueprint.gobirudo.online (vhost estatico no SRV-EDGE).
   (fim da pagina, botao "Guias" no topo).
 - Painel "Meu lab": troca os nomes do guia (repo, VMs, IPs, RGs, dominio...) pelos do seu lab em
   todos os comandos, textos e no Copiar. Salvo so no navegador.
+- Botao PT/EN no topo: `en/index.html` e a versao em ingles (etapas, gaveta Entender, guias,
+  Meu lab, Revisar). A escolha fica salva no navegador. Comandos e numeracao iguais nas duas.
+  Ao publicar no EDGE, copiar tambem a pasta `en/`.
 - Todos os segredos do guia sao FALSOS. Nada real vive neste arquivo.

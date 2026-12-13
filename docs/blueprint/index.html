@@ -233,11 +233,13 @@ details.porque>div{padding:0 14px 10px}
 @media(max-width:520px){#ml label{grid-template-columns:1fr}}
 #ml .dica{margin:0 0 6px;font-size:13px;color:light-dark(#8a6500,#ffc928)}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>try{if(localStorage.getItem('bp13.lang')==='en'&&!/[?&]pt\b/.test(location.search))location.replace('en/index.html'+location.hash)}catch(e){}</script>
 </head>
 <body>
 <div id="bar"><div class="in">
 <b>Blueprint v13</b>
 <button class="bt" id="bVolta" disabled title="Volta para onde você estava antes do último salto">← Voltar <span id="nVolta"></span></button>
+<a class="bt" id="bLang" data-l="en" href="en/index.html" title="English version">EN</a>
 <button class="bt" id="bIdx" title="Atalho: tecla /">Ir para o tópico</button>
 <a class="bt" href="#guias" title="Guias Linux, Ansible e Docker">🐧 Guias</a>
 <button class="bt or" id="bCont">Continuar</button>
@@ -4610,5 +4612,6 @@ if(he){if(he.classList.contains('etapa'))openE(hid);else if(he.classList.contain
 else if(saved&&document.getElementById(saved))openE(saved,{scroll:false});
 }
 </script>
+<script>{const b=document.getElementById('bLang');b&&b.addEventListener('click',ev=>{ev.preventDefault();try{localStorage.setItem('bp13.lang',b.dataset.l)}catch(e){}location.href=b.getAttribute('href')+location.hash})}</script>
 </body>
 </html>
