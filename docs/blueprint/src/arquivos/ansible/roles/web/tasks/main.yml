@@ -1,0 +1,250 @@
+---
+# =====================================================
+# role web - SRV-APP e SRV-DEV-APP (a cozinha)
+# Apache recebe do Nginx e passa o PHP para o PHP-FPM
+# Dois sites no mesmo Apache, separados pelo NOME (ServerName)
+# =====================================================
+
+# 1) Apache + PHP-FPM + extensoes usadas pelos apps
+- name: Instalar Apache e PHP
+  ansible.builtin.apt:
+    name:
+      - apache2
+      - php-fpm
+      - php-mysql
+      - php-gd
+      - php-mbstring
+    state: present
+
+# 2) Liga o Apache ao PHP-FPM (creates = so faz 1 vez)
+- name: Ativar PHP-FPM no Apache
+  ansible.builtin.shell: a2enmod proxy_fcgi setenvif && a2enconf $(basename /etc/apache2/conf-available/php*-fpm.conf .conf)
+  args:
+    creates: /etc/apache2/mods-enabled/proxy_fcgi.load
+  notify: Reiniciar Apache
+
+# 3) Desliga o site de exemplo do Apache
+- name: Remover site padrao
+  ansible.builtin.file:
+    path: /etc/apache2/sites-enabled/000-default.conf
+    state: absent
+  notify: Reiniciar Apache
+
+# 4) Pastas fora do codigo: configs com senha, capas e sessoes
+- name: Criar pastas de config e dados
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.dono }}"
+    group: www-data
+    mode: "{{ item.modo }}"
+  loop:
+    - { path: /etc/gobirudo-games, dono: root, modo: "0750" }
+    - { path: /etc/gobirudo-finops, dono: root, modo: "0750" }
+    - { path: /var/www/uploads_loja, dono: www-data, modo: "0755" }
+    - { path: /var/lib/gobirudo-finops/sessoes, dono: www-data, modo: "0700" }
+
+# 5) Copia SO a pasta app/ de cada sistema (sem .git, sem sql)
+#    root e dono, www-data so LE (site invadido nao reescreve o codigo)
+- name: Copiar codigo dos apps
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../apps/{{ item.app }}/app/"
+    dest: "/var/www/{{ item.app }}/"
+    owner: root
+    group: www-data
+    mode: "u=rwX,g=rX,o="
+  loop:
+    - { app: dashgamer }
+    - { app: finops }
+
+# 6) Configs que o PHP le (senha vem do cofre; 0640 = root e www-data leem)
+- name: db.php do dashgamer
+  ansible.builtin.copy:
+    dest: /etc/gobirudo-games/db.php
+    owner: root
+    group: www-data
+    mode: "0640"
+    content: |
+      <?php
+      // Gerenciado pelo Ansible - NAO editar a mao
+      return [
+          'host'    => '{{ db_host }}',
+          'banco'   => 'db_games',
+          'usuario' => 'app_games',
+          'senha'   => '{{ vault_games_db_senha }}',
+      ];
+  no_log: true
+
+- name: db.php do finops
+  ansible.builtin.copy:
+    dest: /etc/gobirudo-finops/db.php
+    owner: root
+    group: www-data
+    mode: "0640"
+    content: |
+      <?php
+      // Gerenciado pelo Ansible - NAO editar a mao
+      return [
+          'host'    => '{{ db_host }}',
+          'banco'   => 'db_financas',
+          'usuario' => 'finops',
+          'senha'   => '{{ vault_finops_db_senha }}',
+      ];
+  no_log: true
+
+# Login do finops: guarda so o HASH da senha (nao a senha)
+# rounds=5000: rapido de conferir (656 mil rounds deixava o site lento)
+- name: login.php do finops
+  ansible.builtin.copy:
+    dest: /etc/gobirudo-finops/login.php
+    owner: root
+    group: www-data
+    mode: "0640"
+    content: |
+      <?php
+      // Gerenciado pelo Ansible - so o hash, nunca a senha
+      return [
+          'usuario' => 'juan',
+          'hash'    => '{{ vault_finops_login_senha | password_hash('sha512', 'finopssalt2026', rounds=5000) }}',
+          // Login com conta Entra (botao "Entrar com conta Microsoft")
+          // entra   = liga o botao (entra_login no group_vars do ambiente)
+          // edge_ip = IP do SRV-EDGE: so dele o PHP aceita o cabecalho X-Entra-Email
+          'entra'   => {{ entra_login | default(false) | bool | ternary('true', 'false') }},
+          'edge_ip' => '{{ hostvars[groups['edge'][0]]['ansible_host'] }}',
+      ];
+  no_log: true
+
+# Login Entra do admin do dashgamer (mesma ideia do finops, sem segredo)
+- name: entra.php do dashgamer
+  ansible.builtin.copy:
+    dest: /etc/gobirudo-games/entra.php
+    owner: root
+    group: www-data
+    mode: "0640"
+    content: |
+      <?php
+      // Gerenciado pelo Ansible - NAO editar a mao
+      // entra   = mostra o botao "Entrar com conta Microsoft" no /admin/login
+      // edge_ip = IP do SRV-EDGE: so dele o PHP aceita o cabecalho X-Entra-Email
+      return [
+          'entra'   => {{ entra_login | default(false) | bool | ternary('true', 'false') }},
+          'edge_ip' => '{{ hostvars[groups['edge'][0]]['ansible_host'] }}',
+      ];
+
+# 7) Um vhost por site. O Apache escolhe pelo nome pedido (ServerName).
+#    Licao aprendida: o 1o arquivo em ordem alfabetica vira o site padrao.
+#    dashgamer.conf vem antes de financas.conf, entao dashgamer e o padrao.
+- name: Vhost do dashgamer
+  ansible.builtin.copy:
+    dest: /etc/apache2/sites-available/dashgamer.conf
+    content: |
+      # Gerenciado pelo Ansible
+      <VirtualHost *:80>
+          ServerName {{ dominio_games }}
+          DocumentRoot /var/www/dashgamer
+          # Capas ficam FORA do codigo (deploy nao apaga)
+          Alias /uploads /var/www/uploads_loja
+          <Directory /var/www/uploads_loja>
+              Require all granted
+          </Directory>
+          ErrorLog ${APACHE_LOG_DIR}/dashgamer_error.log
+          CustomLog ${APACHE_LOG_DIR}/dashgamer_access.log combined
+      </VirtualHost>
+  notify: Reiniciar Apache
+
+- name: Vhost do finops
+  ansible.builtin.copy:
+    dest: /etc/apache2/sites-available/financas.conf
+    content: |
+      # Gerenciado pelo Ansible
+      <VirtualHost *:80>
+          ServerName {{ dominio_financas }}
+          DocumentRoot /var/www/finops
+          ErrorLog ${APACHE_LOG_DIR}/financas_error.log
+          CustomLog ${APACHE_LOG_DIR}/financas_access.log combined
+      </VirtualHost>
+  notify: Reiniciar Apache
+
+# 8) Liga os 2 sites (= a2ensite)
+- name: Ativar vhosts
+  ansible.builtin.file:
+    src: "/etc/apache2/sites-available/{{ item }}.conf"
+    dest: "/etc/apache2/sites-enabled/{{ item }}.conf"
+    state: link
+  loop:
+    - dashgamer
+    - financas
+  notify: Reiniciar Apache
+
+# 9) URLs limpas: /colecao em vez de /colecao.php (vale para os 2 apps)
+- name: Ligar mod_rewrite
+  ansible.builtin.command: a2enmod rewrite
+  args:
+    creates: /etc/apache2/mods-enabled/rewrite.load
+  notify: Reiniciar Apache
+
+- name: Regras de URL limpa
+  ansible.builtin.copy:
+    dest: /etc/apache2/conf-available/urls-limpas.conf
+    mode: "0644"
+    content: |
+      # Gerenciado pelo Ansible - URLs sem .php
+      # Um bloco igual para cada pasta de app (o for abaixo repete)
+      {% for app in ['dashgamer', 'finops'] %}
+      <Directory /var/www/{{ app }}>
+          RewriteEngine On
+          # 1) Pediu /pagina.php por GET? Manda (301) para /pagina
+          #    POST fica de fora: formulario de login continua funcionando
+          RewriteCond %{REQUEST_METHOD} =GET
+          RewriteCond %{THE_REQUEST} \s/+([^?\s]*?)\.php[\s?]
+          RewriteRule ^ /%1 [R=301,L,NE]
+          # 2) Pediu /pagina (e nao e pasta)? Entrega pagina.php por dentro
+          RewriteCond %{REQUEST_FILENAME} !-d
+          RewriteCond %{REQUEST_FILENAME}.php -f
+          RewriteRule ^(.+)$ $1.php [L]
+      </Directory>
+      {% endfor %}
+  notify: Reiniciar Apache
+
+- name: Ativar regras de URL limpa
+  ansible.builtin.file:
+    src: /etc/apache2/conf-available/urls-limpas.conf
+    dest: /etc/apache2/conf-enabled/urls-limpas.conf
+    state: link
+  ignore_errors: "{{ ansible_check_mode }}"
+  notify: Reiniciar Apache
+
+# 10) Seguranca do Apache (revisao de 11/12)
+#     zz- no nome: carrega DEPOIS do security.conf do Ubuntu e vence ele
+- name: Config de seguranca do Apache
+  ansible.builtin.copy:
+    dest: /etc/apache2/conf-available/zz-gobirudo-seguranca.conf
+    mode: "0644"
+    content: |
+      # Gerenciado pelo Ansible - revisao de seguranca
+      # Nao contar versao do Apache/sistema em erros e cabecalhos
+      ServerTokens Prod
+      ServerSignature Off
+      # Metodo TRACE desligado (so serve para debug e ataque)
+      TraceEnable Off
+      # Sem listagem de pasta (ex.: /css/ nao mostra a lista de arquivos)
+      <Directory /var/www/>
+          Options -Indexes
+      </Directory>
+      # Pasta de capas: so imagem. Mesmo que alguem consiga subir um .php
+      # aqui, o Apache NUNCA executa nem entrega (defesa extra)
+      <Directory /var/www/uploads_loja>
+          Options -Indexes -ExecCGI
+          <FilesMatch "\.(php|phtml|phar|php[0-9])$">
+              Require all denied
+          </FilesMatch>
+      </Directory>
+  notify: Reiniciar Apache
+
+- name: Ativar config de seguranca do Apache
+  ansible.builtin.file:
+    src: /etc/apache2/conf-available/zz-gobirudo-seguranca.conf
+    dest: /etc/apache2/conf-enabled/zz-gobirudo-seguranca.conf
+    state: link
+  ignore_errors: "{{ ansible_check_mode }}"
+  notify: Reiniciar Apache

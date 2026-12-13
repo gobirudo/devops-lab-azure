@@ -1,0 +1,326 @@
+<section class="parte" id="p4" data-n="Part 4" data-s="Git">
+<h2>Git and GitHub: the lab's registry office</h2>
+<p class="lead">Everything in the lab is born as text in a repository. In this Part you learn the full cycle a mid-level engineer uses every day: commit, branch, pull request, review, conflict, merge, rebase and how to undo things without panic.</p>
+
+<article class="etapa" id="e4-1" data-m="SRV-MGMT">
+<h3>Step 4.1 · Identity and the MGMT key on GitHub</h3>
+<details class="aula"><summary>Git vs GitHub: the local registry and the central registry</summary><div>
+<div class="analog"><div><b>Git</b>The registry office that lives on your computer. It records every version of every file, with author, date and reason.</div><div><b>GitHub</b>The central registry on the internet. All local registries sync with it.</div><div><b>push</b>Takes your records to the central one.</div><div><b>pull</b>Brings you what others recorded.</div><div><b>clone</b>The first full copy of the registry, with all its history.</div><div><b>commit</b>A stamped record: "I changed this, for this reason".</div></div>
+<p><b>Why it matters in DevOps:</b> if infrastructure is code, Git becomes the history of who changed what in production. It is your audit trail, your config backup and the pipeline trigger (Jenkins watches Git).</p>
+<p><b>Three kinds of key you will use:</b> your <b>user key</b> (MGMT reads and writes on GitHub, this step), the <b>deploy key</b> (Jenkins only reads one repo, Part 8) and the <b>token</b> (PAT, for HTTPS; we will not use it).</p>
+</div></details>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>git config --global user.name "gobirudo"
+git config --global user.email "SEU-EMAIL-DO-GITHUB"
+git config --global init.defaultBranch main
+git config --global pull.rebase false
+git config --global core.editor micro
+git config --list --global</code></pre>
+<div class="ler"><b>What it did:</b> wrote to <code>~/.gitconfig</code> who signs the commits, the default name of the main branch, that <code>pull</code> does a merge (the most predictable behavior to start with) and that the message editor is micro. <b>How to read:</b> the last command lists the 5 lines you just created. Replace <code>SEU-EMAIL-DO-GITHUB</code> with your GitHub email.</div></div>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>cat ~/.ssh/id_ed25519.pub</code></pre></div>
+<p>GitHub → your photo → <b>Settings → SSH and GPG keys → New SSH key</b> → title <code>SRV-MGMT</code> → paste the line → <b>Add SSH key</b>.</p>
+<div class="cmd"><pre><code>ssh -o StrictHostKeyChecking=accept-new -T git@github.com</code></pre>
+<div class="ler"><b>You should see:</b> <code>Hi gobirudo! You've successfully authenticated, but GitHub does not provide shell access.</code> The "but" is normal: GitHub only lets you use Git, it does not open a terminal.</div></div>
+<div class="pau">
+<div class="t"><p class="s">git@github.com: Permission denied (publickey)</p><p><b>Cause:</b> the public key was not registered, or the key of another machine was registered (wrong tab).</p><pre><code>hostname
+ls -l ~/.ssh/
+ssh -vT git@github.com 2&gt;&amp;1 | grep -E "Offering|Authenticated|denied"</code></pre><p><b>How to read:</b> <code>hostname</code> must say SRV-MGMT. <code>Offering public key: /home/labadmin/.ssh/id_ed25519</code> shows which key was offered. <b>Fix:</b> register again the output of <code>cat ~/.ssh/id_ed25519.pub</code> from this machine.</p></div>
+<div class="t"><p class="s">No such file: ~/.ssh/id_ed25519.pub</p><p><b>Cause:</b> MGMT does not have a key yet (it is created in Part 3).</p><pre><code>ssh-keygen -t ed25519 -C "ansible@SRV-MGMT" -N "" -f ~/.ssh/id_ed25519</code></pre></div>
+<div class="t"><p class="s">Commits show up on GitHub without your photo</p><p><b>Cause:</b> <code>user.email</code> is not an email registered on your GitHub account.</p><p><b>Fix:</b> use the account email or the <code>...@users.noreply.github.com</code> address shown in Settings → Emails. It only affects new commits.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e4-2" data-m="SRV-MGMT">
+<h3>Step 4.2 · Clone the repo and learn its structure</h3>
+<p>The <code>devops-lab-azure</code> repo keeps existing when you destroy the VMs: it is the source of truth. Destroying the lab = deleting machines; the knowledge stays in Git.</p>
+<div class="aviso"><b>NEW lab with another name? NEW empty repo, never the old one.</b> Cloning the previous lab's repo and pushing sends the new lab into it.
+<ol><li>Fill in the repo name in <b>⚙ My lab</b> (top of the page): the commands below already come out with it.</li>
+<li>GitHub → <b>+ → New repository</b> → name = the one in My lab → do <b>not</b> tick README, .gitignore or license (truly empty) → <b>Create</b>.</li>
+<li>Run the block below. With an empty repo it is normal to see <code>You appear to have cloned an empty repository</code> and for <code>git switch develop</code> to fail: the next block creates develop.</li>
+<li>Want to start from the old lab's files? Use the "Bring the old lab's files" block right after: it copies <b>without</b> the <code>.git</code> folder, so the old repo's history and address do not come along.</li></ol></div>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>git clone git@github.com:gobirudo/devops-lab-azure.git ~/devops-lab-azure
+cd ~/devops-lab-azure
+git remote -v
+git branch -a
+git switch develop
+tree -L 2 -d</code></pre>
+<div class="ler"><b>Before the 1st push, check the address:</b> <code>git remote -v</code> must show the <b>new</b> repo on both lines (fetch and push). If it shows the old one, fix it with <code>git remote set-url origin git@github.com:gobirudo/devops-lab-azure.git</code> (with the new name) before any push.<br><b>How to read <code>git branch -a</code>:</b> the line with <code>*</code> is the branch you are on. The <code>remotes/origin/...</code> lines are the branches that exist on GitHub (<code>origin</code> = nickname of the central repo). After the <code>switch</code>, <code>git status</code> says <code>On branch develop</code>.</div></div>
+<div class="cmd"><div class="lab">SRV-MGMT · new lab only: bring the old lab's files (replace NOME-DO-REPO-ANTIGO with the old repo name)</div><pre><code>git clone git@github.com:gobirudo/NOME-DO-REPO-ANTIGO.git /tmp/lab-antigo
+rsync -a --exclude .git /tmp/lab-antigo/ ~/devops-lab-azure/
+rm -rf /tmp/lab-antigo
+cd ~/devops-lab-azure
+grep -rl adminjuan . | xargs -r sed -i 's/adminjuan/labadmin/g'
+git remote -v
+git add .
+git status
+git commit -m "Lab novo: base copiada do lab anterior"
+git push -u origin main
+git switch -c develop
+git push -u origin develop</code></pre>
+<div class="ler"><b>What it did:</b> cloned the old repo into a temporary folder, copied everything <b>except</b> <code>.git</code> into the new repo and deleted the temporary folder. The <code>grep | sed</code> swaps the old lab's user (<code>adminjuan</code>) for the new lab's in every file (ansible.cfg, common role...). <b>Check before the push:</b> <code>git remote -v</code> shows the new repo, and <code>git status</code> does not list <code>.vault_pass</code> or dumps (the <code>.gitignore</code> came along). After the push, <code>develop</code> exists on GitHub and the <code>git switch develop</code> above works.</div></div>
+<table class="stack"><thead><tr><th>Folder</th><th>What it holds</th></tr></thead><tbody>
+<tr><td><code>apps/dashgamer</code>, <code>apps/finops</code></td><td>Code of the two sites (PHP) and the SQL of each one</td></tr>
+<tr><td><code>ansible/</code></td><td>Inventory, variables, vault and roles: the infrastructure</td></tr>
+<tr><td><code>Jenkinsfile</code> (at the ROOT)</td><td>The pipeline's work order</td></tr>
+<tr><td><code>docs/</code></td><td>Diagram and documentation</td></tr>
+</tbody></table>
+<div class="porque"><b>Why a monorepo?</b> App and infra in the same place: a single PR changes the code and the config it needs, and Jenkins tests everything together. In large companies it is common to split them (app repo and infra repo); for a small team the monorepo is simpler.</div>
+<div class="pau">
+<div class="t"><p class="s">ERROR: Repository not found</p><p><b>Cause:</b> private repo and the key has no access, or the name is wrong.</p><pre><code>ssh -T git@github.com</code></pre><p>If <code>Hi gobirudo</code> shows up, check the exact repo name on GitHub (case matters).</p></div>
+<div class="t real"><p class="s">I almost pushed the new lab into the old repo</p><p><b>Cause:</b> you cloned the previous lab's repo instead of creating a new one. <code>origin</code> points to the old one.</p><pre><code>git remote -v
+git remote set-url origin git@github.com:gobirudo/NOME-DO-REPO-NOVO.git
+git remote -v</code></pre><p><b>How to read:</b> the second <code>git remote -v</code> must show the new name. If the push already happened, do not delete anything in the old repo: open the new repo, push to it and then revert the commit in the old one with <code>git revert</code>.</p></div>
+<div class="t"><p class="s">The clone asks for username and password</p><p><b>Cause:</b> you used the <code>https://</code> URL. GitHub has not accepted passwords since 2021.</p><pre><code>git remote -v
+git remote set-url origin git@github.com:gobirudo/devops-lab-azure.git</code></pre></div>
+<div class="t"><p class="s">fatal: invalid reference: develop</p><p><b>Cause:</b> develop does not exist on GitHub yet (new repo).</p><pre><code>git switch -c develop
+git push -u origin develop</code></pre><p><b>What it did:</b> created develop from main and published it. The <code>-u</code> links your develop to GitHub's, so the next <code>git push</code> and <code>git pull</code> need no name.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e4-3" data-m="SRV-MGMT">
+<h3>Step 4.3 · .gitignore and secrets out of the repo</h3>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>cd ~/devops-lab-azure
+cat &gt; .gitignore &lt;&lt;'EOF'
+# =====================================================
+# .gitignore - o que o Git NUNCA deve registrar
+# Um padrao por linha. * = qualquer coisa
+# =====================================================
+# Senha do cofre do Ansible (abre todos os segredos)
+.vault_pass
+*.vault_pass
+# Logs e restos de execucao do Ansible
+*.log
+*.retry
+# Dumps e backups: dado real de usuario nao vai pro GitHub
+*.sql.gz
+*.tar.gz
+migracao/
+# Chaves privadas que alguem copie por engano para o repo
+*.pem
+id_ed25519
+EOF
+git check-ignore -v .vault_pass teste.sql.gz
+git status</code></pre>
+<div class="ler"><b>How to read <code>check-ignore</code>:</b> each line says which rule caught the file, e.g. <code>.gitignore:6:.vault_pass  .vault_pass</code> (file:line:rule). If nothing shows up, the file is <b>not</b> being ignored. <code>git status</code> should show <code>.gitignore</code> as modified or new.</div></div>
+<details class="aula"><summary>Where each secret lives (and what to do if it leaks)</summary><div>
+<table class="stack"><thead><tr><th>Secret</th><th>Where it lives</th><th>In Git?</th></tr></thead><tbody>
+<tr><td>Database passwords, Entra client secret</td><td><code>vault.yml</code> encrypted by Ansible Vault</td><td>Yes, but encrypted (starts with <code>$ANSIBLE_VAULT</code>)</td></tr>
+<tr><td>Password that opens the vault</td><td><code>~/.vault_pass</code> on MGMT and a credential in Jenkins</td><td>Never</td></tr>
+<tr><td>Private SSH keys</td><td><code>~/.ssh/</code> on each machine and a credential in Jenkins</td><td>Never</td></tr>
+<tr><td>Entra IDs (tenant, client id)</td><td><code>vars.yml</code></td><td>Yes: they identify, they do not authenticate</td></tr>
+</tbody></table>
+<p><b>Leaked?</b> Git remembers everything: deleting the file in a new commit does <b>not</b> remove the secret from history. The golden rule is to <b>rotate</b> (create a new password and invalidate the old one). Cleaning history (<code>git filter-repo</code>) is the second step, never the first.</p>
+<p><b>Intune analogy:</b> it is like a leaked certificate: you do not "delete the email", you revoke it and issue another.</p>
+</div></details>
+<div class="pau">
+<div class="t"><p class="s">I added it to .gitignore but the file keeps showing up</p><p><b>Cause:</b> the file had already been committed. .gitignore only applies to files Git does not know yet.</p><pre><code>git rm --cached .vault_pass
+git commit -m "para de rastrear .vault_pass"</code></pre><p><b>What it did:</b> removed it from Git without deleting it from disk. If it was a secret, <b>rotate</b> it.</p></div>
+<div class="t real"><p class="s">vault.yml went up unencrypted (or with COLE_O_... inside)</p><p><b>Cause:</b> the file was created with <code>cat</code> or <code>micro</code> instead of <code>ansible-vault create/edit</code>.</p><pre><code>head -1 ansible/inventories/group_vars/*/vault.yml
+grep -rn "COLE_O" ansible/</code></pre><p><b>How to read:</b> every line from <code>head</code> must start with <code>$ANSIBLE_VAULT;1.1;AES256</code>. <b>Fix:</b> <code>ansible-vault encrypt</code> the file and rotate what was in plain text.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e4-4" data-m="SRV-MGMT">
+<h3>Step 4.4 · The daily cycle: status, add, commit, push, pull</h3>
+<details class="aula"><summary>Git's three areas (the desk, the outbox and the registry)</summary><div>
+<div class="diag"><svg viewBox="0 0 760 150" width="760" role="img" aria-label="Git's three areas"><style>.b3{fill:var(--pn2);stroke:var(--ink);stroke-width:1.5}.t3{fill:var(--ink);font:600 15px Geist,sans-serif}.s3{fill:var(--mut);font:12px "Geist Mono",monospace}.a3{stroke:#ff4f00;stroke-width:2.5;marker-end:url(#a3)}</style><defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff4f00"/></marker></defs>
+<rect class="b3" x="5" y="30" width="160" height="80" rx="8"/><text class="t3" x="18" y="60">Folder (desk)</text><text class="s3" x="18" y="82">working tree</text>
+<rect class="b3" x="205" y="30" width="160" height="80" rx="8"/><text class="t3" x="218" y="60">Staging</text><text class="s3" x="218" y="82">outbox</text>
+<rect class="b3" x="405" y="30" width="160" height="80" rx="8"/><text class="t3" x="418" y="60">Local repo</text><text class="s3" x="418" y="82">home registry</text>
+<rect class="b3" x="605" y="30" width="150" height="80" rx="8"/><text class="t3" x="618" y="60">GitHub</text><text class="s3" x="618" y="82">central registry</text>
+<line class="a3" x1="165" y1="70" x2="202" y2="70"/><line class="a3" x1="365" y1="70" x2="402" y2="70"/><line class="a3" x1="565" y1="70" x2="602" y2="70"/>
+<text class="s3" x="168" y="22">git add</text><text class="s3" x="362" y="22">git commit</text><text class="s3" x="565" y="22">git push</text>
+<text class="s3" x="540" y="140">git pull brings it back</text>
+</svg></div>
+<p><b>Why does staging exist?</b> So you choose what goes into each commit. Changed 5 files but only 2 are about the same thing? <code>git add</code> those 2, commit, then the other 3 in another commit. Small commits about one thing are easy to review and to undo.</p>
+<p><b>A good commit message:</b> verb + what: <code>Add fail2ban to the common role</code>. Bad: <code>tweaks</code>, <code>test</code>, <code>asdf</code>. Many companies use the <i>Conventional Commits</i> pattern: <code>feat: ...</code>, <code>fix: ...</code>, <code>docs: ...</code>.</p>
+</div></details>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>cd ~/devops-lab-azure
+git status
+git diff
+git add .gitignore
+git status
+git commit -m "Adiciona .gitignore com segredos e dumps"
+git log --oneline --graph -5
+git push</code></pre>
+<div class="ler"><b>How to read <code>git status</code>:</b> <code>Changes not staged</code> = you touched the desk but did not put it in the box. <code>Changes to be committed</code> = it is in the box (staging). <code>Untracked files</code> = a new file Git has never seen. <code>Your branch is ahead of 'origin/develop' by 1 commit</code> = you have a commit GitHub does not have yet: the push is missing.<br><b>How to read <code>git diff</code>:</b> green <code>+</code> lines came in, red <code>-</code> lines went out. <b>How to read <code>log --graph</code>:</b> each line is a commit (short code + message), newest on top; <code>(HEAD -&gt; develop, origin/develop)</code> shows where you are and where GitHub is.</div></div>
+<div class="porque"><b>Mid-level habit:</b> <code>git status</code> before <code>git add .</code>, always. It is the moment to spot a file that should not go (dump, password, file in the wrong place).</div>
+<div class="pau">
+<div class="t real"><p class="s">I committed but Jenkins keeps using the old file</p><p><b>Cause:</b> you were in another folder (e.g. inside <code>ansible/</code>) and created a new file with the same name there, instead of editing the one at the root. That is what happened with the Jenkinsfile.</p><pre><code>pwd
+git status --short
+git rev-parse --show-toplevel
+grep -c ALVO Jenkinsfile</code></pre><p><b>How to read:</b> <code>--short</code> shows the path of each changed file (<code>?? ansible/Jenkinsfile</code> gives the mistake away). <code>--show-toplevel</code> tells you the repo root. <b>Fix:</b> delete the wrong file (<code>rm ansible/Jenkinsfile</code>, or <code>git rm</code> if it was already committed) and edit the one at the root.</p></div>
+<div class="t"><p class="s">! [rejected] develop -&gt; develop (fetch first)</p><p><b>Cause:</b> GitHub has commits you do not have (a PR merge, for example). Git refuses to wipe out other people's work.</p><pre><code>git pull
+git push</code></pre><p>If the pull opens micro asking for a merge message, just Ctrl+S and Ctrl+Q.</p></div>
+<div class="t"><p class="s">Author identity unknown / Please tell me who you are</p><p><b>Cause:</b> the <code>git config</code> from <a href="#e4-1">Step 4.1</a> is missing on this machine.</p></div>
+<div class="t"><p class="s">nothing to commit, working tree clean</p><p><b>Cause:</b> there is no change: either you already committed, or you edited the file in another folder or machine. Check <code>hostname</code> and <code>pwd</code>.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e4-5" data-m="SRV-MGMT">
+<h3>Step 4.5 · Branches and the develop / main flow</h3>
+<details class="aula"><summary>GitFlow, trunk-based and why this lab uses develop and main</summary><div>
+<div class="diag"><svg viewBox="0 0 760 170" width="760" role="img" aria-label="Branch flow"><style>.l{stroke-width:3;fill:none}.c{stroke:var(--bg);stroke-width:2}.tl{fill:var(--ink);font:600 14px Geist,sans-serif}.sl{fill:var(--mut);font:12px "Geist Mono",monospace}</style>
+<text class="tl" x="5" y="35">main</text><text class="tl" x="5" y="90">develop</text><text class="tl" x="5" y="148">feature/x</text>
+<path class="l" stroke="var(--ink)" d="M90 30 H750"/><path class="l" stroke="#ff4f00" d="M90 85 H750"/><path class="l" stroke="var(--mut)" d="M200 85 C230 85 230 143 260 143 H420 C450 143 450 85 480 85"/>
+<path class="l" stroke="#ff4f00" d="M560 85 C590 85 590 30 620 30"/>
+<circle class="c" cx="120" cy="30" r="8" fill="var(--ink)"/><circle class="c" cx="620" cy="30" r="8" fill="var(--ink)"/>
+<circle class="c" cx="150" cy="85" r="8" fill="#ff4f00"/><circle class="c" cx="480" cy="85" r="8" fill="#ff4f00"/><circle class="c" cx="560" cy="85" r="8" fill="#ff4f00"/>
+<circle class="c" cx="300" cy="143" r="8" fill="var(--mut)"/><circle class="c" cx="380" cy="143" r="8" fill="var(--mut)"/>
+<text class="sl" x="290" y="125">commits</text><text class="sl" x="420" y="112">PR + merge → DEV</text><text class="sl" x="600" y="55">PR develop→main → PRD</text>
+</svg></div>
+<table class="stack"><thead><tr><th>Branch</th><th>What it is for</th><th>Who publishes</th></tr></thead><tbody>
+<tr><td><code>main</code></td><td>What is in production. Only changes through a PR.</td><td>Jenkins → PRD</td></tr>
+<tr><td><code>develop</code></td><td>Integration: what goes into the next deploy.</td><td>Jenkins → DEV</td></tr>
+<tr><td><code>feature/nome</code></td><td>One isolated change. Born from develop, comes back through a PR.</td><td>Nobody (only your test)</td></tr>
+<tr><td><code>hotfix/nome</code></td><td>Urgent fix born from main.</td><td>Goes back to main and develop</td></tr>
+</tbody></table>
+<p><b>GitFlow</b> (this lab) has long-lived branches per environment: easy to understand and it matches DEV and PRD. <b>Trunk-based</b> (common in mature teams) has only main, very short branches and feature flags; it requires strong automated tests. <b>Interview line:</b> "I used a simplified GitFlow because each long-lived branch represents an environment, and the approval for production is merging the develop → main PR."</p>
+<div class="analog"><div><b>Intune analogy</b>develop = pilot ring (test group); main = production ring. You only promote the policy after seeing the pilot work.</div></div>
+</div></details>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>cd ~/devops-lab-azure
+git switch develop
+git pull
+git switch -c feature/readme-azure
+echo "Lab DevOps no Azure: Git, Ansible, Jenkins, Nginx e Entra ID." &gt;&gt; README.md
+git add README.md
+git commit -m "docs: descreve o lab no README"
+git push -u origin feature/readme-azure</code></pre>
+<div class="ler"><b>What it did:</b> updated develop, created the <code>feature/readme-azure</code> branch from it (<code>-c</code> = create), changed a file, committed and published the new branch. <b>How to read:</b> the push ends with a link <code>Create a pull request for 'feature/readme-azure' on GitHub by visiting: https://github.com/...</code>. That is the one you open in the next step.</div></div>
+<div class="pau">
+<div class="t"><p class="s">error: Your local changes would be overwritten by checkout</p><p><b>Cause:</b> you have uncommitted changes and switching branches would overwrite them.</p><pre><code>git stash
+git switch develop
+git stash pop</code></pre><p><b>What it did:</b> <code>stash</code> puts the changes in a drawer, you switch branches and <code>pop</code> takes them out of the drawer. Or simply commit first.</p></div>
+<div class="t"><p class="s">I made commits on develop (or main) that should be on a feature</p><p><b>Cause:</b> you forgot the <code>switch -c</code>. If you have not pushed yet:</p><pre><code>git switch -c feature/conserto
+git switch develop
+git reset --hard origin/develop
+git switch feature/conserto</code></pre><p><b>What it did:</b> the new branch keeps the commits; develop goes back to matching GitHub. Only use <code>reset --hard</code> like this, with the commits saved on another branch.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e4-6" data-m="GitHub">
+<h3>Step 4.6 · Pull request, review and merge</h3>
+<p>Open the link from the push (or GitHub → <b>Pull requests → New</b>). Check at the top: <b>base: develop ← compare: feature/readme-azure</b>.</p>
+<ol>
+<li>A clear title (it becomes the merge commit). Description: what changes, why, how to test.</li>
+<li><b>Files changed</b> tab: review it as if someone else wrote it. Click the <b>+</b> next to a line to comment.</li>
+<li><b>Create pull request</b>. Then <b>Squash and merge</b> → <b>Confirm</b> → <b>Delete branch</b>.</li>
+<li>Check that the PR changed to <b>Merged</b> (purple). Open (green) went nowhere.</li>
+</ol>
+<div class="cmd"><div class="lab">SRV-MGMT, after the merge</div><pre><code>git switch develop
+git pull
+git branch -D feature/readme-azure
+git fetch --prune
+git log --oneline -3</code></pre>
+<div class="ler"><b>What it did:</b> brought the merge into your develop, deleted the local branch and <code>--prune</code> cleaned the reference to the branch deleted on GitHub. <code>-D</code> is needed because squash creates a new commit, so Git does not see the branch as "already merged". The log shows the PR commit on top.</div></div>
+<details class="aula"><summary>What a PR really is, and the 3 merge buttons</summary><div>
+<p>A pull request is a <b>change request with review</b>. It is the equivalent of an ITIL <i>change request</i>: someone proposes, someone else reviews, there is a record of why, and only then the change goes in. In a team, the PR is where bugs, forgotten passwords and bad decisions are caught, before they reach production.</p>
+<table class="stack"><thead><tr><th>Button</th><th>What it does</th><th>When to use</th></tr></thead><tbody>
+<tr><td>Create a merge commit</td><td>Joins keeping all commits and creates a "merge" commit</td><td>develop → main (keeps each feature's history)</td></tr>
+<tr><td>Squash and merge</td><td>Squashes all the PR's commits into one</td><td>feature → develop (clean history, 1 commit per change)</td></tr>
+<tr><td>Rebase and merge</td><td>Replays each commit on top of the base, without a merge commit</td><td>Teams that want linear history with detailed commits</td></tr>
+</tbody></table>
+<p><b>A good review:</b> comments on the code, not the person; explains why; separates blocking ("this leaks the password") from suggestion ("better name"). <b>Request changes</b> blocks, <b>Approve</b> releases, <b>Comment</b> is neutral.</p>
+</div></details>
+<div class="pau">
+<div class="t real"><p class="s">I thought I merged, but the change did not arrive</p><p><b>Cause:</b> the PR stayed open (it happened with PR #2 of the old lab).</p><p><b>Diagnosis:</b> GitHub → Pull requests → filter <code>is:pr is:open</code>. On MGMT: <code>git fetch</code> and then <code>git log origin/main --oneline -3</code>.</p></div>
+<div class="t"><p class="s">The PR shows dozens of commits that are not mine</p><p><b>Cause:</b> the feature was born from main instead of develop (or the PR base is wrong).</p><p><b>Fix:</b> on the PR, click <b>Edit</b> next to the title and change the base to <code>develop</code>.</p></div>
+<div class="t"><p class="s">This branch has conflicts that must be resolved</p><p><b>Cause:</b> someone changed the same lines on the base. See <a href="#e4-8">Step 4.8</a>.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e4-7" data-m="GitHub">
+<h3>Step 4.7 · Protect main (nobody publishes without a PR)</h3>
+<p>GitHub → repo → <b>Settings → Rules → Rulesets → New ruleset → New branch ruleset</b>.</p>
+<ol>
+<li>Name: <code>protege-main</code> · Enforcement: <b>Active</b>.</li>
+<li>Target branches → <b>Add target → Include by pattern</b> → <code>main</code>.</li>
+<li>Tick: <b>Restrict deletions</b>, <b>Block force pushes</b>, <b>Require a pull request before merging</b> (Required approvals: <b>0</b>, because you work alone and GitHub does not let you approve your own PR).</li>
+<li><b>Create</b>. Repeat for <code>develop</code> if you want to force PRs there too.</li>
+</ol>
+<div class="cmd"><div class="lab">SRV-MGMT (test: it must FAIL)</div><pre><code>git switch main
+git pull
+git commit --allow-empty -m "teste de protecao"
+git push</code></pre>
+<div class="ler"><b>You should see:</b> <code>remote: error: GH013: Repository rule violations found</code> and <code>Changes must be made through a pull request</code>. That is success. Undo the local commit with <code>git reset --hard origin/main</code> and go back with <code>git switch develop</code>.</div></div>
+<div class="porque"><b>Why:</b> main is production. Branch protection turns a "team agreement" into a technical rule: not even the repo owner publishes without a PR. In companies you add <b>required status checks</b> (CI must pass) and <b>CODEOWNERS</b> (who must approve each folder).</div>
+<div class="pau">
+<div class="t"><p class="s">The rule was created but the push to main went through</p><p><b>Cause:</b> on a <b>private</b> repo with a Free account, rulesets and branch protection may show up but not be enforced (they are paid features for private repos).</p><p><b>Fix:</b> check the yellow warning at the top of the Rules screen. Without a paid plan, follow the agreement by hand and say so in the interview: "in a company I would enable a ruleset with required PR and CI status check".</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e4-8" data-m="SRV-MGMT">
+<h3>Step 4.8 · Cause and resolve a conflict</h3>
+<p>A conflict is not an error: it is Git saying "two people changed the same line, you decide". Let's create one on purpose.</p>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>cd ~/devops-lab-azure
+git switch develop
+git switch -c feature/a
+sed -i '1s/.*/# Lab DevOps (versao A)/' README.md
+git commit -am "titulo A"
+git switch develop
+git switch -c feature/b
+sed -i '1s/.*/# Lab DevOps (versao B)/' README.md
+git commit -am "titulo B"
+git merge feature/a</code></pre>
+<div class="ler"><b>You should see:</b> <code>CONFLICT (content): Merge conflict in README.md</code> and <code>Automatic merge failed</code>. <code>-am</code> = add the already known files + message.</div></div>
+<div class="cmd"><pre><code>git status
+micro README.md</code></pre>
+<div class="ler"><b>In the file you see:</b><br><code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</code> → your version (feature/b)<br><code>=======</code> → divider<br><code>&gt;&gt;&gt;&gt;&gt;&gt;&gt; feature/a</code> → the incoming version<br>Delete the 3 marker lines and keep the final text you want (one, the other or a mix). Ctrl+S, Ctrl+Q.</div></div>
+<div class="cmd"><pre><code>grep -n '&lt;&lt;&lt;&lt;&lt;&lt;&lt;\|&gt;&gt;&gt;&gt;&gt;&gt;&gt;' README.md
+git add README.md
+git commit -m "resolve conflito do titulo"
+git log --oneline --graph -5
+git switch develop
+git branch -D feature/a feature/b</code></pre>
+<div class="ler"><b>How to read:</b> <code>grep</code> must show nothing (a leftover marker = broken file). <code>--graph</code> shows the two lines joining. The practice branches are deleted with <code>-D</code> (force, because they never went into develop).</div></div>
+<div class="pau">
+<div class="t"><p class="s">I committed with &lt;&lt;&lt;&lt;&lt;&lt;&lt; inside and Jenkins broke on php -l</p><p><b>Cause:</b> a forgotten conflict marker. In PHP it becomes a syntax error; in YAML, an Ansible error.</p><pre><code>grep -rn '^&lt;&lt;&lt;&lt;&lt;&lt;&lt;\|^&gt;&gt;&gt;&gt;&gt;&gt;&gt;' apps ansible</code></pre><p>Fix the file and make a new commit.</p></div>
+<div class="t"><p class="s">I got lost in the middle of the merge and want to go back to the start</p><pre><code>git merge --abort</code></pre><p>Puts everything back to before <code>git merge</code>. Nothing lost.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e4-9" data-m="SRV-MGMT">
+<h3>Step 4.9 · Rebase and how to undo anything</h3>
+<details class="aula"><summary>Merge vs rebase, no mystery</summary><div>
+<p><b>Merge</b> joins two histories and records the meeting point (a merge commit). Nothing is rewritten. <b>Rebase</b> takes your commits and <i>replays</i> them on top of the newest base, as if you had just started. It ends up linear, but the commits get new codes: it is rewritten history.</p>
+<p><b>Golden rule:</b> rebase only on a branch that is <b>yours</b> and nobody else uses. Never on <code>main</code> or <code>develop</code>, which others have already pulled.</p>
+<pre><code>git switch feature/minha
+git fetch
+git rebase origin/develop
+git push --force-with-lease</code></pre>
+<p><b>What it did:</b> updated your feature with what went into develop, without a merge commit. <code>--force-with-lease</code> is the "polite" force push: it refuses if someone touched the remote branch after your last fetch.</p>
+</div></details>
+<table class="stack"><thead><tr><th>Situation</th><th>Command</th><th>Rewrites history?</th></tr></thead><tbody>
+<tr><td>I broke a file and did not commit</td><td><code>git restore arquivo</code></td><td>No</td></tr>
+<tr><td>I ran <code>add</code> by mistake</td><td><code>git restore --staged arquivo</code></td><td>No</td></tr>
+<tr><td>Wrong message on the last commit (no push)</td><td><code>git commit --amend</code></td><td>Yes (local only)</td></tr>
+<tr><td>I want to undo the last commit (no push), keeping the changes</td><td><code>git reset --soft HEAD~1</code></td><td>Yes (local only)</td></tr>
+<tr><td>A commit already published broke production</td><td><code>git revert CODIGO</code></td><td>No: creates a commit that undoes it</td></tr>
+<tr><td>I lost a commit (wrong reset)</td><td><code>git reflog</code> and then <code>git reset --hard CODIGO</code></td><td>Recovers</td></tr>
+</tbody></table>
+<div class="porque"><b>Why <code>revert</code> in production:</b> it deletes nothing, it only adds a "reverse" commit. The protected main accepts it, Jenkins publishes it, and history shows what happened. It is the auditable rollback.</div>
+<div class="cmd"><div class="lab">SRV-MGMT (revert practice)</div><pre><code>git switch develop
+git log --oneline -3
+git revert --no-edit HEAD
+git log --oneline -3
+git push</code></pre>
+<div class="ler"><b>How to read:</b> a new commit <code>Revert "..."</code> appears on top. The original commit is still there below. If you want the change back, revert the revert.</div></div>
+<div class="pau">
+<div class="t"><p class="s">I ran reset --hard and lost work</p><pre><code>git reflog -10</code></pre><p><b>How to read:</b> each line is a place where HEAD has been, e.g. <code>a1b2c3d HEAD@{2}: commit: minha mudanca</code>. Copy the code and run <code>git reset --hard a1b2c3d</code>. The reflog keeps about 90 days, only on your machine.</p></div>
+<div class="t"><p class="s">After the rebase the push is refused (non-fast-forward)</p><p><b>Cause:</b> expected: the commits changed codes. On your own branch: <code>git push --force-with-lease</code>. On a shared branch: stop, undo with <code>git reflog</code> and use merge.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e4-r" data-m="Review">
+<h3>Part 4 review · Interview and what you learned</h3>
+<details class="q"><summary>What is the difference between Git and GitHub?</summary><p>Git is local version control; GitHub is the service that hosts the central repository and adds PRs, reviews and permissions.</p></details>
+<details class="q"><summary>What happens on git add, commit and push?</summary><p>add puts the change in staging, commit records a version in the local repo, push sends the commits to the remote.</p></details>
+<details class="q"><summary>git fetch vs git pull?</summary><p>fetch only downloads what is new on the remote; pull is fetch plus a merge into your branch.</p></details>
+<details class="q"><summary>Merge vs rebase?</summary><p>Merge joins while keeping history; rebase replays commits on top of the base and rewrites history, so only on your own branch.</p></details>
+<details class="q"><summary>A commit broke production. What do you do?</summary><p>git revert the commit, through a PR to main, and the pipeline publishes the rollback in an auditable way.</p></details>
+<details class="q"><summary>A password was committed. Now what?</summary><p>I rotate the password immediately, then remove it from the repo and, if needed, from history with git filter-repo.</p></details>
+<details class="q"><summary>Why protect main?</summary><p>So no change reaches production without a PR, review and CI, neither by mistake nor by the owner.</p></details>
+<details class="q"><summary>How does the branch flow in your lab work?</summary><p>feature is born from develop, a PR to develop publishes to DEV, a develop to main PR publishes to PRD.</p></details>
+<p><b>What you learned</b></p>
+<ul class="apr"><li>Local Git vs central GitHub</li><li>The 3 areas: desk, staging, repo</li><li>Small commits with a good message</li><li>.gitignore and where each secret lives</li><li>GitFlow: feature → develop → main</li><li>PR, review and the 3 kinds of merge</li><li>Branch protection with a ruleset</li><li>Resolving a conflict by the markers</li><li>Rebase only on your own branch</li><li>revert for rollback, reflog for rescue</li></ul>
+</article>
+</section>

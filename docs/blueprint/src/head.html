@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blueprint DevOps v13</title>
+<meta name="claude:search" content="Guia interativo de estudo para montar do zero um lab DevOps no Azure: rede pelo portal, Git e GitHub, Ansible, Jenkins multibranch, Nginx com HTTPS, login Entra ID, backup e seguranca. Cada etapa recolhe, pode ser marcada como feita e tem um painel de troubleshooting. Tem indice com busca, botao voltar e barra de progresso, no estilo de um manual tecnico.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9eaec,#141517);--pn:light-dark(#fff,#1c1d20);--pn2:light-dark(#f4f5f6,#232428);
+--ink:light-dark(#111,#ececec);--mut:light-dark(#555a61,#a3a7ad);--ln:light-dark(#cfd2d6,#33353a);
+--or:#ff4f00;--or2:light-dark(#c63d00,#ff7a3d);--ok:light-dark(#0f7b3f,#4cc483);--bad:light-dark(#b3261e,#ff8a80);
+--code:light-dark(#16171a,#0c0d0f);--codeink:#e6e6e6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:120px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--or2)}
+code{font:0.92em "Geist Mono",ui-monospace,monospace;overflow-wrap:anywhere;background:var(--pn2);padding:1px 5px;border-radius:4px}
+pre{overflow-x:auto;background:var(--code);color:var(--codeink);padding:14px 16px;border-radius:8px;font:14px/1.5 "Geist Mono",ui-monospace,monospace;margin:0}
+pre code{background:none;padding:0;color:inherit;overflow-wrap:normal}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+th,td{border-bottom:1px solid var(--ln);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mut)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+
+/* barra fixa */
+#bar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--ln)}
+#bar .in{max-width:1240px;margin:auto;padding:8px max(16px,3vw);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#bar b{font-weight:700;margin-right:auto;font-size:17px}
+.bt{min-height:44px;padding:0 14px;border:1px solid var(--ln);background:var(--pn);border-radius:8px;display:inline-flex;align-items:center;gap:6px}
+.bt:hover{border-color:var(--ink)}
+.bt.or{background:var(--or);border-color:var(--or);color:#fff;font-weight:600}
+.bt[disabled]{opacity:.45;cursor:default}
+@media(max-width:520px){#bar b{display:none}#bar .in{justify-content:flex-end}.bt{padding:0 10px}}
+#prog{height:4px;background:var(--ln)}#prog i{display:block;height:100%;background:var(--or);width:0;transition:width .3s}
+
+/* topo: instrumento */
+header.top{max-width:1240px;margin:auto;padding:28px max(16px,3vw) 8px}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 10px;font-weight:700;letter-spacing:-.02em}
+.sub{color:var(--mut);max-width:70ch;margin:0 0 22px}
+#read{display:flex;flex-wrap:wrap;gap:6px 28px;align-items:baseline;margin-bottom:10px}
+#read .n{font-size:clamp(40px,7vw,64px);font-weight:700;line-height:1}
+#read .n small{font-size:.4em;color:var(--mut);font-weight:500}
+#read .nx{font-size:17px}
+#scale{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-top:2px solid var(--ink);margin:18px 0 6px;padding-top:0}
+#scale button{background:none;border:0;padding:10px 2px 6px;text-align:left;position:relative;min-height:64px;display:flex;flex-direction:column;gap:4px}
+#scale button::before{content:"";position:absolute;top:0;left:0;width:2px;height:14px;background:var(--ink)}
+#scale button .f{height:6px;background:var(--ln);margin-top:10px;border-radius:3px;overflow:hidden}
+#scale button .f i{display:block;height:100%;background:var(--or)}
+#scale button span{font:600 13px "Geist Mono",monospace}
+#scale button em{font-style:normal;font-size:13px;color:var(--mut);line-height:1.2;display:block}
+#scale button.cur span{color:var(--or2)}
+#scale button.opt span{color:var(--mut)}
+@media(max-width:760px){#scale button em{display:none}#scale button{min-height:48px}}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mut);font-size:14px;margin:8px 0 0}
+
+/* conteudo */
+main{max-width:1240px;margin:auto;padding:10px max(16px,3vw) 80px}
+.faixa{margin:34px 0 10px;padding:14px 18px;background:var(--ink);color:var(--bg);border-radius:10px;font-weight:600}
+.parte{background:var(--pn);border:1px solid var(--ln);border-radius:12px;margin:14px 0;overflow:hidden}
+.parte>.ph{width:100%;display:flex;gap:14px;align-items:center;background:none;border:0;padding:16px 18px;text-align:left;min-height:64px}
+.ph .no{font:600 15px "Geist Mono",monospace;color:var(--or2);flex:none;width:5.6em;white-space:nowrap}@media(max-width:600px){.ph .no{width:auto}}
+.ph .tt{font-size:clamp(18px,2.4vw,22px);font-weight:700;line-height:1.2;flex:1}
+.ph .ct{font:500 14px "Geist Mono",monospace;color:var(--mut);flex:none}
+.ph .ch{flex:none;transition:transform .2s}
+.parte.open>.ph .ch{transform:rotate(90deg)}
+.parte>.pb{display:none;padding:0 18px 18px}
+.parte.open>.pb{display:block}
+.parte.feita>.ph .no::after{content:" ✓";color:var(--ok)}
+.lead{color:var(--mut);max-width:75ch;margin:0 0 12px}
+.etapa{border:1px solid var(--ln);border-radius:10px;margin:10px 0;background:var(--pn)}
+.etapa.open{border-color:var(--ink);box-shadow:0 2px 0 var(--ink)}
+.eh{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px}
+.ck{flex:none;width:44px;height:44px;border:0;background:none;display:grid;place-items:center}
+.ck i{width:24px;height:24px;border:2px solid var(--mut);border-radius:6px;display:grid;place-items:center;font-style:normal;color:#fff;font-size:15px}
+.etapa.done .ck i{background:var(--ok);border-color:var(--ok)}
+.etapa.done .ck i::after{content:"✓"}
+.et{flex:1;background:none;border:0;text-align:left;padding:8px 0;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;min-height:44px}
+.et h3{margin:0;font-size:17px;font-weight:600;line-height:1.3}
+.etapa.done .et h3{color:var(--mut)}
+.mq{font:500 13px "Geist Mono",monospace;border:1px solid var(--ln);border-radius:20px;padding:1px 9px;color:var(--mut);white-space:nowrap}
+.mq.pc{color:var(--or2);border-color:var(--or2)}
+.eb{display:none;padding:2px 18px 16px 60px}
+.etapa.open .eb{display:block}
+@media(max-width:600px){.eb{padding:2px 12px 14px 14px}}
+.eb>p,.eb li{max-width:75ch}
+.cmd{margin:12px 0}
+.cmd .cp{float:right;margin:-2px 0 4px 8px;min-height:36px;padding:0 12px;font-size:14px}
+.cmd .lab{font:500 13px "Geist Mono",monospace;color:var(--mut);margin-bottom:4px}
+.ler{border-left:3px solid var(--ok);padding:6px 12px;margin:8px 0 0;background:var(--pn2);border-radius:0 6px 6px 0;font-size:15px}
+.ler b{color:var(--ok)}
+.porque{border-left:3px solid var(--or);padding:8px 14px;background:var(--pn2);border-radius:0 8px 8px 0;margin:12px 0}
+.porque>b:first-child{color:var(--or2)}
+details.aula{border:1px dashed var(--ink);border-radius:8px;margin:12px 0;background:var(--pn)}
+details.aula>summary{padding:10px 14px;font-weight:600;cursor:pointer;min-height:44px;list-style:none;display:flex;gap:8px;align-items:center}
+details.aula>summary::before{content:"Aula";font:600 12px "Geist Mono",monospace;background:var(--ink);color:var(--bg);padding:2px 8px;border-radius:4px}
+details.arq>summary::before{content:"Arquivo";background:var(--or)}
+details.arq pre{max-height:520px}
+details.aula[open]>summary{border-bottom:1px dashed var(--ln)}
+details.aula>div{padding:4px 16px 14px}
+.analog{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:8px;margin:10px 0}
+.analog div{background:var(--pn2);border-radius:8px;padding:10px 12px;font-size:15px}
+.analog b{display:block;font-size:13px;color:var(--mut);font-weight:600}
+.diag{margin:14px 0;overflow-x:auto}
+.diag svg{display:block;max-width:100%;height:auto}
+.ef{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--ln)}
+.pau-b{border-color:var(--bad)!important;color:var(--bad)}
+.pau{display:none;margin-top:12px;border:2px solid var(--bad);border-radius:10px;padding:4px 14px 12px;background:var(--pn)}
+.pau.show{display:block}
+.pau>h4{margin:10px 0 4px;color:var(--bad)}
+.t{border-top:1px solid var(--ln);padding:10px 0}
+.t:first-of-type{border-top:0}
+.t .s{font-weight:700;margin:0 0 4px}
+.t .s::before{content:"provável";font:600 11px "Geist Mono",monospace;border:1px solid var(--mut);color:var(--mut);border-radius:4px;padding:1px 6px;margin-right:8px;vertical-align:2px}
+.t.real .s::before{content:"já aconteceu";border-color:var(--bad);color:var(--bad)}
+.t p{margin:4px 0}
+.t pre{margin:6px 0}
+.q{border-top:1px solid var(--ln)}
+.q summary{padding:10px 0;cursor:pointer;font-weight:600;min-height:44px}
+.q p{margin:0 0 10px;color:var(--mut)}
+.apr{columns:2 260px;padding-left:20px}
+.wip{color:var(--mut);font-style:italic}
+.ok{color:var(--ok);font-weight:600}
+mark{background:var(--or);color:#fff;border-radius:3px;padding:0 2px}
+
+/* gaveta do indice */
+#idx{position:fixed;inset:0;z-index:40;display:none}
+#idx.show{display:block}
+#idx .sh{position:absolute;inset:0;background:#0008}
+#idx .dr{position:absolute;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--pn);display:flex;flex-direction:column;border-left:1px solid var(--ln)}
+#idx .dh{padding:12px 14px;display:flex;gap:8px;border-bottom:1px solid var(--ln)}
+#q{flex:1;min-height:44px;font:16px Geist,sans-serif;padding:0 12px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink)}
+#il{overflow-y:auto;padding:6px 6px 30px;flex:1}
+#il .ip{font-weight:700;padding:12px 10px 4px;font-size:15px}
+#il button{display:flex;gap:8px;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:8px 10px;min-height:40px;font-size:15px;align-items:baseline}
+#il button:hover{background:var(--pn2)}
+#il button .d{flex:none;width:1.2em;color:var(--ok)}
+#il button small{display:block;color:var(--mut);font-size:13px}
+#il .tg{font:600 11px "Geist Mono",monospace;color:var(--bad);border:1px solid var(--bad);border-radius:4px;padding:0 5px;margin-left:6px}
+#topo{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:30;width:52px;height:52px;border-radius:50%;border:0;background:var(--or);color:#fff;font-size:24px;line-height:1;box-shadow:0 4px 14px #0005;opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .2s,transform .2s}
+#topo.show{opacity:1;pointer-events:auto;transform:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div id="bar"><div class="in">
+<b>Blueprint v13</b>
+<button class="bt" id="bVolta" disabled title="Volta para onde você estava antes do último salto">← Voltar <span id="nVolta"></span></button>
+<button class="bt" id="bIdx" title="Atalho: tecla /">Ir para o tópico</button>
+<a class="bt" href="#guias" title="Guias Linux, Ansible e Docker">🐧 Guias</a>
+<button class="bt or" id="bCont">Continuar</button>
+</div><div id="prog"><i></i></div></div>
+
+<header class="top">
+<h1>Lab DevOps no Azure, do zero ao pleno</h1>
+<p class="sub">Uma etapa aberta por vez. Marque a caixa quando terminar e a próxima abre sozinha. Travou? Cada etapa tem o botão <b>Deu pau?</b> com sintoma, causa, comando de diagnóstico e correção. As caixas tracejadas <b>Aula</b> são para estudar fundo: abra quando quiser entender o porquê.</p>
+<div id="read"><div class="n" id="rN">0<small> / 0 etapas</small></div><div class="nx" id="rNx"></div></div>
+<div id="rRev"></div>
+<div id="scale"></div>
+<p class="leg"><span>Clique numa Parte da régua para ir até ela.</span><span>O progresso fica salvo neste navegador.</span></p>
+</header>
+<main id="main">

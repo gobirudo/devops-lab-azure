@@ -1,0 +1,558 @@
+<section class="parte" id="p12" data-n="Part 12" data-s="Local">
+<h2>Local finops on the laptop (Hyper-V + Docker)</h2>
+<p class="lead">finops with your real data leaves the cloud and runs on a VM on your laptop, with Docker. This Part is personal: it stays out of the public diagram. You validated every step on 12/11.</p>
+<div class="porque"><p><strong>What it is for:</strong> your real financial data leaves the
+internet. finops now runs on a Hyper-V Linux VM on your
+laptop, with Docker. In the cloud only the <strong>template
+user</strong> stays (fake data), which serves as an interview
+demo.</p>
+<p><strong>Why Docker:</strong> one <code>compose.yml</code> describes
+the whole environment (PHP + database + HTTPS). Bringing it up on another machine =
+copy the folder and <code>docker compose up -d</code>. And Docker/Compose is
+a job requirement: this becomes your real example.</p>
+</div><div class="scroll"><table class="stack">
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Piece</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>VM</td>
+<td>your Hyper-V Ubuntu VM, called
+<strong>LOC-FINOPS</strong> here</td>
+</tr>
+<tr class="even">
+<td>VM network</td>
+<td><strong>External switch</strong> = opens from your phone on home Wi-Fi
+· <strong>Default Switch</strong> = laptop only</td>
+</tr>
+<tr class="odd">
+<td>Address</td>
+<td><code>https://IP_DA_VM</code> (Caddy's own certificate; the
+browser warns the 1st time)</td>
+</tr>
+<tr class="even">
+<td>Containers</td>
+<td><code>web</code> (PHP 8.3 + Apache with the repo code) ·
+<code>db</code> (MariaDB 11.4) · <code>proxy</code> (Caddy, HTTPS)</td>
+</tr>
+</tbody>
+</table></div>
+<article class="etapa" id="e12-1" data-m="LOC-FINOPS">
+<h3>Step 12.1 · Prepare the VM</h3>
+<p><strong>Where:</strong> VM console in Hyper-V (or SSH). Prompt: your
+VM user.</p>
+<pre><code>sudo hostnamectl set-hostname LOC-FINOPS
+hostname -I
+sudo apt update
+sudo DEBIAN_FRONTEND=noninteractive apt -y install docker.io docker-compose-v2 git micro cron
+sudo timedatectl set-timezone America/Sao_Paulo
+sudo usermod -aG docker $USER</code></pre>
+<p><strong>Why <code>cron</code> and time zone:</strong> the minimal image
+does not ship cron (<code>crontab: command not found</code> in 12.8) and the
+wrong time zone makes the 22:00 backup run at another time. Install them
+<strong>before taking the VM off the internet (12.12)</strong>. Check:
+<code>timedatectl</code> shows <code>America/Sao_Paulo</code>.</p>
+<p><strong>Write down</strong> the IP from <code>hostname -I</code>. Log out and back
+in (so the docker group applies) and test:
+<code>docker run --rm hello-world</code> → <strong>Hello from
+Docker!</strong></p>
+<div class="pau">
+<div class="t real"><p class="s">crontab: command not found (in 12.8)</p><p><b>Cause:</b> minimal Ubuntu image without cron.</p><pre><code>sudo apt install -y cron</code></pre><p>Install it <b>before</b> taking the VM off the internet (12.12).</p></div>
+<div class="t"><p class="s">permission denied ... docker.sock</p><p><b>Cause:</b> the docker group only applies after you log out and back in.</p><pre><code>groups</code></pre><p><code>docker</code> must show up in the list. It did not? Log out (<code>exit</code>) and back in.</p></div>
+</div>
+</article>
+<article class="etapa" id="e12-2" data-m="LOC-FINOPS + GitHub">
+<h3>Step 12.2 · Repo code (read-only deploy key)</h3>
+<pre><code>ssh-keygen -t ed25519 -C &quot;LOC-FINOPS&quot; -N &quot;&quot; -f ~/.ssh/id_ed25519
+cat ~/.ssh/id_ed25519.pub</code></pre>
+<p>GitHub → repo <code>devops-lab-azure</code> → <strong>Settings →
+Deploy keys → Add deploy key</strong> → title <code>LOC-FINOPS</code>,
+paste the key, <strong>without</strong> <em>Allow write access</em> →
+Add.</p>
+<pre><code>git clone git@github.com:gobirudo/devops-lab-azure.git ~/devops-lab-azure
+ls ~/devops-lab-azure/apps/finops/app | head -5</code></pre>
+<p><strong>You should see:</strong> finops <code>.php</code> files.
+<strong>Why a deploy key:</strong> read only, this repo only. If the laptop
+is stolen, revoke the key on GitHub and you are done.</p>
+
+</article>
+<article class="etapa" id="e12-3" data-m="LOC-FINOPS">
+<h3>Step 12.3 · Local environment folder</h3>
+<pre><code>mkdir -p ~/finops-local/config
+cd ~/finops-local
+cat &gt; .env &lt;&lt;&#39;EOF&#39;
+# Senhas do banco LOCAL (este arquivo fica so nesta VM)
+DB_SENHA=TROQUE-SENHA-APP
+DB_ROOT_SENHA=TROQUE-SENHA-ROOT
+# IP desta VM (hostname -I)
+IP_LOCAL=TROQUE-PELO-IP
+EOF
+chmod 600 .env
+micro .env</code></pre>
+<p>In micro, replace the 3 <code>TROQUE</code> values. Ctrl+S, Ctrl+Q.</p>
+<p><strong>Attention:</strong> <code>IP_LOCAL</code> must be the
+<strong>real</strong> IP (the one from <code>hostname -I</code>, e.g.
+<code>192.168.0.50</code>). If it stays <code>TROQUE-PELO-IP</code>,
+HTTPS does not come up. Check: <code>grep IP_LOCAL .env</code>. <strong>The IP
+changed later?</strong> Edit <code>.env</code> and run
+<code>docker compose up -d --force-recreate proxy</code>.</p>
+<div class="pau">
+<div class="t real"><p class="s">HTTPS does not come up and .env still says TROQUE-PELO-IP</p><pre><code>grep IP_LOCAL ~/finops-local/.env
+hostname -I</code></pre><p>The two must match. Fix it and run <code>docker compose up -d --force-recreate proxy</code>.</p></div>
+</div>
+</article>
+<article class="etapa" id="e12-4" data-m="LOC-FINOPS">
+<h3>Step 12.4 · Dockerfile, compose and Caddyfile</h3>
+<pre><code>cd ~/finops-local
+cat &gt; Dockerfile &lt;&lt;&#39;EOF&#39;
+# Imagem do finops: PHP 8.3 com Apache (mesma versao do SRV-APP)
+FROM php:8.3-apache
+# Extensao para o PHP falar com o MariaDB (PDO)
+RUN docker-php-ext-install pdo_mysql
+# Pasta das sessoes de login (o sessao.php usa este caminho)
+RUN mkdir -p /var/lib/gobirudo-finops/sessoes &amp;&amp; chown www-data:www-data /var/lib/gobirudo-finops/sessoes
+EOF
+cat &gt; compose.yml &lt;&lt;&#39;EOF&#39;
+# =====================================================
+# compose.yml - finops LOCAL (3 containers)
+# Subir: docker compose up -d --build | Ver: docker compose ps
+# =====================================================
+services:
+  # Banco: dados ficam no volume &quot;dados&quot; (sobrevive a reinicio e update)
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: db_financas
+      MARIADB_USER: finops
+      MARIADB_PASSWORD: ${DB_SENHA}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_SENHA}
+    volumes:
+      - dados:/var/lib/mysql
+
+  # Site: codigo vem direto do repo (git pull atualiza), so leitura
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      DB_SENHA: ${DB_SENHA}
+    volumes:
+      - ../devops-lab-azure/apps/finops/app:/var/www/html:ro
+      - ./config:/etc/gobirudo-finops:ro
+      - sessoes:/var/lib/gobirudo-finops/sessoes
+
+  # HTTPS local: o cookie de login do finops so funciona em https
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      IP_LOCAL: ${IP_LOCAL}
+    ports:
+      - &quot;80:80&quot;
+      - &quot;443:443&quot;
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+
+volumes:
+  dados:
+  sessoes:
+  caddy:
+EOF
+cat &gt; Caddyfile &lt;&lt;&#39;EOF&#39;
+# Caddy = porteiro HTTPS local
+# tls internal = certificado proprio (rede de casa, sem Let&#39;s Encrypt)
+
+# Bloco global (tem que ser o PRIMEIRO do arquivo):
+# acessando por IP o navegador nao manda SNI (nome do site no TLS).
+# default_sni diz ao Caddy qual certificado usar nesse caso.
+# Sem isto: ERR_SSL_PROTOCOL_ERROR / tlsv1 alert internal error.
+{
+    default_sni {$IP_LOCAL}
+}
+
+https://{$IP_LOCAL} {
+    tls internal
+    reverse_proxy web:80
+}
+EOF
+ls</code></pre>
+<p><strong>You should see:</strong>
+<code>Caddyfile  compose.yml  config  Dockerfile</code> (the
+<code>.env</code> is hidden: <code>ls -a</code>).</p>
+<details class="aula"><summary>Docker in 5 words: image, container, volume, network, compose</summary><div>
+<table class="stack"><thead><tr><th>Term</th><th>What it is</th><th>Analogy</th></tr></thead><tbody>
+<tr><td>Image</td><td>Read-only mold with system + program (<code>php:8.3-apache</code>)</td><td>The house blueprint</td></tr>
+<tr><td>Dockerfile</td><td>Recipe to create your image from another one</td><td>The blueprint with your renovations</td></tr>
+<tr><td>Container</td><td>An image running, isolated</td><td>The built house</td></tr>
+<tr><td>Volume</td><td>Disk that survives the container being recreated</td><td>The safe outside the house</td></tr>
+<tr><td>Compose network</td><td>Containers find each other by name (<code>db</code>, <code>web</code>)</td><td>The building intercom</td></tr>
+<tr><td>Compose</td><td>One file that brings all containers up together</td><td>The construction work order</td></tr>
+</tbody></table>
+<p><b>VM vs container:</b> a VM has a whole operating system; a container shares the host's kernel and carries only what it needs. It starts in seconds and weighs megabytes.</p>
+<p><b>Interview:</b> "Where does the database data live in your compose?" In a named volume, so recreating the container loses nothing.</p>
+</div></details>
+</article>
+<article class="etapa" id="e12-5" data-m="LOC-FINOPS">
+<h3>Step 12.5 · Configs PHP reads</h3>
+<pre><code>cd ~/finops-local
+cat &gt; config/db.php &lt;&lt;&#39;EOF&#39;
+&lt;?php
+// Banco do finops LOCAL (Docker). &quot;db&quot; = nome do container do banco.
+// A senha vem do .env (variavel DB_SENHA), nunca escrita aqui.
+return [
+    &#39;host&#39;    =&gt; &#39;db&#39;,
+    &#39;banco&#39;   =&gt; &#39;db_financas&#39;,
+    &#39;usuario&#39; =&gt; &#39;finops&#39;,
+    &#39;senha&#39;   =&gt; getenv(&#39;DB_SENHA&#39;),
+];
+EOF</code></pre>
+<p><code>login.php</code> (hash of <code>juan</code>'s password) comes from
+SRV-APP, so the password stays the same. <strong>On
+SRV-MGMT:</strong></p>
+<pre><code>ssh labadmin@SRV-APP &quot;sudo cat /etc/gobirudo-finops/login.php&quot;</code></pre>
+<p>Copy the whole output. <strong>On LOC-FINOPS:</strong></p>
+<pre><code>micro ~/finops-local/config/login.php</code></pre>
+<p>Paste (Shift+Insert), Ctrl+S, Ctrl+Q. <strong>It must have:</strong>
+<code>'usuario' =&gt; 'juan'</code> and
+<code>'hash' =&gt; '$6$...'</code>.</p>
+<div class="pau">
+<div class="t"><p class="s">juan's login does not accept the password</p><p><b>Cause:</b> <code>login.php</code> was pasted incomplete (the hash starts with <code>$6$</code> and is long).</p><pre><code>grep -c '\$6\$' ~/finops-local/config/login.php</code></pre><p>It must give 1. Copy the whole SRV-APP output again.</p></div>
+</div>
+</article>
+<article class="etapa" id="e12-6" data-m="LOC-FINOPS">
+<h3>Step 12.6 · Bring it up</h3>
+<pre><code>cd ~/finops-local
+docker compose up -d --build
+docker compose ps</code></pre>
+<p><strong>You should see:</strong> <code>db</code>, <code>web</code> and
+<code>proxy</code> with STATUS <code>Up</code>. Error?
+<code>docker compose logs web --tail 30</code>.</p>
+<div class="pau">
+<div class="t real"><p class="s">Browser: ERR_SSL_PROTOCOL_ERROR when opening by IP</p><p><b>Cause:</b> when accessed by IP the browser does not send the site name (SNI), and Caddy does not know which certificate to use.</p><p><b>Fix:</b> the global <code>default_sni</code> block at the top of the Caddyfile (12.4). Then <code>docker compose restart proxy</code>.</p></div>
+<div class="t"><p class="s">A container stays "Restarting"</p><pre><code>docker compose ps
+docker compose logs web --tail 30
+docker compose logs db --tail 30</code></pre><p><b>How to read:</b> the STATUS column shows <code>Restarting</code> on the culprit; its log says why (database password, port in use, missing file).</p></div>
+</div>
+</article>
+<article class="etapa" id="e12-7" data-m="SRV-DB + PC + LOC-FINOPS">
+<h3>Step 12.7 · Bring in the real data</h3>
+<p><strong>On SRV-DB</strong> (from MGMT:
+<code>ssh labadmin@SRV-DB</code>), force a fresh dump, so the portal
+has the file from now:</p>
+<pre><code>sudo /usr/local/bin/backup-gobirudo.sh</code></pre>
+<p><strong>Download:</strong> portal → Storage account → <strong>Storage
+browser</strong> → Blob containers → <code>backups</code> →
+<code>SRV-DB</code> → the newest <code>db_financas_...sql.gz</code> →
+<strong>Download</strong> (or use the one from 10.4 in
+<code>C:\backup-azure\SRV-DB</code>).</p>
+<p><strong>Send it to the VM (easy way):</strong> in
+<strong>MobaXterm</strong>, SSH session on LOC-FINOPS → the
+<strong>SFTP</strong> panel on the left → go to <code>/home/ubuntu</code> →
+<strong>drag</strong> the <code>.sql.gz</code> there. <strong>Do not
+extract it</strong> (the command below reads it compressed). Alternative way,
+<strong>in Windows PowerShell</strong>:</p>
+<pre><code>scp C:\backup-azure\SRV-DB\db_financas_DATA.sql.gz ubuntu@192.168.100.10:~/</code></pre>
+<p><strong>On LOC-FINOPS</strong> (prompt
+<code>ubuntu@LOC-FINOPS</code>):</p>
+<pre><code>cd ~/finops-local
+mv db_financas_*.sql.gz ~/ 2&gt;/dev/null
+ls ~/db_financas_*.sql.gz
+gunzip -c ~/db_financas_*.sql.gz | docker compose exec -T db sh -c &#39;mariadb -uroot -p&quot;$MARIADB_ROOT_PASSWORD&quot; db_financas&#39;
+docker compose exec db sh -c &#39;mariadb -uroot -p&quot;$MARIADB_ROOT_PASSWORD&quot; -e &quot;SELECT usuario, (SELECT COUNT(*) FROM db_financas.lancamentos l WHERE l.usuario_id=u.id) AS lancamentos FROM db_financas.usuarios u&quot;&#39;</code></pre>
+<p><strong>You should see:</strong> in <code>ls</code>,
+<strong>one</strong> file only (the <code>mv</code> only matters if it landed
+in <code>~/finops-local</code> by mistake; if there are several, delete the
+old ones). At the end, the table with <code>juan</code> and the number of
+entries. Compare with PRD:
+<code>ssh labadmin@SRV-DB "sudo mariadb -e 'SELECT COUNT(*) FROM db_financas.lancamentos WHERE usuario_id=1'"</code>.</p>
+<p><strong>Browser test:</strong>
+<code>https://192.168.100.10</code> → certificate warning →
+<em>Advanced → Continue</em> → login <code>juan</code> → your
+data.</p>
+<div class="pau">
+<div class="t"><p class="s">ERROR 1045 Access denied for user 'root'</p><p><b>Cause:</b> the database was born with one root password and <code>.env</code> was changed later. The volume keeps the password from the first start.</p><p><b>Fix (only if there is no important data yet):</b> <code>docker compose down -v</code> deletes the volume; bring it up again.</p></div>
+<div class="t"><p class="s">The count shows 0 entries</p><p>The imported dump was from another database (e.g. db_games) or empty. Check the file name: it must start with <code>db_financas_</code>.</p></div>
+</div>
+</article>
+<article class="etapa" id="e12-8" data-m="LOC-FINOPS">
+<h3>Step 12.8 · Daily backup on the VM (22:00)</h3>
+<p><strong>Where:</strong> LOC-FINOPS (prompt
+<code>ubuntu@LOC-FINOPS</code>). It needs <code>cron</code> and the time zone
+from 12.1; check:</p>
+<pre><code>command -v crontab || sudo apt install -y cron
+timedatectl | grep &quot;Time zone&quot;</code></pre>
+<p><strong>You should see:</strong> a path like
+<code>/usr/bin/crontab</code> and <code>America/Sao_Paulo</code>. If the
+time zone is another one:
+<code>sudo timedatectl set-timezone America/Sao_Paulo</code>.</p>
+<pre><code>cd ~/finops-local
+cat &gt; backup.sh &lt;&lt;&#39;EOF&#39;
+#!/bin/bash
+# Backup diario do finops LOCAL: dump do banco, guarda 14 dias
+# Roda pelo cron as 22h; o Windows busca as 22h30 (Etapa 12.9)
+set -euo pipefail
+cd &quot;$(dirname &quot;$0&quot;)&quot;
+mkdir -p backups
+# dump consistente (single-transaction) direto compactado
+docker compose exec -T db sh -c &#39;mariadb-dump -uroot -p&quot;$MARIADB_ROOT_PASSWORD&quot; --single-transaction --routines db_financas&#39; | gzip &gt; &quot;backups/db_financas_$(date +%F).sql.gz&quot;
+# apaga dumps com mais de 14 dias
+find backups -name &#39;*.sql.gz&#39; -mtime +14 -delete
+echo &quot;$(date &#39;+%F %T&#39;) backup ok&quot;
+EOF
+chmod +x backup.sh
+./backup.sh
+(crontab -l 2&gt;/dev/null; echo &quot;0 22 * * * $HOME/finops-local/backup.sh &gt;&gt; $HOME/finops-local/backup.log 2&gt;&amp;1&quot;) | crontab -
+crontab -l
+ls -lh backups/</code></pre>
+<p><strong>You should see:</strong> <code>backup ok</code>, the cron
+line (<strong>only one</strong>; if it repeats, <code>crontab -e</code> and
+delete the duplicate) and today's <code>.sql.gz</code>.</p>
+<p><strong>Update local finops</strong> when the code changes (only
+while the VM has internet, before 12.12):
+<code>git -C ~/devops-lab-azure pull</code> and then
+<code>docker compose restart web</code>. If new SQL comes along:
+<code>cat ~/devops-lab-azure/apps/finops/sql/*.sql | docker compose exec -T db sh -c 'mariadb -uroot -p"$MARIADB_ROOT_PASSWORD" db_financas'</code>.</p>
+<div class="pau">
+<div class="t"><p class="s">In the morning there is no new dump</p><pre><code>crontab -l
+grep CRON /var/log/syslog | tail -5
+ls -lt ~/finops-local/backups | head -3</code></pre><p><b>How to read:</b> no CRON line at 22:00 = VM off or wrong time zone (<code>timedatectl</code>). A line but no file = run <code>~/finops-local/backup.sh</code> by hand and read the error.</p></div>
+</div>
+</article>
+<article class="etapa" id="e12-9" data-m="PC (PowerShell)">
+<h3>Step 12.9 · Automatic copy to the laptop (22:30)</h3>
+<p><strong>Where:</strong> <strong>Windows PowerShell</strong> (does not
+need admin). First create the folder
+<code>E:\TECH\BACKUP_DIARIO_FINOPS</code>. Replace <code>ubuntu</code> and
+<code>192.168.100.10</code> if yours are different.</p>
+<p><strong>12.9.1</strong> A key just for the backup (no passphrase, because the
+task runs by itself):</p>
+<pre><code>ssh-keygen -t ed25519 -f $HOME\.ssh\finops_backup -N &#39;&quot;&quot;&#39; -C &quot;backup-finops&quot;</code></pre>
+<p><strong>12.9.2</strong> Send the public part to the VM (asks for the
+VM password <strong>once</strong>):</p>
+<pre><code>type $HOME\.ssh\finops_backup.pub | ssh ubuntu@192.168.100.10 &quot;mkdir -p ~/.ssh &amp;&amp; cat &gt;&gt; ~/.ssh/authorized_keys&quot;</code></pre>
+<p><strong>12.9.3</strong> Test the key:</p>
+<pre><code>ssh -i $HOME\.ssh\finops_backup ubuntu@192.168.100.10 hostname</code></pre>
+<p><strong>You should see:</strong> <code>LOC-FINOPS</code> <strong>without
+asking for a password</strong>.</p>
+<p><strong>12.9.4</strong> Manual copy test:</p>
+<pre><code>scp -i $HOME\.ssh\finops_backup &quot;ubuntu@192.168.100.10:finops-local/backups/*.sql.gz&quot; E:\TECH\BACKUP_DIARIO_FINOPS\
+dir E:\TECH\BACKUP_DIARIO_FINOPS</code></pre>
+<p><strong>12.9.5</strong> Scheduled Task (one line at a time; replace
+<code>gobirudo</code> with your Windows user if it is different):</p>
+<pre><code>$a = New-ScheduledTaskAction -Execute &quot;C:\Windows\System32\OpenSSH\scp.exe&quot; -Argument &#39;-i C:\Users\gobirudo\.ssh\finops_backup &quot;ubuntu@192.168.100.10:finops-local/backups/*.sql.gz&quot; E:\TECH\BACKUP_DIARIO_FINOPS\&#39;
+$t = New-ScheduledTaskTrigger -Daily -At 22:30
+$s = New-ScheduledTaskSettingsSet -StartWhenAvailable
+Register-ScheduledTask -TaskName &quot;Backup Finops&quot; -Action $a -Trigger $t -Settings $s</code></pre>
+<p><strong>12.9.6</strong> Run it now and check:</p>
+<pre><code>Start-ScheduledTask -TaskName &quot;Backup Finops&quot;
+(Get-ScheduledTaskInfo -TaskName &quot;Backup Finops&quot;).LastTaskResult
+dir E:\TECH\BACKUP_DIARIO_FINOPS</code></pre>
+<p><strong>You should see:</strong> <code>0</code> (it worked) and the
+files' <code>LastWriteTime</code> with the current time. The task
+runs <strong>hidden</strong> (no window opens). A file with the same
+name is <strong>replaced</strong>, not duplicated.
+<code>StartWhenAvailable</code> = if the laptop was off at 22:30,
+it runs when it turns on.</p>
+<div class="pau">
+<div class="t"><p class="s">LastTaskResult different from 0</p><p><b>Diagnosis:</b> run the <code>scp</code> command from 12.9.4 by hand in PowerShell and read the error. <code>Permission denied</code> = the key is not in the VM's <code>authorized_keys</code>; <code>Host key verification failed</code> = VM recreated: <code>ssh-keygen -R 192.168.100.10</code> and connect once with <code>ssh -i</code> to accept.</p></div>
+<div class="t"><p class="s">The task asks for a password (and hangs)</p><p><b>Cause:</b> the key was created with a passphrase. Recreate it with <code>-N '""'</code>.</p></div>
+</div>
+</article>
+<article class="etapa" id="e12-10" data-m="PC + LOC-FINOPS">
+<h3>Step 12.10 · READMEs (how it works, check, restore)</h3>
+<p><strong>In Windows PowerShell:</strong></p>
+<pre><code>@&#39;
+BACKUP DIARIO FINOPS (copia da VM LOC-FINOPS)
+=============================================
+COMO FUNCIONA
+- 22h00: cron na VM gera ~/finops-local/backups/db_financas_AAAA-MM-DD.sql.gz (guarda 14 dias)
+- 22h30: Tarefa Agendada &quot;Backup Finops&quot; copia os .sql.gz para esta pasta (scp com chave finops_backup)
+
+CONFERIR
+- (Get-ScheduledTaskInfo -TaskName &quot;Backup Finops&quot;).LastTaskResult   -&gt; 0 = ok
+- dir E:\TECH\BACKUP_DIARIO_FINOPS                                    -&gt; arquivo de hoje
+- Forcar agora: Start-ScheduledTask -TaskName &quot;Backup Finops&quot;
+
+RESTAURAR (na VM, pasta ~/finops-local)
+1. Copiar o arquivo para a VM (MobaXterm SFTP -&gt; /home/ubuntu)
+2. gunzip -c ~/db_financas_DATA.sql.gz | docker compose exec -T db sh -c &#39;mariadb -uroot -p&quot;$MARIADB_ROOT_PASSWORD&quot; db_financas&#39;
+
+ATENCAO: copie esta pasta para fora do notebook (HD externo / nuvem) toda semana.
+&#39;@ | Set-Content E:\TECH\BACKUP_DIARIO_FINOPS\README.txt</code></pre>
+<p><strong>On LOC-FINOPS:</strong></p>
+<pre><code>cat &gt; ~/finops-local/README.md &lt;&lt;&#39;EOF&#39;
+# Finops local (LOC-FINOPS)
+Stack: docker compose (db mariadb + web php-apache + proxy caddy https)
+Pasta: ~/finops-local  |  Acesso: https://192.168.100.10
+
+## Backup
+- 22h00 cron roda ./backup.sh -&gt; backups/db_financas_AAAA-MM-DD.sql.gz (14 dias)
+- 22h30 o Windows copia para E:\TECH\BACKUP_DIARIO_FINOPS (Tarefa &quot;Backup Finops&quot;)
+- Log: cat ~/finops-local/backup.log
+- Forcar agora: ~/finops-local/backup.sh
+
+## Conferir
+- docker compose ps            (db, web, proxy = Up)
+- crontab -l                   (linha das 22h)
+- ls -lh ~/finops-local/backups
+
+## Restaurar
+cd ~/finops-local
+gunzip -c backups/db_financas_AAAA-MM-DD.sql.gz | docker compose exec -T db sh -c &#39;mariadb -uroot -p&quot;$MARIADB_ROOT_PASSWORD&quot; db_financas&#39;
+
+## Rede
+Sem internet (netplan sem gateway, Etapa 12.12). Netplan antigo em /root/netplan-antigo.
+EOF
+cat ~/finops-local/README.md</code></pre>
+
+</article>
+<article class="etapa" id="e12-11" data-m="LOC-FINOPS">
+<h3>Step 12.11 · Login notice</h3>
+<p><strong>On LOC-FINOPS.</strong> The name starts with <code>zz</code>
+so it runs <strong>after</strong> <code>painel.sh</code>:</p>
+<pre><code>sudo tee /etc/profile.d/zz-aviso-finops.sh &gt; /dev/null &lt;&lt;&#39;EOF&#39;
+# Aviso mostrado em todo login na VM do finops
+echo &quot;==================================================&quot;
+echo &quot; VM FINOPS - so rede local, SEM internet&quot;
+echo &quot; Backup diario 22h + 22h30 copia p/ E:\\TECH\\BACKUP_DIARIO_FINOPS&quot;
+echo &quot; Ultimo backup: $(ls -1t ~/finops-local/backups/*.sql.gz 2&gt;/dev/null | head -1)&quot;
+echo &quot; Forcar dump agora: ~/finops-local/backup.sh&quot;
+echo &quot; Levar pro E: (PowerShell) Start-ScheduledTask -TaskName \&quot;Backup Finops\&quot;&quot;
+echo &quot; Comandos e restore: cat ~/finops-local/README.md&quot;
+echo &quot;==================================================&quot;
+EOF</code></pre>
+<p>If you have the <code>cls</code> alias that shows the panel again, add the
+notice to it:</p>
+<pre><code>sudo sed -i &#39;s#bash /etc/profile.d/painel.sh;#bash /etc/profile.d/painel.sh; bash /etc/profile.d/zz-aviso-finops.sh;#&#39; $(grep -l &quot;alias cls&quot; /etc/profile.d/*.sh /etc/bash.bashrc ~/.bashrc 2&gt;/dev/null)</code></pre>
+<p><strong>You should see:</strong> log out and back in (or open another
+tab): the box shows up below the panel, with the latest backup.</p>
+
+</article>
+<article class="etapa" id="e12-12" data-m="LOC-FINOPS">
+<h3>Step 12.12 · Take the VM off the internet (netplan)</h3>
+<p><strong>Before:</strong> everything that needs internet is already done
+(apt, <code>docker pull</code>/build, cron, git pull). After this,
+to update you bring back the old netplan (end of this step).</p>
+<p><strong>Why netplan and not just removing the gateway:</strong> in the
+real lab the VM had <strong>2 IPs</strong> (the fixed <code>.10</code> + a
+<code>.14</code> from DHCP, coming from <code>70-netplan-set.yaml</code>) and
+a <strong>public IPv6</strong> <code>2804:...</code>. Removing only the
+IPv4 gateway leaves DHCP/IPv6 giving internet back. Here you replace the
+whole config with a single one with only the <code>.10</code>.</p>
+<p><strong>12.12.1</strong> See how it is (LOC-FINOPS, connected
+<strong>through the .10</strong> in MobaXterm):</p>
+<pre><code>ip -br a
+ip route
+ls /etc/netplan/</code></pre>
+<p><strong>12.12.2</strong> Keep the old files (does not delete, only
+moves):</p>
+<pre><code>sudo mkdir -p /root/netplan-antigo
+sudo mv /etc/netplan/*.yaml /root/netplan-antigo/</code></pre>
+<p><strong>12.12.3</strong> New config (replace <code>eth0</code> if
+<code>ip -br a</code> showed another name):</p>
+<pre><code>sudo tee /etc/netplan/01-netcfg.yaml &gt; /dev/null &lt;&lt;&#39;EOF&#39;
+# Rede da LOC-FINOPS: so IP fixo local, SEM internet
+# Sem routes (sem gateway) e sem nameservers (sem DNS) = sem saida
+network:
+  version: 2
+  renderer: networkd
+  ethernets:
+    eth0:
+      dhcp4: false        # nada de IP extra do roteador (.14)
+      dhcp6: false        # nada de IPv6 do roteador
+      accept-ra: false    # ignora anuncio de rota IPv6 (2804:...)
+      link-local: []      # sem IPv6 link-local
+      addresses:
+        - 192.168.100.10/24
+EOF
+sudo chmod 600 /etc/netplan/01-netcfg.yaml</code></pre>
+<p><strong>12.12.4</strong> Apply with a safety net:</p>
+<pre><code>sudo netplan try</code></pre>
+<p>If the session keeps responding, press <strong>Enter</strong> to
+confirm. If it freezes, <strong>do nothing</strong>: in 120s it goes back
+to the old config by itself.</p>
+<p><strong>12.12.5</strong> Validate:</p>
+<pre><code>ip -br a
+ip route
+ping -c2 8.8.8.8</code></pre>
+<p><strong>You should see:</strong> only <code>192.168.100.10</code> in
+<code>ip -br a</code>, <strong>no</strong>
+<code>default</code> line in <code>ip route</code> and
+<code>Network is unreachable</code> on the ping. In the Windows browser,
+<code>https://192.168.100.10</code> still opens, and 12.9.6
+still gives <code>0</code>.</p>
+<p><strong>Good to know:</strong> with the Hyper-V switch set to
+<strong>External</strong>, the home network still sees the VM (which is
+needed for the backup and the browser); it just cannot go out to the internet.
+<strong>Need internet again</strong> (apt, git pull)?
+<code>sudo cp /root/netplan-antigo/*.yaml /etc/netplan/ &amp;&amp; sudo rm /etc/netplan/01-netcfg.yaml &amp;&amp; sudo netplan apply</code>,
+do what you need and repeat 12.12.2 to 12.12.5.</p>
+<div class="pau">
+<div class="t"><p class="s">I lost the connection after netplan</p><p><b>Cause:</b> wrong interface name or IP typed differently.</p><p><b>Fix:</b> if it was <code>netplan try</code>, wait 120 s: it reverts by itself. If it was <code>apply</code>, open the VM console in Hyper-V and restore: <code>sudo cp /root/netplan-antigo/*.yaml /etc/netplan/ &amp;&amp; sudo rm /etc/netplan/01-netcfg.yaml &amp;&amp; sudo netplan apply</code>.</p></div>
+<div class="t"><p class="s">apt and git pull fail afterwards</p><p>Expected: the VM is off the internet on purpose. Bring the old netplan back to update and then repeat 12.12.</p></div>
+</div><div class="porque"><p><strong>Remaining risks (and what to do):</strong></p>
+<ul>
+<li><strong>Backup and VM on the same laptop:</strong> if the laptop dies, everything
+goes. Copy <code>E:\TECH\BACKUP_DIARIO_FINOPS</code> elsewhere (external
+drive/cloud) <strong>every week</strong>.</li>
+<li><strong>Silent failure:</strong> VM off at 22:00 = no dump that
+day (the 22:30 task only copies the old ones). Look at "Ultimo backup" (latest backup) in
+the login notice.</li>
+<li><strong>An untested restore is not a backup:</strong> once a month,
+restore a file on a test VM (command in the README).</li>
+<li><strong>Unencrypted <code>.sql.gz</code>:</strong> whoever gets the
+E: drive reads your data. If you are going to send it to the cloud, use a password-protected zip (7-Zip
+AES).</li>
+<li><strong>Passphrase-less <code>finops_backup</code> key:</strong> it only
+works for that VM; if the laptop is compromised, delete the
+<code>backup-finops</code> line from the VM's <code>~/.ssh/authorized_keys</code>.</li>
+</ul>
+</div>
+</article>
+<article class="etapa" id="e12-13" data-m="SRV-MGMT">
+<h3>Step 12.13 · Cloud with only the template</h3>
+<p><strong>Fresh lab: skip this step</strong> (the cloud was born with only
+the template). <strong>Current lab:</strong> only after 12.7
+showed your data locally. <strong>On SRV-MGMT</strong>, fresh backup
+first:</p>
+<pre><code>cd ~/devops-lab-azure/ansible
+ansible prd_db -b -m shell -a &quot;/usr/local/bin/backup-gobirudo.sh&quot;
+ssh labadmin@SRV-DB &quot;sudo mariadb db_financas -e &#39;SELECT id, usuario, tipo FROM usuarios&#39;&quot;</code></pre>
+<p><strong>Check the list.</strong> Now delete the data of
+<strong>everyone except the template</strong>, and the users other than
+<code>juan</code> (admin, to look after the template) and
+<code>template</code>:</p>
+<pre><code>ssh labadmin@SRV-DB &quot;sudo mariadb db_financas -e \&quot;SET @t=(SELECT id FROM usuarios WHERE usuario=&#39;template&#39;); DELETE FROM itens_cartao WHERE usuario_id&lt;&gt;@t; DELETE FROM lancamentos WHERE usuario_id&lt;&gt;@t; DELETE FROM cartao_pago WHERE usuario_id&lt;&gt;@t; DELETE FROM pessoas_cartao WHERE usuario_id&lt;&gt;@t; DELETE FROM usuarios WHERE usuario NOT IN (&#39;juan&#39;,&#39;template&#39;);\&quot;&quot;
+ssh labadmin@SRV-DB &quot;sudo mariadb db_financas -e &#39;SELECT usuario_id, COUNT(*) FROM lancamentos GROUP BY usuario_id&#39;&quot;</code></pre>
+<p><strong>You should see:</strong> only the template id with entries.
+<strong>Attention:</strong> there is no "undo" for this other than the backup
+you just made. The deploy puts back the default card-holder names for
+<code>juan</code> (they come from
+<code>010_pessoas_cartao.sql</code>); if you do not want even that, change the
+names in that repo SQL.</p>
+<p><strong>Old dumps in Blob</strong> still have the real data. Create
+a rule in <strong>Lifecycle management</strong> that
+<strong>deletes</strong> blobs with prefix
+<code>SRV-DB/db_financas_</code> older than 30 days: the old ones go away
+by themselves.</p>
+
+</article>
+<article class="etapa" id="e12-r" data-m="Review">
+<h3>Part 12 review · Interview</h3>
+<details class="q"><summary>Why Docker Compose for local finops?</summary><p>One file describes app, database and proxy; bringing it up on another machine is copying the folder and running docker compose up.</p></details>
+<details class="q"><summary>Image vs container?</summary><p>An image is the read-only mold; a container is the image running.</p></details>
+<details class="q"><summary>How does the data survive recreating the container?</summary><p>It lives in a volume, separate from the container's life cycle.</p></details>
+<details class="q"><summary>Why take the VM off the internet?</summary><p>Personal data with no exposure: the VM only talks to the home network, with no gateway or DNS.</p></details>
+<ul class="apr"><li>Image, container, volume, network, compose</li><li>Caddy with an internal certificate and default_sni</li><li>Backup at both ends: cron on the VM and Scheduled Task on Windows</li><li>netplan try as a safety net</li><li>Remaining risks and how to mitigate them</li></ul>
+</article>
+</section>

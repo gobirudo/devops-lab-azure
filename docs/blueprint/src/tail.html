@@ -1,0 +1,224 @@
+</main>
+<button id="topo" aria-label="Voltar ao topo" title="Voltar ao topo">↑</button>
+<div id="idx" role="dialog" aria-label="Ir para o tópico"><div class="sh" id="idxSh"></div><div class="dr">
+<div class="dh"><input id="q" type="search" placeholder="Buscar: rebase, 502, vault, ssh-copy-id..." autocomplete="off"><button class="bt" id="idxX">Fechar</button></div>
+<div id="il"></div></div></div>
+<script>
+{
+const LS='bp13.done',LO='bp13.open',LR='bp13.rev';
+let done=new Set();
+try{done=new Set(JSON.parse(localStorage.getItem(LS)||'[]'))}catch(e){}
+let rev=new Set();
+try{rev=new Set(JSON.parse(localStorage.getItem(LR)||'[]'))}catch(e){}
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify([...done]));localStorage.setItem(LR,JSON.stringify([...rev]))}catch(e){}};
+const $=s=>document.querySelector(s);
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const partes=[...document.querySelectorAll('.parte')];
+const etapas=[...document.querySelectorAll('.etapa')];
+const core=etapas.filter(e=>!e.closest('.opt'));
+const stack=[];
+let cur=null;
+
+/* monta cada Parte */
+partes.forEach(p=>{
+  const h=p.querySelector(':scope>h2');
+  const lab=p.dataset.n;
+  const b=document.createElement('button');
+  b.className='ph';b.setAttribute('aria-expanded','false');
+  b.innerHTML='<span class="no">'+esc(lab)+'</span><span class="tt">'+esc(h.textContent)+'</span><span class="ct"></span><span class="ch">›</span>';
+  const body=document.createElement('div');body.className='pb';
+  h.remove();
+  while(p.firstChild)body.appendChild(p.firstChild);
+  p.append(b,body);
+  b.addEventListener('click',()=>{const o=!p.classList.contains('open');p.classList.toggle('open',o);b.setAttribute('aria-expanded',o)});
+});
+
+/* monta cada Etapa */
+etapas.forEach(e=>{
+  const h=e.querySelector(':scope>h3');
+  const eh=document.createElement('div');eh.className='eh';
+  const ck=document.createElement('button');ck.className='ck';ck.title='Marcar como feita';ck.innerHTML='<i></i>';
+  const et=document.createElement('button');et.className='et';
+  const m=e.dataset.m;
+  et.append(h);
+  if(m)et.insertAdjacentHTML('beforeend','<span class="mq'+(/PC|Portal|Navegador|GitHub/.test(m)?' pc':'')+'">'+esc(m)+'</span>');
+  const rv=document.createElement('button');rv.className='rv';rv.title='Marcar para revisar depois (fica amarela)';rv.textContent='Revisar';
+  eh.append(ck,et,rv);
+  rv.addEventListener('click',()=>{rev.has(e.id)?rev.delete(e.id):rev.add(e.id);save();paint()});
+  const eb=document.createElement('div');eb.className='eb';
+  const pau=e.querySelector(':scope>.pau');
+  if(pau)pau.remove();
+  while(e.firstChild)eb.appendChild(e.firstChild);
+  const ef=document.createElement('div');ef.className='ef';
+  if(pau){
+    const pb=document.createElement('button');pb.className='bt pau-b';pb.textContent='Deu pau? ('+pau.querySelectorAll('.t').length+')';
+    pb.addEventListener('click',()=>{const s=pau.classList.toggle('show');pb.setAttribute('aria-expanded',s);if(s)pau.scrollIntoView({block:'nearest',behavior:'smooth'})});
+    ef.append(pb);
+    pau.insertAdjacentHTML('afterbegin','<h4>Troubleshoot da '+esc(h.textContent.split('·')[0].trim())+'</h4>');
+  }
+  const nx=document.createElement('button');nx.className='bt or';nx.textContent='Feita, próxima →';
+  ef.append(nx);
+  eb.append(ef);if(pau)eb.append(pau);
+  e.append(eh,eb);
+  ck.addEventListener('click',()=>{done.has(e.id)?done.delete(e.id):done.add(e.id);save();paint()});
+  et.addEventListener('click',()=>{e.classList.contains('open')?closeE(e):openE(e.id)});
+  nx.addEventListener('click',()=>{done.add(e.id);save();const i=etapas.indexOf(e);const n=etapas[i+1];paint();n?openE(n.id):closeE(e)});
+});
+
+/* botao copiar em todo bloco de codigo */
+document.querySelectorAll('main pre').forEach(pr=>{
+  let w=pr.parentElement;
+  if(!w.classList.contains('cmd')){w=document.createElement('div');w.className='cmd';pr.before(w);w.append(pr)}
+  const c=document.createElement('button');c.className='bt cp';c.textContent='Copiar';
+  c.addEventListener('click',async()=>{
+    try{await navigator.clipboard.writeText(pr.textContent);c.textContent='Copiado'}
+    catch(err){const r=document.createRange();r.selectNodeContents(pr);const s=getSelection();s.removeAllRanges();s.addRange(r);c.textContent='Selecionado: Ctrl+C'}
+    setTimeout(()=>c.textContent='Copiar',1600)});
+  w.insertBefore(c,w.firstChild);
+});
+
+function closeE(e){e.classList.remove('open');if(cur===e.id)cur=null;try{localStorage.removeItem(LO)}catch(x){}}
+function openE(id,o={}){
+  const e=document.getElementById(id);if(!e||!e.classList.contains('etapa'))return;
+  if(o.push)pushBack();
+  etapas.forEach(x=>x!==e&&x.classList.remove('open'));
+  const p=e.closest('.parte');
+  partes.forEach(x=>{const on=x===p||(x.classList.contains('open')&&x.contains(e));x.classList.toggle('open',on);x.querySelector('.ph').setAttribute('aria-expanded',on)});
+  e.classList.add('open');cur=id;
+  try{localStorage.setItem(LO,id)}catch(x){}
+  history.replaceState(null,'','#'+id);
+  if(o.scroll!==false)requestAnimationFrame(()=>e.scrollIntoView({block:'start'}));
+}
+function openP(id,o={}){
+  const p=document.getElementById(id);if(!p)return;
+  if(o.push)pushBack();
+  partes.forEach(x=>{x.classList.toggle('open',x===p)});
+  history.replaceState(null,'','#'+id);
+  requestAnimationFrame(()=>p.scrollIntoView({block:'start'}));
+}
+function pushBack(){stack.push({id:cur,y:scrollY});if(stack.length>40)stack.shift();paintBack()}
+function paintBack(){$('#bVolta').disabled=!stack.length;$('#nVolta').textContent=stack.length?'('+stack.length+')':''}
+$('#bVolta').addEventListener('click',()=>{
+  const s=stack.pop();paintBack();if(!s)return;
+  if(s.id)openE(s.id,{scroll:false});
+  requestAnimationFrame(()=>scrollTo(0,s.y));
+});
+const nextE=()=>core.find(e=>!done.has(e.id));
+$('#bCont').addEventListener('click',()=>{const n=nextE();if(n)openE(n.id,{push:true})});
+
+/* links internos (#e4-2, #p8) guardam a posicao para o Voltar */
+document.addEventListener('click',ev=>{
+  const a=ev.target.closest('a[href^="#"]');if(!a)return;
+  const id=a.getAttribute('href').slice(1);const t=document.getElementById(id);if(!t)return;
+  ev.preventDefault();
+  if(t.classList.contains('etapa'))openE(id,{push:true});
+  else if(t.classList.contains('parte'))openP(id,{push:true});
+  else openIn(t);
+});
+/* abre a Parte que contem o alvo (cartao dos guias, faixa) e rola ate ele */
+function openIn(t){
+  pushBack();
+  const p=t.closest('.parte')||t.nextElementSibling;
+  if(p&&p.classList.contains('parte')){p.classList.add('open');p.querySelector('.ph').setAttribute('aria-expanded',true)}
+  history.replaceState(null,'','#'+t.id);
+  requestAnimationFrame(()=>{t.scrollIntoView({block:'start'});if(t.classList.contains('lxcard')){t.classList.add('hl');setTimeout(()=>t.classList.remove('hl'),1800)}});
+}
+
+/* regua de Partes */
+const sc=$('#scale');
+sc.innerHTML=partes.map(p=>'<button data-p="'+p.id+'" class="'+(p.classList.contains('opt')?'opt':'')+'" title="'+esc(p.querySelector('.tt').textContent)+'"><span>'+esc(p.dataset.n.replace('Parte ','P').replace('Extra ','X'))+'</span><em>'+esc(p.dataset.s||'')+'</em><div class="f"><i></i></div></button>').join('');
+sc.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+  const p=document.getElementById(b.dataset.p);
+  const f=[...p.querySelectorAll('.etapa')].find(e=>!done.has(e.id));
+  f?openE(f.id,{push:true}):openP(p.id,{push:true});
+}));
+
+function paint(){
+  etapas.forEach(e=>{e.classList.toggle('done',done.has(e.id));e.classList.toggle('rev',rev.has(e.id));const b=e.querySelector('.rv');b.setAttribute('aria-pressed',rev.has(e.id));b.textContent=rev.has(e.id)?'⚑ Revisar':'Revisar'});
+  const rl=etapas.filter(e=>rev.has(e.id));
+  $('#rRev').innerHTML=rl.length?'<b>⚑ '+rl.length+' para revisar:</b> '+rl.map(e=>'<a href="#'+e.id+'">'+esc(e.querySelector('h3').textContent.split('·')[0].replace('Etapa','').trim())+'</a>').join(' '):'';
+  const d=core.filter(e=>done.has(e.id)).length;
+  $('#rN').innerHTML=d+'<small> / '+core.length+' etapas do núcleo</small>';
+  $('#prog i').style.width=(core.length?d/core.length*100:0)+'%';
+  const n=nextE();
+  $('#rNx').innerHTML=n?'Próxima: <a href="#'+n.id+'">'+esc(n.querySelector('h3').textContent)+'</a>':'<span class="ok">Núcleo completo. Agora: destruir e refazer sem olhar.</span>';
+  const np=n&&n.closest('.parte');
+  partes.forEach((p,i)=>{
+    const es=[...p.querySelectorAll('.etapa')];const k=es.filter(e=>done.has(e.id)).length;
+    p.querySelector('.ct').textContent=es.length?k+'/'+es.length:(p.dataset.ct||'em breve');
+    p.classList.toggle('feita',es.length>0&&k===es.length);
+    const b=sc.children[i];b.querySelector('i').style.width=(es.length?k/es.length*100:0)+'%';
+    b.classList.toggle('cur',p===np);
+  });
+}
+
+/* indice + busca */
+const idx=$('#idx'),q=$('#q'),il=$('#il');
+const txt=new Map(etapas.map(e=>[e,norm(e.querySelector('.eb').textContent)]));
+const ptxt=new Map(etapas.map(e=>{const p=e.querySelector('.pau');return[e,p?norm(p.textContent):'']}));
+function list(){
+  const t=norm(q.value.trim()).split(/\s+/).filter(Boolean);
+  let h='';
+  const rl=etapas.filter(e=>rev.has(e.id));
+  if(!t.length&&rl.length){h+='<div class="ip" style="color:#a77a00">⚑ Para revisar</div>';rl.forEach(e=>{h+='<button data-e="'+e.id+'"><span class="d">⚑</span><span>'+esc(e.querySelector('h3').textContent)+'</span></button>'})}
+  partes.forEach(p=>{
+    if(p.classList.contains('guia')){
+      if(!t.length){h+='<div class="ip">'+esc('Guia '+p.dataset.n)+'</div><button data-p="'+p.id+'"><span class="d"></span><span>Abrir o guia</span></button>';return}
+      const cs=[...p.querySelectorAll('.lxcard')].filter(c=>t.every(w=>norm(c.textContent).includes(w)));
+      if(!cs.length)return;
+      h+='<div class="ip">'+esc('Guia '+p.dataset.n)+'</div>';
+      cs.slice(0,15).forEach(c=>{h+='<button data-x="'+c.id+'"><span class="d">🐧</span><span>'+esc(c.querySelector('h4').textContent)+'<small>'+esc(c.querySelector('p').textContent.slice(0,110))+'</small></span></button>'});
+      return;
+    }
+    const es=[...p.querySelectorAll('.etapa')].filter(e=>!t.length||t.every(w=>(norm(e.querySelector('h3').textContent)+' '+txt.get(e)).includes(w)));
+    if(t.length&&!es.length)return;
+    h+='<div class="ip">'+esc(p.dataset.n+'. '+p.querySelector('.tt').textContent)+'</div>';
+    if(!es.length)h+='<button data-p="'+p.id+'"><span class="d"></span><span>Ver a Parte</span></button>';
+    es.forEach(e=>{
+      let sn='';
+      if(t.length){
+        const raw=e.querySelector('.eb').textContent.replace(/\s+/g,' ');const nr=norm(raw);const i=nr.indexOf(t[0]);
+        if(i>=0){let s=raw.slice(Math.max(0,i-50),i+90);s=esc(s);t.forEach(w=>{s=s.replace(new RegExp('('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>')});sn='<small>…'+s+'…</small>'}
+      }
+      const tg=t.length&&t.every(w=>ptxt.get(e).includes(w))?'<span class="tg">troubleshoot</span>':'';
+      h+='<button data-e="'+e.id+'"><span class="d">'+(done.has(e.id)?'✓':'')+(rev.has(e.id)?'⚑':'')+'</span><span>'+esc(e.querySelector('h3').textContent)+tg+sn+'</span></button>';
+    });
+  });
+  il.innerHTML=h||'<p style="padding:12px">Nada encontrado. Tente outra palavra (sem acento também vale).</p>';
+}
+function showIdx(){idx.classList.add('show');list();q.focus()}
+function hideIdx(){idx.classList.remove('show')}
+$('#bIdx').addEventListener('click',showIdx);
+$('#idxX').addEventListener('click',hideIdx);
+$('#idxSh').addEventListener('click',hideIdx);
+q.addEventListener('input',list);
+il.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;hideIdx();
+  if(b.dataset.e){openE(b.dataset.e,{push:true});
+    const w=norm(q.value.trim()).split(/\s+/)[0];const e=document.getElementById(b.dataset.e);
+    if(w&&ptxt.get(e).includes(w)&&!txt.get(e).replace(ptxt.get(e),'').includes(w)){const p=e.querySelector('.pau');p.classList.add('show')}}
+  else if(b.dataset.x)openIn(document.getElementById(b.dataset.x));
+  else openP(b.dataset.p,{push:true});
+});
+document.addEventListener('keydown',ev=>{
+  if(ev.key==='Escape')hideIdx();
+  if(ev.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){ev.preventDefault();showIdx()}
+});
+
+/* botao flutuante: sobe tudo (guarda a posicao para o Voltar) */
+const tp=$('#topo');
+addEventListener('scroll',()=>tp.classList.toggle('show',scrollY>600),{passive:true});
+tp.addEventListener('click',()=>{pushBack();scrollTo({top:0,behavior:'smooth'})});
+
+/* inicio */
+paint();paintBack();
+const hid=location.hash.slice(1);
+let saved=null;try{saved=localStorage.getItem(LO)}catch(e){}
+const he=hid&&document.getElementById(hid);
+if(he){if(he.classList.contains('etapa'))openE(hid);else if(he.classList.contains('parte'))openP(hid);else{openIn(he);stack.length=0;paintBack()}}
+else if(saved&&document.getElementById(saved))openE(saved,{scroll:false});
+}
+</script>
+</body>
+</html>

@@ -233,13 +233,14 @@ details.porque>div{padding:0 14px 10px}
 @media(max-width:520px){#ml label{grid-template-columns:1fr}}
 #ml .dica{margin:0 0 6px;font-size:13px;color:light-dark(#8a6500,#ffc928)}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
-<script>try{if(localStorage.getItem('bp13.lang')==='en'&&!/[?&]pt\b/.test(location.search))location.replace('en/index.html'+location.hash)}catch(e){}</script>
+<script id="lxRedir">try{if(localStorage.getItem('bp13.lang')==='en'&&!/[?&]pt\b/.test(location.search))location.replace('en/index.html'+location.hash)}catch(e){}</script>
 </head>
 <body>
 <div id="bar"><div class="in">
 <b>Blueprint v13</b>
 <button class="bt" id="bVolta" disabled title="Volta para onde você estava antes do último salto">← Voltar <span id="nVolta"></span></button>
 <a class="bt" id="bLang" data-l="en" href="en/index.html" title="English version">EN</a>
+<button class="bt" id="bDown" title="Baixar esta pagina num arquivo HTML unico que funciona offline">⬇ Baixar</button>
 <button class="bt" id="bIdx" title="Atalho: tecla /">Ir para o tópico</button>
 <a class="bt" href="#guias" title="Guias Linux, Ansible e Docker">🐧 Guias</a>
 <button class="bt or" id="bCont">Continuar</button>
@@ -4613,5 +4614,6 @@ else if(saved&&document.getElementById(saved))openE(saved,{scroll:false});
 }
 </script>
 <script>{const b=document.getElementById('bLang');b&&b.addEventListener('click',ev=>{ev.preventDefault();try{localStorage.setItem('bp13.lang',b.dataset.l)}catch(e){}location.href=b.getAttribute('href')+location.hash})}</script>
+<script>{const d=document.getElementById('bDown');d&&d.addEventListener('click',async()=>{let t;try{const r=await fetch(location.href.split('#')[0],{cache:'no-store'});if(!r.ok)throw 0;t=await r.text()}catch(e){t='<!DOCTYPE html>\n'+document.documentElement.outerHTML}t=t.replace(/<script id="lxRedir">[\s\S]*?<\/script>\n?/,'').replace('href="en/index.html"','href="https://blueprint.gobirudo.online/en/index.html"').replace('href="../index.html"','href="https://blueprint.gobirudo.online/index.html"');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/html'}));a.download='blueprint-v13.html';document.body.appendChild(a);a.click();a.remove()})}</script>
 </body>
 </html>

@@ -1,0 +1,71 @@
+<section class="parte" id="p7" data-n="Parte 7" data-s="DEV">
+<h2>Ambiente DEV: a cozinha de teste</h2>
+<p class="lead">Mesmas roles de produção, outras variáveis. O Jenkins vai publicar a <code>develop</code> aqui, você confere, e só então aprova para PRD.</p>
+
+<article class="etapa" id="e7-1" data-m="Portal">
+<h3>Etapa 7.1 · Saída para a internet do DEV (escolha uma)</h3>
+<table class="stack"><thead><tr><th>Opção</th><th>Como</th><th>Prós e contras</th></tr></thead><tbody>
+<tr><td><b>A. NAT-004</b> (igual PRD)</td><td>Igual à <a href="#e1-3">1.3</a>: <code>NAT-004</code> + <code>PIP-NAT-004</code> no RG-004 → <code>SUBNET-004</code></td><td>Desenho correto e igual ao PRD. Custa por hora.</td></tr>
+<tr><td><b>B. IP público nas VMs DEV</b></td><td>Na criação (7.2), <i>Public IP</i> = Create new; o NSG continua <b>sem nenhuma regra da Internet</b></td><td>Mais barato no trial. Entrada continua bloqueada pelo NSG, mas é menos elegante: conte isso na entrevista.</td></tr>
+</tbody></table>
+<div class="porque"><b>Recomendação:</b> A, se o crédito permitir (é o que você defende numa entrevista). B é válido para lab, desde que o NSG fique fechado.</div>
+</article>
+
+<article class="etapa" id="e7-2" data-m="Portal">
+<h3>Etapa 7.2 · VMs do DEV</h3>
+<p>Mesmo caminho da <a href="#e2-3">2.3</a>, com a chave <b>do MGMT</b>:</p>
+<div class="scroll"><table class="stack"><thead><tr><th>VM</th><th>RG</th><th>VNet / Subnet</th><th>Public IP</th><th>NSG</th><th>IP fixo</th></tr></thead><tbody>
+<tr><td>SRV-DEV-APP</td><td>RG-004</td><td>VNET-004 / SUBNET-004</td><td>None (opção A)</td><td>NSG-SRV-DEV-APP</td><td>10.40.1.4</td></tr>
+<tr><td>SRV-DEV-DB</td><td>RG-004</td><td>VNET-004 / SUBNET-004</td><td>None (opção A)</td><td>NSG-SRV-DEV-DB</td><td>10.40.1.5</td></tr>
+</tbody></table></div>
+<p>Aba <b>Management</b>: <i>Auto-shutdown</i> On · 23:30 · (UTC-03:00) Brasilia. Depois: NIC → <b>Static</b> com o IP da tabela.</p>
+<div class="porque"><b>Lembrete do dia a dia:</b> o DEV desliga à noite. Antes de um build da develop no Jenkins, ligue as 2 VMs (VM → <b>Start</b>), senão o build falha com UNREACHABLE.</div>
+</article>
+
+<article class="etapa" id="e7-3" data-m="SRV-MGMT">
+<h3>Etapa 7.3 · Testar e garantir a chave do MGMT</h3>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>for h in 10.40.1.4 10.40.1.5; do ssh -o StrictHostKeyChecking=accept-new labadmin@$h hostname; done
+ssh labadmin@10.40.1.4 "curl -s -m 5 https://ifconfig.me; echo"</code></pre>
+<div class="ler"><b>Deve aparecer:</b> <code>SRV-DEV-APP</code>, <code>SRV-DEV-DB</code> e um IP público (do NAT-004 ou da própria VM, conforme a 7.1).</div></div>
+<div class="pau">
+<div class="t real"><p class="s">Permission denied (publickey) nas VMs do DEV</p><p><b>Causa:</b> as VMs foram criadas com outra chave (aconteceu no lab anterior).</p><p><b>Correção, se você ainda entra por senha ou outra chave:</b></p><pre><code>ssh-copy-id -i ~/.ssh/id_ed25519.pub labadmin@10.40.1.4
+ssh-copy-id -i ~/.ssh/id_ed25519.pub labadmin@10.40.1.5</code></pre><p>Se não entra de jeito nenhum: Portal → VM → <b>Reset password</b> → <i>Reset SSH public key</i> com a chave do MGMT. Faça isso <b>antes</b> do primeiro build do Jenkins.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e7-4" data-m="SRV-MGMT">
+<h3>Etapa 7.4 · Variáveis e cofre do DEV</h3>
+<!--FILE:ansible/inventories/group_vars/dev/vars.yml-->
+<div class="cmd"><div class="lab">SRV-MGMT, em ~/devops-lab-azure/ansible</div><pre><code>head -1 inventories/group_vars/dev/vault.yml
+ansible-vault view inventories/group_vars/dev/vault.yml | cut -d: -f1
+ansible SRV-DEV-APP -m debug -a "var=db_host"
+ansible SRV-APP -m debug -a "var=db_host"</code></pre>
+<div class="ler"><b>Como ler:</b> o cofre do DEV também começa com <code>$ANSIBLE_VAULT</code> e tem os <b>mesmos nomes</b> do cofre de PRD, com senhas <b>diferentes</b>. O debug mostra <code>10.40.1.5</code> e <code>10.20.1.5</code>. Vazou uma senha do DEV? Produção segue segura.</div></div>
+<div class="pau">
+<div class="t real"><p class="s">ansible-vault create dev/vault.yml: file already exists</p><p>Use <code>EDITOR=micro ansible-vault edit inventories/group_vars/dev/vault.yml</code>. Veja a <a href="#e5-4">5.4</a>.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e7-5" data-m="SRV-MGMT">
+<h3>Etapa 7.5 · Primeiro deploy do DEV (sempre manual)</h3>
+<div class="cmd"><div class="lab">SRV-MGMT, em ~/devops-lab-azure/ansible</div><pre><code>ansible dev -m ping
+ansible-playbook playbooks/site.yml --limit dev
+ansible-playbook playbooks/site.yml --limit prd
+curl -s -H 'Host: dev-dashgamer.gobirudo.online' http://SRV-DEV-APP/health
+curl -s -o /dev/null -w "finops DEV HTTP %{http_code}\n" -H 'Host: dev-financas.gobirudo.online' http://SRV-DEV-APP/login</code></pre>
+<div class="ler"><b>O que fez:</b> configurou o DEV inteiro do zero com as mesmas roles do PRD. O segundo playbook atualiza o <code>/etc/hosts</code> de PRD e do EDGE com os nomes do DEV. <b>Deve aparecer:</b> <code>failed=0</code> nos dois, o JSON do health e <code>finops DEV HTTP 200</code>. Agora <code>https://dev-dashgamer.gobirudo.online</code> abre no navegador (o 502 da Parte 6 sumiu).</div></div>
+<div class="porque"><b>Por que manual e não pelo Jenkins:</b> o Jenkins roda <code>--check</code> antes do deploy, e numa VM zerada a simulação falha (serviços que ainda não existem). Primeiro deploy na mão, depois a esteira cuida.</div>
+<div class="pau">
+<div class="t real"><p class="s">ansible dev -m ping: "Could not match supplied host pattern"</p><p><b>Causa:</b> rodou fora de <code>~/devops-lab-azure/ansible</code>.</p></div>
+<div class="t"><p class="s">UNREACHABLE no DEV às 23:31</p><p>Auto-shutdown. Portal → VM → Start.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e7-r" data-m="Revisão">
+<h3>Revisão da Parte 7 · Entrevista</h3>
+<details class="q"><summary>Como você garante que DEV e PRD são iguais?</summary><p>As mesmas roles aplicam os dois; só inventário e variáveis mudam.</p></details>
+<details class="q"><summary>Por que senhas diferentes no DEV?</summary><p>Para que um vazamento no ambiente menos protegido não comprometa produção.</p></details>
+<details class="q"><summary>Como economizar custo em ambientes não produtivos?</summary><p>Auto-shutdown fora do horário, tamanhos menores e recursos caros como NAT só onde necessário.</p></details>
+<ul class="apr"><li>Mesmo código, variáveis por ambiente</li><li>Cofre separado por ambiente</li><li>Primeiro deploy manual em VM nova</li><li>ssh-copy-id antes da esteira</li><li>Auto-shutdown e custo</li></ul>
+</article>
+</section>

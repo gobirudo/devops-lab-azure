@@ -1,0 +1,93 @@
+<section class="parte" id="p2" data-n="Parte 2" data-s="VMs">
+<h2>VMs e storage pelo portal</h2>
+<p class="lead">O cofre do backup primeiro (ele sobrevive a tudo), depois o MGMT, a chave dele, e as outras VMs criadas com essa chave.</p>
+
+<article class="etapa" id="e2-1" data-m="Portal">
+<h3>Etapa 2.1 · Storage Account do backup</h3>
+<p>Portal → <b>Storage accounts</b> → <b>+ Create</b>:</p>
+<ol><li><b>Basics:</b> RG-006 · <i>Name</i> = <code>gobirudobackupprd</code> (se estiver em uso, acrescente números e anote) · região · <i>Redundancy</i> = <b>LRS</b>.</li>
+<li><b>Data protection:</b> marque <i>versioning for blobs</i>, <i>soft delete for blobs</i> (14 dias) e <i>soft delete for containers</i> (14 dias).</li>
+<li><b>Review + create</b> → <b>Create</b>.</li></ol>
+<p>Dentro do storage: <b>Containers</b> → <b>+ Container</b> → <code>backups</code> · <i>Anonymous access</i> = <b>Private</b>. Depois <b>Access control (IAM)</b> → <b>+ Add role assignment</b> → <i>Storage Blob Data Contributor</i> → Members = <b>você</b> → Review + assign.</p>
+<div class="porque"><b>Por que assim:</b> RG próprio (apagar VM não leva o backup); versionamento e soft delete protegem contra apagar sem querer e contra ransomware que sobrescreve arquivos; papel de dados no IAM porque ser "Owner" da assinatura não dá, sozinho, permissão para ler blobs com login (é a separação entre plano de controle e plano de dados).</div>
+<div class="pau">
+<div class="t"><p class="s">"This storage account name is already taken"</p><p><b>Causa:</b> nome de storage é global no Azure inteiro (vira um endereço na internet).</p><p><b>Correção:</b> acrescente números e troque <code>storage_account</code> no <code>group_vars/all/vars.yml</code> (Parte 5).</p></div>
+<div class="t"><p class="s">No portal aparece "You do not have permissions to list the data"</p><p><b>Causa:</b> faltou o papel <i>Storage Blob Data Contributor</i> para você, ou ele ainda não propagou (até 5 min).</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e2-2" data-m="Portal">
+<h3>Etapa 2.2 · Subir os dumps para a pasta migracao/</h3>
+<p><code>migracao</code> é uma <b>pasta dentro do container</b> <code>backups</code>, não um container novo. No Blob não existe "criar pasta vazia": ela nasce sozinha no upload, pelo campo <i>Upload to folder</i>.</p>
+<p>Storage → <b>Containers</b> → <code>backups</code> → <b>Upload</b> → selecione <code>db_games_*.sql.gz</code> e <code>uploads_*.tar.gz</code> do PC → <b>Advanced</b> → <i>Upload to folder</i> = <code>migracao</code> → <b>Upload</b>.</p>
+<div class="ler"><b>Deve aparecer:</b> a pasta <code>migracao/</code> com os 2 arquivos. Anote os nomes exatos: você usa na <a href="#e5-10">Etapa 5.10</a>. Sem dumps (lab do zero de verdade)? Pule: o Ansible cria os bancos com as cartas de exemplo.</div>
+<div class="pau">
+<div class="t real"><p class="s">Criei um container chamado migracao por engano</p><p><b>Correção:</b> apague esse container (se estiver vazio, ou depois de baixar os arquivos) e refaça o upload <b>dentro de</b> <code>backups</code> com <i>Upload to folder</i> = <code>migracao</code>. O backup e a Etapa 5.10 procuram em <code>backups/migracao/</code>.</p></div>
+</div>
+<div class="porque"><b>De onde vêm os dumps:</b> do último backup do lab que você vai destruir. Antes de apagar qualquer RG, confira que existe um dump recente no Blob ou no PC (Parte 10). Destruir sem backup testado é o erro clássico.</div>
+</article>
+
+<article class="etapa" id="e2-3" data-m="Portal">
+<h3>Etapa 2.3 · SRV-MGMT (com IP público)</h3>
+<p>Portal → <b>Virtual machines</b> → <b>+ Create → Azure virtual machine</b>:</p>
+<ol><li><b>Basics:</b> RG-001 · <code>SRV-MGMT</code> · região · <i>Image</i> = <b>Ubuntu Server 24.04 LTS</b> · <i>Size</i> = <b>B2s</b> · <i>Authentication</i> = <b>SSH public key</b> · <i>Username</i> = <code>labadmin</code> (não dá para usar <code>admin</code>: o Azure recusa nomes reservados como <code>admin</code>, <code>administrator</code>, <code>root</code>, <code>user</code> e <code>test</code>) · <i>Key source</i> = <b>Use existing public key</b> → cole a linha da <a href="#e0-3">0.3</a> (criou com <b>Password</b>? Também serve: a 2.6 instala as chaves) · <i>Public inbound ports</i> = <b>None</b>.</li>
+<li><b>Networking:</b> <code>VNET-001</code> / <code>SUBNET-001</code> · <i>Public IP</i> = <b>Create new</b> <code>PIP-SRV-MGMT</code> · <i>NIC network security group</i> = <b>Advanced</b> → <code>NSG-SRV-MGMT</code>.</li>
+<li><b>Management:</b> <i>Auto-shutdown</i> ligado (ex.: 23:30, fuso de Brasília) para poupar crédito.</li>
+<li><b>Review + create</b> → <b>Create</b>.</li></ol>
+<p>Depois: VM → <b>Networking</b> → NIC → <b>IP configurations</b> → <code>ipconfig1</code> → <b>Static</b> · <code>10.10.1.4</code> → <b>Save</b>. Anote o IP público (Overview).</p>
+<div class="porque"><b>Por que IP privado fixo:</b> o inventário do Ansible, as regras de NSG e o banco (que aceita login só da rede do APP) usam IPs. Se a VM reiniciar e trocar de IP, tudo quebra em silêncio.</div>
+<div class="pau">
+<div class="t"><p class="s">"The specified username is not allowed" / "admin is reserved"</p><p><b>Causa:</b> o Azure bloqueia nomes de usuário óbvios (admin, administrator, root, user, test, guest...) porque são os primeiros que robôs tentam.</p><p><b>Correção:</b> use <code>labadmin</code> (ou outro nome seu) e coloque o mesmo nome no <b>⚙ Meu lab</b>.</p></div>
+<div class="t"><p class="s">B2s indisponível na região</p><p><b>Causa:</b> falta de capacidade ou cota do trial.</p><p><b>Correção:</b> escolha outro tamanho com 2 vCPU e 4 GB (ex.: B2as_v2 ou D2s). O Jenkins precisa de pelo menos 2 GB de RAM mais a swap.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e2-4" data-m="SRV-MGMT">
+<h3>Etapa 2.4 · Entrar no MGMT e criar a chave do síndico</h3>
+<p>Entre no SRV-MGMT por qualquer SSH: <b>MobaXterm</b> (sessão SSH, IP público, usuário <code>labadmin</code>, senha ou a chave da 0.3), PuTTY ou o PowerShell abaixo. A chave nova é criada <b>dentro do MGMT</b>, não no PC.</p>
+<div class="cmd"><div class="lab">Opcional: PowerShell do PC (se não usar o Moba)</div><pre><code>ssh -i $env:USERPROFILE\.ssh\juan_azure labadmin@IP_PUBLICO_DO_MGMT</code></pre>
+<div class="ler"><b>Deve aparecer:</b> pergunta <code>Are you sure you want to continue connecting (yes/no)?</code> na primeira vez (digite <code>yes</code>: é o servidor apresentando a "impressão digital" dele) e depois o prompt <code>labadmin@SRV-MGMT:~$</code>.</div></div>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>ssh-keygen -t ed25519 -C "ansible@SRV-MGMT" -N "" -f ~/.ssh/id_ed25519
+cat ~/.ssh/id_ed25519.pub</code></pre>
+<div class="ler"><b>Confira o prompt:</b> <code>labadmin@SRV-MGMT</code>. Se aparecer <code>Overwrite (y/n)?</code>, responda <b>n</b>: a chave já existe (sobrescrever tranca o Ansible fora das VMs que já têm a antiga). <b>O que fez:</b> criou a chave que o Ansible e o Jenkins usam para entrar nas outras VMs. <code>-N ""</code> = sem senha (um robô não digita senha). Copie a linha <code>ssh-ed25519 ... ansible@SRV-MGMT</code>: as próximas VMs nascem com ela.</div></div>
+<div class="porque"><b>Por que as VMs nascem com a chave do MGMT e não a do PC:</b> quem configura as VMs é o Ansible no MGMT. A sua chave do PC entra depois, pela role common, e o Ansible garante que ela continue lá (se alguém apagar, volta no próximo deploy).</div>
+<div class="pau">
+<div class="t"><p class="s">WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED</p><p><b>Causa:</b> você recriou a VM com o mesmo IP: a impressão digital mudou e o SSH desconfia (poderia ser um ataque).</p><pre><code>ssh-keygen -R IP_PUBLICO_DO_MGMT</code></pre><p><b>O que fez:</b> apagou a impressão antiga do seu <code>known_hosts</code>. Normal depois de destruir e refazer o lab.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e2-5" data-m="Portal">
+<h3>Etapa 2.5 · SRV-EDGE, SRV-APP e SRV-DB</h3>
+<p>Mesmo caminho da 2.3, com a chave <b>do MGMT</b> (2.4). Criou com <b>Password</b>? Sem problema: a 2.6 instala a chave.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>VM</th><th>RG</th><th>VNet / Subnet</th><th>Public IP</th><th>NSG</th><th>IP fixo</th><th>Management</th></tr></thead><tbody>
+<tr><td>SRV-EDGE</td><td>RG-001</td><td>VNET-001 / SUBNET-001</td><td>Create new <code>PIP-SRV-EDGE</code></td><td>NSG-SRV-EDGE</td><td>10.10.1.5</td><td>padrão</td></tr>
+<tr><td>SRV-APP</td><td>RG-002</td><td>VNET-002 / SUBNET-002</td><td>None</td><td>NSG-SRV-APP</td><td>10.20.1.4</td><td>System assigned managed identity <b>On</b></td></tr>
+<tr><td>SRV-DB</td><td>RG-002</td><td>VNET-002 / SUBNET-002</td><td>None</td><td>NSG-SRV-DB</td><td>10.20.1.5</td><td>System assigned managed identity <b>On</b></td></tr>
+</tbody></table></div>
+<p>Para cada uma: NIC → IP configurations → <b>Static</b> com o IP da tabela. Anote o IP público do EDGE: ele vai no DNS (Parte 6).</p>
+<p><b>Acesso ao backup:</b> Storage <code>gobirudobackupprd</code> → <b>Access control (IAM)</b> → <b>+ Add role assignment</b> → <i>Storage Blob Data Contributor</i> → <i>Assign access to</i> = <b>Managed identity</b> → <i>Virtual machine</i> → marque SRV-APP e SRV-DB → Review + assign.</p>
+<details class="aula"><summary>Managed Identity: a VM com crachá próprio</summary><div>
+<p>Em vez de guardar uma chave de acesso do storage num arquivo da VM (que vaza se a VM for invadida), o Azure dá à VM uma identidade no Entra ID. A VM pede um token a um endereço interno (<code>169.254.169.254</code>, só alcançável de dentro dela) e usa esse token para gravar no Blob.</p>
+<div class="analog"><div><b>Sem MI</b>Deixar a chave do almoxarifado embaixo do tapete da sala.</div><div><b>Com MI</b>O funcionário tem crachá; a portaria confere na hora e o crachá expira sozinho.</div></div>
+<p><b>Entrevista:</b> "Como sua VM grava no storage sem credencial?" Managed Identity com papel RBAC de dados só no storage do backup: privilégio mínimo e nenhum segredo em disco.</p>
+</div></details>
+<div class="pau">
+<div class="t"><p class="s">Não acho a VM na lista de Managed identity do IAM</p><p><b>Causa:</b> a identidade não foi ligada na criação.</p><p><b>Correção:</b> VM → <b>Security → Identity</b> → System assigned → <b>On</b> → Save. Depois repita o IAM.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e2-6" data-m="SRV-MGMT">
+<h3>Etapa 2.6 · Testar a rede a partir do MGMT</h3>
+<p><b>Primeiro, a chave do MGMT nas 3 VMs.</b> Obrigatório se elas nasceram só com senha; se nasceram com a chave, ele só avisa que já existe.</p>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>for h in 10.10.1.5 10.20.1.4 10.20.1.5; do ssh-copy-id -o StrictHostKeyChecking=accept-new -i ~/.ssh/id_ed25519.pub labadmin@$h; done</code></pre>
+<div class="ler"><b>Deve aparecer:</b> a senha do <code>labadmin</code> pedida uma vez por VM e <code>Number of key(s) added: 1</code>. Se a VM já tinha a chave: <code>All keys were skipped because they already exist</code> (normal).</div></div>
+<p><b>Agora o teste:</b></p>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>for h in 10.10.1.5 10.20.1.4 10.20.1.5; do ssh -o StrictHostKeyChecking=accept-new labadmin@$h hostname; done
+ssh labadmin@10.20.1.4 "curl -s -m 5 https://ifconfig.me; echo"</code></pre>
+<div class="ler"><b>O que fez:</b> o <code>for</code> repete o comando para cada IP: entra por SSH e pergunta o nome da máquina. <b>Deve aparecer:</b> <code>SRV-EDGE</code>, <code>SRV-APP</code>, <code>SRV-DB</code> e, na última linha, o IP do <code>PIP-NAT-002</code> (prova de que o APP sai pela portaria NAT).</div></div>
+<div class="pau">
+<div class="t"><p class="s">Permission denied (publickey) num dos IPs</p><p><b>Causa:</b> a VM foi criada com a chave do PC em vez da do MGMT.</p><p><b>Correção:</b> Portal → VM → <b>Help → Reset password</b> → modo <i>Reset SSH public key</i> → usuário <code>labadmin</code> → cole a chave do MGMT.</p></div>
+<div class="t"><p class="s">ssh: connect to host 10.20.1.4 port 22: Connection timed out</p><p><b>Causa:</b> peering não está Connected, ou regra 110 (SSH-do-MGMT) faltando, ou IP da VM não é o fixo.</p><p><b>Diagnóstico:</b> Portal → SRV-APP → Networking → confira o IP privado; Network Watcher → <b>IP flow verify</b> de 10.10.1.4 para 10.20.1.4 porta 22.</p></div>
+</div>
+</article>
+</section>

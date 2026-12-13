@@ -1,0 +1,44 @@
+# Fonte do blueprint
+
+Daqui sai a pagina `docs/blueprint/index.html` (PT) e `docs/blueprint/en/index.html` (EN).
+Edite os arquivos desta pasta e rode o build; nunca edite o `index.html` gerado direto.
+
+## Gerar a pagina
+
+```bash
+cd ~/devops-lab-azure/docs/blueprint/src
+./build.sh
+```
+
+Precisa so de `python3` (nenhum pacote extra). Saida esperada: `pt 39xxxx` e `en 39xxxx`.
+Se aparecer `UI EN nao encontrado`, um texto da interface mudou em PT e falta o par em `lx/ui_en.py`.
+
+## O que e cada coisa
+
+| Caminho | O que guarda |
+|---|---|
+| `parts/NN.html` | Cada Parte do guia em PT (00 = Parte 0 ... 13; 14 e 15 = extras) |
+| `parts-en/NN.html` | A mesma Parte em ingles. Se faltar, a pagina EN usa a PT com um aviso |
+| `head.html`, `tail.html` | Topo (CSS, barra de botoes, regua) e fim (JavaScript da pagina) |
+| `lx/dict.py` | Dicionario do botao "Entender": comandos, opcoes, analogias, erro comum |
+| `lx/dict_en.py` | Os mesmos verbetes em ingles |
+| `lx/ui_en.py` | Pares texto PT -> EN da interface (botoes, avisos, guias) |
+| `lx/lx.js`, `lx/lx.css`, `lx/guias.html` | Gaveta Entender, painel Meu lab e os guias Linux/Ansible/Docker |
+| `arquivos/` | Copia dos arquivos do repo mostrada nos quadros "Arquivo completo" (chaves e IDs FALSOS) |
+| `tools/build.py` | Monta tudo num HTML unico |
+| `tools/sync_src.sh` | Atualiza `arquivos/` a partir do repo, trocando segredos por FALSOS |
+
+## Receitas
+
+- **Mudar um passo:** edite `parts/NN.html` (e `parts-en/NN.html`), rode `./build.sh`.
+- **Explicar um comando novo no Entender:** acrescente a entrada em `lx/dict.py` (e em `lx/dict_en.py`).
+- **Mudou uma role, o inventario ou o Jenkinsfile:** rode `tools/sync_src.sh` e depois `./build.sh`.
+- **Conferir antes do commit que nao vazou segredo:**
+  `grep -rnE 'ssh-ed25519 AAAAC3NzaC1|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}' arquivos ../index.html ../en/index.html`
+  (nao pode aparecer nada).
+- **Publicar:** commit + PR para a develop. Depois copie `index.html` e a pasta `en/` para o EDGE.
+
+## Usar offline
+
+Na pagina publicada, botao **Baixar** (EN: **Download**): salva um HTML unico que abre sem internet.
+O progresso, o Revisar e o Meu lab ficam salvos no navegador, separados por arquivo.

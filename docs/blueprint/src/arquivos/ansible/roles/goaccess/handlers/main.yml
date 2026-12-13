@@ -1,0 +1,4 @@
+---
+# Testa a config (nginx -t) e so recarrega se estiver ok
+- name: Recarregar Nginx
+  ansible.builtin.shell: nginx -t && systemctl reload nginx

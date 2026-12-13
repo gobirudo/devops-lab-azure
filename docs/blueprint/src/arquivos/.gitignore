@@ -1,0 +1,10 @@
+# Senha do cofre do Ansible (NUNCA no repo)
+.vault_pass
+*.vault_pass
+# Logs e restos do Ansible
+*.log
+*.retry
+# Dumps e backups locais (dado real nao vai pro GitHub)
+*.sql.gz
+*.tar.gz
+migracao/

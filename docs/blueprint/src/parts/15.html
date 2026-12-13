@@ -1,0 +1,164 @@
+<section class="parte opt" id="px2" data-n="Extra 2" data-s="SecOps">
+<h2>Opcional: SecOps e Windows do dev</h2>
+<p class="lead">Duas subnets na mesma VNet que não se falam (deny mútuo), para um Linux de segurança e uma estação Windows do dev. Opcional.</p>
+<article class="etapa" id="ex2-1" data-m="Portal + SRV-MGMT">
+<h3>Etapa X2.1 · RG-005: SecOps e Windows do dev, em subnets que não se falam</h3>
+<p><strong>Para que serve:</strong> <code>SRV-DEV-SECOPS</code> (Linux)
+é a máquina de ferramentas de segurança (ex.: Lynis, Trivy, nmap).
+<code>SRV-DEV-WIN</code> é onde o dev entra (pelo Guacamole) e usa o
+<strong>VSCode</strong>: clona o repo, altera na <code>develop</code> e
+dá push; o Jenkins publica no DEV. As duas ficam em <strong>subnets
+separadas que não se falam</strong>.</p>
+<p><strong>Rede (portal):</strong></p>
+<ol type="1">
+<li><strong>Resource groups</strong> → + Create →
+<code>RG-005</code>.</li>
+<li><strong>Virtual networks</strong> → + Create → RG-005 ·
+<code>VNET-005</code> · espaço <code>10.50.0.0/16</code> · subnet
+<code>SUBNET-005A</code> <code>10.50.1.0/24</code> · <strong>+ Add a
+subnet</strong> <code>SUBNET-005B</code> <code>10.50.2.0/24</code> →
+Create.</li>
+<li><strong>NAT gateways</strong> → + Create → RG-005 ·
+<code>NAT-005</code> · novo IP <code>PIP-NAT-005</code> · aba
+Networking: VNET-005 → marque <strong>SUBNET-005A e SUBNET-005B</strong>
+(um NAT serve as 2 subnets da mesma VNet) → Create.</li>
+<li><strong>Peerings</strong> (como na 1.4): <code>VNET-001</code> ↔︎
+<code>VNET-005</code> (MGMT gerencia com Ansible) e
+<code>VNET-003</code> ↔︎ <code>VNET-005</code> (Guacamole acessa).</li>
+</ol>
+<p><strong>NSGs (portal, como na 1.5), em RG-005:</strong></p>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>NSG</th>
+<th>Prioridade</th>
+<th>Nome</th>
+<th>Origem</th>
+<th>Porta</th>
+<th>Ação</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>NSG-SRV-DEV-SECOPS</td>
+<td>100</td>
+<td>SSH-do-MGMT</td>
+<td>10.10.1.4</td>
+<td>22</td>
+<td>Allow</td>
+</tr>
+<tr class="even">
+<td>NSG-SRV-DEV-SECOPS</td>
+<td>110</td>
+<td>SSH-do-Guacamole</td>
+<td>10.30.1.5</td>
+<td>22</td>
+<td>Allow</td>
+</tr>
+<tr class="odd">
+<td>NSG-SRV-DEV-SECOPS</td>
+<td>3900</td>
+<td>Bloqueia-SUBNET-005B</td>
+<td>10.50.2.0/24</td>
+<td><code>*</code> (Any)</td>
+<td><strong>Deny</strong></td>
+</tr>
+<tr class="even">
+<td>NSG-SRV-DEV-WIN</td>
+<td>100</td>
+<td>RDP-do-Guacamole</td>
+<td>10.30.1.5</td>
+<td>3389</td>
+<td>Allow</td>
+</tr>
+<tr class="odd">
+<td>NSG-SRV-DEV-WIN</td>
+<td>3900</td>
+<td>Bloqueia-SUBNET-005A</td>
+<td>10.50.1.0/24</td>
+<td><code>*</code> (Any)</td>
+<td><strong>Deny</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>E nos dois, o <code>Negar-Resto-VNet</code> (4000) de sempre.
+<strong>Por que o 3900:</strong> subnets da mesma VNet se falam por
+padrão. O deny 4000 já cobriria, mas a regra com nome deixa explícito (e
+auditável) que 005A e 005B não se falam.</p>
+<p><strong>VMs (portal, como na 2.3 / X1.1):</strong></p>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 14%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>VM</th>
+<th>Imagem</th>
+<th>Autenticação</th>
+<th>Subnet</th>
+<th>Public IP</th>
+<th>NSG</th>
+<th>IP fixo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>SRV-DEV-SECOPS</td>
+<td>Ubuntu Server 24.04</td>
+<td>SSH, chave do MGMT</td>
+<td>SUBNET-005A</td>
+<td><strong>None</strong></td>
+<td>NSG-SRV-DEV-SECOPS</td>
+<td>10.50.1.4</td>
+</tr>
+<tr class="even">
+<td>SRV-DEV-WIN</td>
+<td>Windows Server 2022 (ou Windows 11, se aparecer)</td>
+<td>Password, usuário <code>dev</code></td>
+<td>SUBNET-005B</td>
+<td><strong>None</strong></td>
+<td>NSG-SRV-DEV-WIN</td>
+<td>10.50.2.4</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Ansible (SRV-MGMT):</strong></p>
+<pre><code>cd ~/devops-lab-azure/ansible
+cat &gt;&gt; inventories/hosts.ini &lt;&lt;&#39;EOF&#39;
+
+# ===== SecOps e estacao do dev (RG-005, VNET-005) =====
+[secops]
+SRV-DEV-SECOPS ansible_host=10.50.1.4
+
+[windows]
+SRV-DEV-WIN ansible_host=10.50.2.4
+EOF
+ssh -o StrictHostKeyChecking=accept-new labadmin@10.50.1.4 hostname
+ANSIBLE_STDOUT_CALLBACK=dense ansible-playbook playbooks/site.yml --limit secops</code></pre>
+<p><strong>Deve aparecer:</strong> <code>SRV-DEV-SECOPS</code> e
+<code>failed=0</code> (ele recebe a role common). O SRV-DEV-WIN fica no
+grupo <code>windows</code> (fora das roles Linux).
+<strong>Guacamole:</strong> crie as conexões como na X1.6 (SSH 10.50.1.4
+e RDP 10.50.2.4). <strong>No SRV-DEV-WIN:</strong> instale VSCode e Git,
+clone o repo com a conta GitHub do dev e trabalhe na
+<code>develop</code>.</p>
+<p><strong>Teste de isolamento (no SRV-DEV-SECOPS):</strong>
+<code>nc -zvw3 10.50.2.4 3389</code> → <strong>tem que falhar</strong>
+(timeout).</p>
+</article>
+
+</section>
