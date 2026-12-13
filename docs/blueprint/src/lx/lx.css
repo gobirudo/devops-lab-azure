@@ -203,3 +203,6 @@ details.gi .er{color:var(--bad);font-weight:600}
 .glg .lxcard:target{outline:2px solid var(--or)}
 .hzr{margin:10px 0 0 8px;min-height:48px;font-size:14px;color:var(--mut)}
 .hzr:hover{color:var(--bad);border-color:var(--bad)}
+/* ===== MODO ESTUDO: caixa irma do "Arquivo completo" ===== */
+details.est{border-color:var(--ok)}
+details.est>summary::before{content:"Estudo";background:var(--ok)}

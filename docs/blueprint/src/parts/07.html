@@ -36,6 +36,12 @@ ssh-copy-id -i ~/.ssh/id_ed25519.pub labadmin@10.40.1.5</code></pre><p>Se não e
 <article class="etapa" id="e7-4" data-m="SRV-MGMT">
 <h3>Etapa 7.4 · Variáveis e cofre do DEV</h3>
 <!--FILE:ansible/inventories/group_vars/dev/vars.yml-->
+<details class="aula est"><summary>✍ Modo estudo: criar o cofre do DEV</summary><div><p>Crie o cofre do DEV antes dos comandos de conferência. Mesmo jeito da 5.4: o micro abre vazio, cole, troque, <b>Ctrl+S</b>, <b>Ctrl+Q</b>.</p><pre><code>cd ~/devops-lab-azure/ansible
+mkdir -p inventories/group_vars/dev
+EDITOR=micro ansible-vault create inventories/group_vars/dev/vault.yml</code></pre><p>Modelo (valores <b>FALSOS</b>; use senhas diferentes das de PRD):</p><pre><code># Cofre do DEV: MESMOS nomes do cofre de PRD, senhas DIFERENTES
+vault_games_db_senha: "FALSO-senha-do-dev-1"
+vault_finops_db_senha: "FALSO-senha-do-dev-2"
+vault_finops_login_senha: "FALSO-login-do-dev"</code></pre><p>Os segredos do Entra ficam só no cofre de PRD (all), que o DEV também lê.</p></div></details>
 <div class="cmd"><div class="lab">SRV-MGMT, em ~/devops-lab-azure/ansible</div><pre><code>head -1 inventories/group_vars/dev/vault.yml
 ansible-vault view inventories/group_vars/dev/vault.yml | cut -d: -f1
 ansible SRV-DEV-APP -m debug -a "var=db_host"

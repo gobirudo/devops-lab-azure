@@ -4,14 +4,27 @@ import html, re, pathlib, sys, json, runpy
 B = pathlib.Path(sys.argv[1])
 # 2o argumento opcional: pasta de saida (no repo = docs/blueprint)
 OUT = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else B
-def inc(m):
+ES = runpy.run_path(str(B/'lx'/'estudo.py'))
+STAGE, EXTRA = ES['carregar'](B)
+def inc(m, en=False):
+    # caixa "Arquivo completo" + caixa irma "Modo estudo: criar este arquivo"
     rel = m.group(1); p = B/'arquivos'/rel
     t = p.read_text()
     n = t.count('\n')
-    return ('<details class="aula arq"><summary>Arquivo completo: '+html.escape(rel)+' ('+str(n)+' linhas)</summary><div>'
-            '<pre><code>'+html.escape(t)+'</code></pre></div></details>')
+    L = (['Arquivo completo: ', ' linhas)', '✍ Modo estudo: criar ', 'Cole o bloco inteiro no terminal: cria a pasta e o arquivo com o conteúdo abaixo (valores FALSOS: troque pelos seus quando a etapa pedir). O <code>wc -l</code> no fim confere o número de linhas.',
+          'Nesta etapa o arquivo nasce menor: só o que já existe até aqui. As próximas Partes acrescentam o resto.'],
+         ['Full file: ', ' lines)', '✍ Study mode: create ', 'Paste the whole block in the terminal: it creates the folder and the file with the content below (FAKE values: swap in yours when the step asks). The <code>wc -l</code> at the end checks the line count.',
+          'At this step the file starts smaller: only what exists so far. Later Parts add the rest.'])[1 if en else 0]
+    out = ('<details class="aula arq"><summary>'+L[0]+html.escape(rel)+' ('+str(n)+L[1]+'</summary><div>'
+           '<pre><code>'+html.escape(t)+'</code></pre></div></details>')
+    st = STAGE.get(rel)
+    out += ('<details class="aula est"><summary>'+L[2]+html.escape(rel)+'</summary><div><p>'+L[3]+(' <b>'+L[4]+'</b>' if st else '')+'</p>'
+            '<pre><code>'+html.escape(ES['bloco'](rel, st or t))+'</code></pre>')
+    for tp, te, cmd in EXTRA.get(rel, []):
+        out += '<p>'+(te if en else tp)+'</p><pre><code>'+html.escape(cmd)+'</code></pre>'
+    return out + '</div></details>'
 def inc_en(m):
-    return inc(m).replace('Arquivo completo: ','Full file: ').replace(' linhas)</summary>',' lines)</summary>')
+    return inc(m, True)
 
 # Botao Baixar: pega o HTML original (sem as trocas do Meu lab), tira o redirecionamento de idioma
 # e aponta o botao PT/EN para o site publicado, para o arquivo funcionar sozinho no PC.

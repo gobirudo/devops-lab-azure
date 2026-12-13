@@ -36,7 +36,7 @@ ssh -vT git@github.com 2&gt;&amp;1 | grep -E "Offering|Authenticated|denied"</co
 <ol><li>Fill in the repo name in <b>⚙ My lab</b> (top of the page): the commands below already come out with it.</li>
 <li>GitHub → <b>+ → New repository</b> → name = the one in My lab → do <b>not</b> tick README, .gitignore or license (truly empty) → <b>Create</b>.</li>
 <li>Run the block below. With an empty repo it is normal to see <code>You appear to have cloned an empty repository</code> and for <code>git switch develop</code> to fail: the next block creates develop.</li>
-<li>Want to start from the old lab's files? Use the "Bring the old lab's files" block right after: it copies <b>without</b> the <code>.git</code> folder, so the old repo's history and address do not come along.</li></ol></div>
+<li>Want to start from the old lab's files? Pick one of the 2 blocks right after (both copy <b>without</b> the <code>.git</code> folder, so the old repo's history and address do not come along):<br><b>Study mode (recommended):</b> brings only the <b>applications</b> (<code>apps/</code>). You write the infra (<code>ansible/</code>, <code>Jenkinsfile</code>) from scratch, file by file, in Parts 5 to 10, through the <b>✍ Study mode: create ...</b> boxes.<br><b>Shortcut mode:</b> brings everything ready (apps and infra). Use it only to rebuild quickly a lab you already know how to do.</li></ol></div>
 <div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>git clone git@github.com:gobirudo/devops-lab-azure.git ~/devops-lab-azure
 cd ~/devops-lab-azure
 git remote -v
@@ -44,7 +44,19 @@ git branch -a
 git switch develop
 tree -L 2 -d</code></pre>
 <div class="ler"><b>Before the 1st push, check the address:</b> <code>git remote -v</code> must show the <b>new</b> repo on both lines (fetch and push). If it shows the old one, fix it with <code>git remote set-url origin git@github.com:gobirudo/devops-lab-azure.git</code> (with the new name) before any push.<br><b>How to read <code>git branch -a</code>:</b> the line with <code>*</code> is the branch you are on. The <code>remotes/origin/...</code> lines are the branches that exist on GitHub (<code>origin</code> = nickname of the central repo). After the <code>switch</code>, <code>git status</code> says <code>On branch develop</code>.</div></div>
-<div class="cmd"><div class="lab">SRV-MGMT · new lab only: bring the old lab's files (replace NOME-DO-REPO-ANTIGO with the old repo name)</div><pre><code>git clone git@github.com:gobirudo/NOME-DO-REPO-ANTIGO.git /tmp/lab-antigo
+<div class="cmd"><div class="lab">SRV-MGMT · STUDY MODE: bring only the applications (replace NOME-DO-REPO-ANTIGO with the old repo name)</div><pre><code>git clone git@github.com:gobirudo/NOME-DO-REPO-ANTIGO.git /tmp/lab-antigo
+rsync -a /tmp/lab-antigo/apps/ ~/devops-lab-azure/apps/
+rm -rf /tmp/lab-antigo
+cd ~/devops-lab-azure
+git remote -v
+git add .
+git status
+git commit -m "Lab novo: so as aplicacoes (infra do zero)"
+git push -u origin main
+git switch -c develop
+git push -u origin develop</code></pre>
+<div class="ler"><b>What it did:</b> cloned the old repo into a temporary folder, copied <b>only</b> the <code>apps/</code> folder (the two sites) and deleted the temporary folder. <b>You should see</b> in <code>git status</code>: only files inside <code>apps/</code>. There is no <code>ansible/</code> or <code>Jenkinsfile</code>: they are born in the next Parts. Use <b>one</b> of the two blocks, not both.</div></div>
+<div class="cmd"><div class="lab">SRV-MGMT · SHORTCUT MODE: bring everything ready from the old lab (replace NOME-DO-REPO-ANTIGO with the old repo name)</div><pre><code>git clone git@github.com:gobirudo/NOME-DO-REPO-ANTIGO.git /tmp/lab-antigo
 rsync -a --exclude .git /tmp/lab-antigo/ ~/devops-lab-azure/
 rm -rf /tmp/lab-antigo
 cd ~/devops-lab-azure
