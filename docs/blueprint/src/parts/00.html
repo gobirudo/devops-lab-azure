@@ -44,7 +44,7 @@
 <tr><td>RG-006</td><td>sem rede</td><td>Storage <code>gobirudobackupprd</code></td><td>Backups (Blob)</td></tr>
 <tr><td>RG-003 / RG-005</td><td>10.30 / 10.50</td><td>Guacamole, Windows, SecOps</td><td>Opcionais (fim do guia)</td></tr>
 </tbody></table>
-<p>NSG: um por VM, nome <code>NSG-</code> + VM (ex.: <code>NSG-SRV-APP</code>). Domínios: <code>dashgamer</code> e <code>financas</code> em PRD, <code>dev-dashgamer</code> e <code>dev-financas</code> em DEV, todos em <code>gobirudo.online</code>.</p>
+<p>NSG: um por VM, nome <code>NSG-</code> + VM (ex.: <code>NSG-SRV-APP</code>). Domínios: <code>gamepage</code> e <code>financeiro</code> em PRD, <code>dev-gamepage</code> e <code>dev-financeiro</code> em DEV, todos em <code>gobirudo.online</code>.</p>
 <details class="aula"><summary>Por que essa arquitetura (e como contar na entrevista)</summary><div>
 <div class="analog"><div><b>EDGE = garçom</b>Único que fala com o cliente (internet). A cozinha nunca aparece no salão.</div><div><b>MGMT = almoxarifado</b>Guarda as receitas (Git), o síndico (Ansible) e a esteira (Jenkins). Só ele entra nas outras salas.</div><div><b>APP/DB sem IP público</b>Cozinha e despensa nos fundos: ninguém de fora chega direto.</div><div><b>DEV separado</b>Cozinha de teste. Prato novo é provado lá antes de ir ao salão.</div></div>
 <p><b>Frase de entrevista:</b> "Separei borda, gestão, produção e desenvolvimento em redes diferentes; só a borda e o bastion têm IP público, e toda mudança passa por Git, Jenkins e Ansible antes de chegar em produção."</p>

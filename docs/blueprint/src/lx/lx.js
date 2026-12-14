@@ -143,7 +143,12 @@ const ML=[
    ['vn1','VNET-001','VNET-001'],['vn2','VNET-002','VNET-002'],['vn3','VNET-003','VNET-003'],['vn4','VNET-004','VNET-004'],['vn5','VNET-005','VNET-005'],
    ['sn1','SUBNET-001','SUBNET-001'],['sn2','SUBNET-002','SUBNET-002'],['sn3','SUBNET-003','SUBNET-003'],['sn4','SUBNET-004','SUBNET-004'],['sn5','SUBNET-005','SUBNET-005'],
    ['stg','Storage account do backup','gobirudobackupprd']]],
- ['Domínio',[['dom','Domínio','gobirudo.online'],['sub1','Subdomínio do Dashgamer','dashgamer','(?<![A-Za-z0-9_])dashgamer(?=\\.)'],['sub2','Subdomínio do Finanças','financas','(?<![A-Za-z0-9_])financas(?=\\.)']]],
+ ['Domínio e sites',[['dom','Domínio','gobirudo.online','(?<![A-Za-z0-9_])gobirudo\\.online(?![A-Za-z0-9_])'],
+   ['sub1','Site de games (subdomínio e nome)','gamepage'],['sub2','Site de finanças (subdomínio e nome)','financeiro'],
+   ['devp','Prefixo do DEV nos sites','dev-','(?<![A-Za-z0-9_])dev-(?=(?:gamepage|financeiro)(?![A-Za-z0-9_]))'],
+   ['stats','Subdomínio do painel de visitas (opcional)','stats','(?<![A-Za-z0-9_])stats(?=\\.gobirudo\\.online)']]],
+ ['Banco de dados',[['dbg','Banco dos games','db_games','(?<![A-Za-z0-9])db_games(?![A-Za-z0-9])'],['dbf','Banco das finanças','db_financas','(?<![A-Za-z0-9])db_financas(?![A-Za-z0-9])'],['dbu','Usuário do banco dos games','app_games']]],
+ ['Backup e login',[['mig','Pasta de migração no Blob','migracao'],['entra','Nome do app no Entra','gobirudo-login']]],
 ];
 let mv={};try{mv=JSON.parse(localStorage.getItem(MLK)||'{}')}catch(e){}
 const reEsc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');

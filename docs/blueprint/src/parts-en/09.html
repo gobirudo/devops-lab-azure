@@ -33,8 +33,8 @@
 <article class="etapa" id="e9-2" data-m="Portal (Entra)">
 <h3>Step 9.2 · Admin user with MFA and the app registration</h3>
 <p><b>User:</b> Portal → <b>Microsoft Entra ID</b> → Users → <b>New user</b> → <code>juan.admin</code> @ <code>SEU-TENANT.onmicrosoft.com</code> (your tenant). First login in a private window at <code>portal.azure.com</code>: change the password and register Microsoft Authenticator.</p>
-<p><b>App:</b> Entra ID → <b>App registrations</b> → <b>New registration</b> → Name <code>gobirudo-login</code> → <b>Accounts in this organizational directory only</b> → Redirect URI <b>Web</b> <code>https://dev-dashgamer.gobirudo.online/oauth2/callback</code> → Register.</p>
-<p>Then: <b>Authentication</b> → <i>Add URI</i> for the other 3: <code>https://dev-financas.gobirudo.online/oauth2/callback</code>, <code>https://dashgamer.gobirudo.online/oauth2/callback</code>, <code>https://financas.gobirudo.online/oauth2/callback</code> → Save. On <b>Overview</b>, write down the <i>Application (client) ID</i> and the <i>Directory (tenant) ID</i>.</p>
+<p><b>App:</b> Entra ID → <b>App registrations</b> → <b>New registration</b> → Name <code>gobirudo-login</code> → <b>Accounts in this organizational directory only</b> → Redirect URI <b>Web</b> <code>https://dev-gamepage.gobirudo.online/oauth2/callback</code> → Register.</p>
+<p>Then: <b>Authentication</b> → <i>Add URI</i> for the other 3: <code>https://dev-financeiro.gobirudo.online/oauth2/callback</code>, <code>https://gamepage.gobirudo.online/oauth2/callback</code>, <code>https://financeiro.gobirudo.online/oauth2/callback</code> → Save. On <b>Overview</b>, write down the <i>Application (client) ID</i> and the <i>Directory (tenant) ID</i>.</p>
 <div class="porque"><b>Why a new user:</b> an admin account separate from the everyday account is real-world practice. And your personal Microsoft account joins the trial tenant as a guest, which complicates things.</div>
 <div class="pau">
 <div class="t"><p class="s">AADSTS50011: redirect URI mismatch</p><p><b>Cause:</b> the domain used is not in Authentication (one by one, with <code>/oauth2/callback</code> at the end and <code>https</code>).</p><p>The error message shows the URI it received: copy it and register exactly that.</p></div>
@@ -96,7 +96,7 @@ vault_oauth2_cookie_secret: "FALSO-saida-do-openssl-acima"</code></pre>
 <tr><td><code>no_log: true</code> on the task</td><td>The secret does not show up in the Ansible or Jenkins log.</td></tr>
 </tbody></table>
 <p><b>Plug the role into the play:</b> the <code>tasks/main.yml</code> box above also puts <code>oauth2proxy</code> into the EDGE play (before nginx). Then run <code>ansible-playbook playbooks/site.yml --limit edge</code>.</p>
-<p>In Nginx (role from <a href="#e6-3">6.3</a>), each site with <code>entra: true</code> asks for login <b>only</b> on the <code>entra_rotas</code> routes: <code>/admin/entra</code> on dashgamer and <code>/entra</code> on financas. On those routes Nginx writes <code>X-Entra-Email</code>; on all others it <b>deletes</b> that header, so nobody can forge it from the browser.</p>
+<p>In Nginx (role from <a href="#e6-3">6.3</a>), each site with <code>entra: true</code> asks for login <b>only</b> on the <code>entra_rotas</code> routes: <code>/admin/entra</code> on gamepage and <code>/entra</code> on financeiro. On those routes Nginx writes <code>X-Entra-Email</code>; on all others it <b>deletes</b> that header, so nobody can forge it from the browser.</p>
 <div class="pau">
 <div class="t real"><p class="s">502 right after the Microsoft login</p><p><b>Cause:</b> Entra cookies are big and overflow Nginx's default buffer.</p><pre><code>ssh labadmin@SRV-EDGE "sudo grep -i 'too big header' /var/log/nginx/error.log | tail -2"</code></pre><p><b>Fix:</b> in <code>location /oauth2/</code>: <code>proxy_buffer_size 32k; proxy_buffers 8 32k; proxy_busy_buffers_size 64k;</code> (already in the role).</p></div>
 <div class="t real"><p class="s">500: "neither the id_token nor the profileURL set an email"</p><p><b>Cause:</b> Entra user without an email.</p><p><b>Fix:</b> <code>oidc_email_claim = "preferred_username"</code> (already in the role).</p></div>
@@ -108,8 +108,8 @@ ssh labadmin@SRV-EDGE "sudo journalctl -u oauth2-proxy -o cat -n 20"</code></pre
 <article class="etapa" id="e9-7" data-m="SRV-MGMT + Browser">
 <h3>Step 9.7 · Apply and link the Entra account to the app user</h3>
 <div class="cmd"><div class="lab">SRV-MGMT, in ~/devops-lab-azure/ansible</div><pre><code>ansible-playbook playbooks/site.yml --limit edge
-curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" https://dev-financas.gobirudo.online/entra
-curl -s -o /dev/null -w "%{http_code}\n" https://dev-financas.gobirudo.online/login</code></pre>
+curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" https://dev-financeiro.gobirudo.online/entra
+curl -s -o /dev/null -w "%{http_code}\n" https://dev-financeiro.gobirudo.online/login</code></pre>
 <div class="ler"><b>How to read:</b> the <code>/entra</code> route answers <code>302</code> with a destination at <code>login.microsoftonline.com</code> (asks for login). <code>/login</code> answers <code>200</code> (public: it is plan B). Remember: Jenkins does not apply EDGE; changes to Nginx or oauth2-proxy run like this, by hand.</div></div>
 <p><b>Link the account:</b> sign in to the app with the classic login (user and password) → <b>Admin</b> → Users → on your user, fill <i>Entra email</i> with <code>juan.admin@SEU-TENANT.onmicrosoft.com</code> → Save. Nothing is created automatically: only someone with a linked email gets in through the button.</p>
 <p><b>Browser test (private window):</b> login screen → <b>Sign in with Microsoft account</b> → login + MFA → you come back signed in to the app. Do it on all 4 sites (DEV and PRD).</p>

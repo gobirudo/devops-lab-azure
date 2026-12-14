@@ -40,7 +40,7 @@ free -h</code></pre>
 <tr><td>Who listens on which port?</td><td><code>sudo ss -tlnp</code></td><td>Each <code>LISTEN</code> line is an "extension picking up". <code>0.0.0.0:22</code> = all interfaces; <code>127.0.0.1:3306</code> = this machine only.</td></tr>
 <tr><td>Does the other server's port open?</td><td><code>nc -zv -w3 10.20.1.4 22</code></td><td><code>succeeded</code> = open. <code>timed out</code> = firewall/NSG. <code>refused</code> = it arrived, but nothing listens.</td></tr>
 <tr><td>Does the site answer?</td><td><code>curl -sI https://exemplo.com | head -1</code></td><td><code>200</code> ok, <code>301/302</code> redirect, <code>401/403</code> no permission, <code>404</code> does not exist, <code>500</code> app error, <code>502/504</code> the proxy could not talk to the backend.</td></tr>
-<tr><td>Where does the name point?</td><td><code>dig +short dashgamer.gobirudo.online</code></td><td>An IP = ok. Empty = the record does not exist (or has not propagated yet).</td></tr>
+<tr><td>Where does the name point?</td><td><code>dig +short gamepage.gobirudo.online</code></td><td>An IP = ok. Empty = the record does not exist (or has not propagated yet).</td></tr>
 <tr><td>Disk full?</td><td><code>df -h /</code> and <code>sudo ncdu /var</code></td><td>A <code>Use%</code> above 90% is a problem. <code>ncdu</code> shows who is using it.</td></tr>
 <tr><td>Memory and CPU?</td><td><code>free -h</code> and <code>htop</code></td><td>In htop, F6 sorts; q quits.</td></tr>
 <tr><td>Live log?</td><td><code>sudo tail -f /var/log/nginx/error.log</code></td><td>Shows new lines as they happen. Ctrl+C quits.</td></tr>

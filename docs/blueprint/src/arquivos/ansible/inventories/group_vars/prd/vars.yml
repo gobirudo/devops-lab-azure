@@ -7,8 +7,8 @@ db_host: 10.20.1.5
 # De onde o banco aceita login dos sites (% = qualquer final)
 web_rede: "10.20.1.%"
 # Nomes dos sites neste ambiente (ServerName no Apache)
-dominio_games: dashgamer.gobirudo.online
-dominio_financas: financas.gobirudo.online
+dominio_games: gamepage.gobirudo.online
+dominio_financas: financeiro.gobirudo.online
 # Botao "Entrar com conta Microsoft" nos logins dos apps (Entra ID)
 # true so onde o site tem entra: true na lista sites (group_vars/all)
 entra_login: true

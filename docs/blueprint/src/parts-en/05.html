@@ -188,7 +188,7 @@ sudo journalctl -u php8.3-fpm -o cat --since "15 min ago" | tail</code></pre><p>
 <article class="etapa" id="e5-9" data-m="SRV-MGMT">
 <h3>Step 5.9 · First deploy, check and idempotence</h3>
 <div class="cmd"><div class="lab">SRV-MGMT, in ~/devops-lab-azure/ansible</div><pre><code>ansible-playbook playbooks/site.yml --limit 'prd:!edge'
-ssh labadmin@SRV-APP "curl -s -H 'Host: dashgamer.gobirudo.online' http://localhost/health"</code></pre>
+ssh labadmin@SRV-APP "curl -s -H 'Host: gamepage.gobirudo.online' http://localhost/health"</code></pre>
 <div class="ler"><b>How to read the playbook output:</b> each task shows, per host, <code>ok</code> (already right, green), <code>changed</code> (changed something, yellow), <code>skipping</code> (the <code>when</code> skipped it, blue), <code>failed</code> (red, stops for that host). At the end, the <b>PLAY RECAP</b>: one line per VM with the counters. What matters: <code>failed=0</code> and <code>unreachable=0</code> on all of them.<br>The <code>curl</code> should return JSON with <code>"status":"ok"</code>. <b>Why without EDGE:</b> the HTTPS certificate needs DNS pointing to it (Part 6).</div></div>
 <div class="cmd"><div class="lab">Now prove idempotence</div><pre><code>ansible-playbook playbooks/site.yml --limit 'prd:!edge' --check --diff
 ansible-playbook playbooks/site.yml --limit 'prd:!edge'</code></pre>

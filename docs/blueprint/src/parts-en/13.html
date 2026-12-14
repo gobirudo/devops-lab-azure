@@ -6,7 +6,7 @@
 <h3>Step 13.1 · Final check of the core</h3>
 <div class="cmd"><div class="lab">SRV-MGMT, in ~/devops-lab-azure/ansible</div><pre><code>ansible prd,dev -m ping
 ansible-playbook playbooks/site.yml --limit 'prd,dev' --check
-for s in dashgamer financas dev-dashgamer dev-financas; do curl -s -o /dev/null -w "$s %{http_code}\n" https://$s.gobirudo.online/; done</code></pre>
+for s in dashgamer financas dev-gamepage dev-financeiro; do curl -s -o /dev/null -w "$s %{http_code}\n" https://$s.gobirudo.online/; done</code></pre>
 <div class="ler"><b>You should see:</b> <code>pong</code> on all of them, the check with <code>changed=0</code> (or close) and <code>200</code> on the 4 sites.</div></div>
 <table class="stack"><thead><tr><th>Item</th><th>How to know it is ok</th><th>Ok?</th></tr></thead><tbody>
 <tr><td>Closed network</td><td>Portal → Virtual machines: only SRV-MGMT and SRV-EDGE with a public IP</td><td></td></tr>

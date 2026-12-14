@@ -71,7 +71,7 @@ exit</code></pre>
 </ol>
 <div class="cmd"><div class="lab">SRV-MGMT, em ~/devops-lab-azure/ansible</div><pre><code>ansible-playbook playbooks/site.yml --limit 'SRV-DB,SRV-APP'</code></pre></div>
 <ol start="5"><li>Restaure o último dump de <b>cada banco</b> como na 10.3, mas importando direto em <code>db_games</code> e <code>db_financas</code>.</li>
-<li><code>curl -s https://dashgamer.gobirudo.online/health</code> → <code>"status":"ok"</code>. Anote a hora.</li></ol>
+<li><code>curl -s https://gamepage.gobirudo.online/health</code> → <code>"status":"ok"</code>. Anote a hora.</li></ol>
 <div class="cmd"><div class="lab">Documente (SRV-MGMT)</div><pre><code>cd ~/devops-lab-azure
 printf '# Teste de DR\n\n- Data: %s\n- Cenario: SRV-DB destruido\n- RTO medido: XX min\n- RPO: 24h (cron 23h)\n- Licoes:\n' "$(date +%F)" &gt; docs/dr.md
 micro docs/dr.md</code></pre>
