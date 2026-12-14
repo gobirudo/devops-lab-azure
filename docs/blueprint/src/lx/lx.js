@@ -154,6 +154,8 @@ function renameIn(root){
   const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName)||n.parentNode.closest('#ml')?2:1});
   const ns=[];while(w.nextNode())ns.push(w.currentNode);
   ns.forEach(n=>{
+    /* dentro de SVG nao existe <span>: troca so o texto */
+    if(n.parentNode.closest('svg')){n.nodeValue=renameStr(n.nodeValue);return}
     const t=n.nodeValue;const hits=[];
     act.forEach(a=>{a.re.lastIndex=0;let m;while(m=a.re.exec(t))hits.push([m.index,m[0].length,a])});
     if(!hits.length)return;

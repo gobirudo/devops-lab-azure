@@ -5,16 +5,16 @@
 <article class="etapa" id="e5-1" data-m="SRV-MGMT">
 <h3>Etapa 5.1 · Como o Ansible pensa, e o ansible.cfg</h3>
 <details class="aula"><summary>A cadeia de execução: do comando até o servidor</summary><div>
-<table class="stack"><thead><tr><th>Peça</th><th>O que é</th><th>No condomínio</th><th>No Intune</th></tr></thead><tbody>
-<tr><td>Control node</td><td>Onde o Ansible roda (SRV-MGMT). Nos servidores não instala nada: entra por SSH</td><td>A sala do síndico</td><td>O portal do Intune</td></tr>
-<tr><td>Inventário</td><td>Lista de servidores e grupos</td><td>A agenda do técnico</td><td>Os grupos de dispositivos</td></tr>
-<tr><td>Playbook</td><td>Diz <b>onde</b> (hosts) aplicar <b>quais</b> roles</td><td>A ordem de serviço</td><td>A atribuição</td></tr>
-<tr><td>Role</td><td>Um serviço completo (common, mariadb, web...)</td><td>A pasta de serviço do técnico</td><td>Um perfil de configuração</td></tr>
-<tr><td>Task / módulo</td><td>Um passo, feito por um módulo (apt, copy, service...)</td><td>Um item da ordem</td><td>Uma configuração do perfil</td></tr>
-<tr><td>Handler</td><td>Tarefa que só roda se alguém avisar (notify) que mudou algo</td><td>O eletricista chamado só se mexeram na fiação</td><td>Reinício só quando necessário</td></tr>
-<tr><td>Variáveis / vault</td><td>Valores que mudam por ambiente; segredos cifrados</td><td>O caderno de anotações / o cofre</td><td>As configurações por grupo</td></tr>
+<table class="stack"><thead><tr><th>Peça</th><th>O que é</th><th>No condomínio</th></tr></thead><tbody>
+<tr><td>Control node</td><td>Onde o Ansible roda (SRV-MGMT). Nos servidores não instala nada: entra por SSH</td><td>A sala do síndico</td></tr>
+<tr><td>Inventário</td><td>Lista de servidores e grupos</td><td>A agenda do técnico</td></tr>
+<tr><td>Playbook</td><td>Diz <b>onde</b> (hosts) aplicar <b>quais</b> roles</td><td>A ordem de serviço</td></tr>
+<tr><td>Role</td><td>Um serviço completo (common, mariadb, web...)</td><td>A pasta de serviço do técnico</td></tr>
+<tr><td>Task / módulo</td><td>Um passo, feito por um módulo (apt, copy, service...)</td><td>Um item da ordem</td></tr>
+<tr><td>Handler</td><td>Tarefa que só roda se alguém avisar (notify) que mudou algo</td><td>O eletricista chamado só se mexeram na fiação</td></tr>
+<tr><td>Variáveis / vault</td><td>Valores que mudam por ambiente; segredos cifrados</td><td>O caderno de anotações / o cofre</td></tr>
 </tbody></table>
-<p><b>Idempotência</b> é a ideia central: cada task descreve um <b>estado</b> ("o pacote nginx está instalado"), não uma ação ("instale o nginx"). Se já está, nada muda. Por isso rodar duas vezes é seguro e a segunda volta mostra <code>changed=0</code>. É exatamente a <b>correção de drift</b> do Intune: alguém mexeu à mão, o próximo sync (deploy) devolve ao estado declarado.</p>
+<p><b>Idempotência</b> é a ideia central: cada task descreve um <b>estado</b> ("o pacote nginx está instalado"), não uma ação ("instale o nginx"). Se já está, nada muda. Por isso rodar duas vezes é seguro e a segunda volta mostra <code>changed=0</code>. Isso é <b>correção de drift</b>: alguém mexeu à mão, o próximo deploy devolve ao estado declarado.</p>
 <p><b>Por que Ansible e não scripts bash:</b> scripts dizem "faça"; rodados de novo, duplicam linhas e quebram. Ansible diz "garanta que" e mostra o que mudou (<code>--diff</code>) antes de mudar (<code>--check</code>).</p>
 </div></details>
 <div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>cd ~/devops-lab-azure/ansible
@@ -64,8 +64,8 @@ grep -n "chave_" inventories/group_vars/all/vars.yml
 micro inventories/group_vars/all/vars.yml</code></pre>
 <div class="ler"><b>O que fazer:</b> se a linha <code>chave_mgmt:</code> não for igual ao <code>cat</code>, troque no micro (Shift+Insert cola, Ctrl+S, Ctrl+Q). Faça o mesmo com <code>chave_pc:</code> usando a linha da <a href="#e0-3">0.3</a>. Chave pública não é segredo, mas nunca cole a privada aqui.</div></div>
 <div class="porque"><b>Atenção: as redes do arquivo são as do lab do guia.</b> O <code>prd/vars.yml</code> vem com o APP e o DB em <code>10.20.1.x</code> (<code>db_host</code> e <code>web_rede</code>), e o <code>dev/vars.yml</code> com <code>10.40.1.x</code>. Se as suas VMs estão em <b>outra rede</b> (por exemplo <code>192.168.20.x</code>), troque aqui, <b>antes do primeiro deploy</b>. Senão o usuário do banco nasce liberado só para a rede errada e o app mostra "banco indisponível" mesmo com rede e banco ok.</div>
-<div class="cmd"><div class="lab">SRV-MGMT, em ~/devops-lab-azure/ansible</div><pre><code>ssh adminjuan@SRV-APP hostname -I
-ssh adminjuan@SRV-DB hostname -I
+<div class="cmd"><div class="lab">SRV-MGMT, em ~/devops-lab-azure/ansible</div><pre><code>ssh labadmin@SRV-APP hostname -I
+ssh labadmin@SRV-DB hostname -I
 grep -n "ansible_host" inventories/hosts.ini
 grep -n "db_host\|web_rede" inventories/group_vars/prd/vars.yml
 micro inventories/group_vars/prd/vars.yml</code></pre>
@@ -124,7 +124,7 @@ grep -rhoE "vault_[a-z0-9_]+" roles | sort -u</code></pre><p>As duas listas têm
 <div class="cmd"><div class="lab">SRV-MGMT, em ~/devops-lab-azure/ansible</div><pre><code>ansible-playbook playbooks/site.yml --syntax-check
 ansible-playbook playbooks/site.yml --limit prd --list-hosts
 ansible-playbook playbooks/site.yml --limit SRV-DB --list-tasks</code></pre>
-<div class="ler"><b>Como ler:</b> <code>--syntax-check</code> responde <code>playbook: playbooks/site.yml</code> se o YAML está ok. <code>--list-hosts</code> mostra, para cada "play", quais VMs entram: confira que o EDGE só aparece no play do proxy e que o backup só pega APP e DB. <code>--list-tasks</code> é "ler a receita antes de cozinhar": a lista de tasks que rodariam no SRV-DB, na ordem.</div></div>
+<div class="ler"><b>Como ler:</b> <code>--syntax-check</code> responde <code>playbook: playbooks/site.yml</code> se o YAML está ok. <code>--list-hosts</code> mostra, para cada "play", quais VMs entram: <b>No Modo estudo o arquivo ainda só tem 3 plays</b> (base, banco, web): o play do EDGE chega na <a href="#e6-3">6.3</a> e o do backup na Parte 10. Com os 5 plays, confira que o EDGE só aparece no play do proxy e que o backup só pega APP e DB. <code>--list-tasks</code> é "ler a receita antes de cozinhar": a lista de tasks que rodariam no SRV-DB, na ordem.</div></div>
 <div class="porque"><b>Regra da casa:</b> playbook = destino (onde), role = serviço (o quê). O EDGE vem por último porque só publica quando a cozinha está pronta. <code>become: true</code> = rodar como root (a "chave mestra"), porque instalar pacote e editar <code>/etc</code> exigem.</div>
 </article>
 
@@ -156,11 +156,11 @@ sudo fail2ban-client set sshd unbanip SEU_IP</code></pre><p>Rode a partir de out
 <p><b>Privilégio mínimo</b>: o usuário do app não pode criar nem apagar tabelas, nem ver o outro banco, nem logar de fora da rede do APP. Se o site for invadido, o estrago fica limitado aos dados daquele app. As mudanças de estrutura rodam como root pelo socket, só pelo Ansible.</p>
 </div></details>
 <div class="pau">
-<div class="t real"><p class="s">O site mostra "banco indisponível" (ou /health diz isso) com rede e banco ok</p><p><b>Causa:</b> o usuário do banco foi criado para a rede errada: o <code>web_rede</code> do <code>group_vars/prd/vars.yml</code> ainda é o do lab do guia (<code>10.20.1.%</code>) e o seu APP está em outra rede.</p><pre><code>ssh adminjuan@SRV-APP hostname -I
+<div class="t real"><p class="s">O site mostra "banco indisponível" (ou /health diz isso) com rede e banco ok</p><p><b>Causa:</b> o usuário do banco foi criado para a rede errada: o <code>web_rede</code> do <code>group_vars/prd/vars.yml</code> ainda é o do lab do guia (<code>10.20.1.%</code>) e o seu APP está em outra rede.</p><pre><code>ssh labadmin@SRV-APP hostname -I
 grep -n "web_rede\|db_host" ~/devops-lab-azure/ansible/inventories/group_vars/prd/vars.yml
-ssh adminjuan@SRV-DB "sudo mariadb -e \"SELECT user,host FROM mysql.user WHERE user IN ('app_games','finops')\""</code></pre><p><b>Como ler:</b> a coluna <code>host</code> do <code>mysql.user</code> tem que cobrir o IP do APP (ex.: APP em <code>192.168.20.4</code> pede <code>192.168.20.%</code>). Se mostra <code>10.20.1.%</code>, corrija o <code>web_rede</code> (Etapa 5.3) e rode <code>ansible-playbook playbooks/site.yml --limit prd</code> de novo: a role recria o usuário para a rede certa.</p></div>
-<div class="t real"><p class="s">Mudei a config do banco e ele continua escutando só em 127.0.0.1</p><p><b>Causa:</b> o handler "Reiniciar MariaDB" só dispara quando a task <b>muda</b> algo naquela rodada. Se o handler não existia, ou a rodada falhou depois da task, o arquivo já foi gravado: na rodada seguinte a task fica <code>ok</code> e ninguém reinicia o serviço.</p><pre><code>ssh adminjuan@SRV-DB "sudo systemctl restart mariadb"
-ssh adminjuan@SRV-DB "sudo ss -tlnp | grep 3306"</code></pre><p><b>Como ler:</b> depois do restart, o <code>ss</code> deve mostrar o IP privado do DB (ou <code>0.0.0.0</code>) na 3306. Para as próximas vezes: <code>ansible-playbook ... --force-handlers</code> faz os handlers rodarem mesmo se a rodada falhar no meio.</p></div>
+ssh labadmin@SRV-DB "sudo mariadb -e \"SELECT user,host FROM mysql.user WHERE user IN ('app_games','finops')\""</code></pre><p><b>Como ler:</b> a coluna <code>host</code> do <code>mysql.user</code> tem que cobrir o IP do APP (ex.: APP em <code>192.168.20.4</code> pede <code>192.168.20.%</code>). Se mostra <code>10.20.1.%</code>, corrija o <code>web_rede</code> (Etapa 5.3) e rode <code>ansible-playbook playbooks/site.yml --limit prd</code> de novo: a role recria o usuário para a rede certa.</p></div>
+<div class="t real"><p class="s">Mudei a config do banco e ele continua escutando só em 127.0.0.1</p><p><b>Causa:</b> o handler "Reiniciar MariaDB" só dispara quando a task <b>muda</b> algo naquela rodada. Se o handler não existia, ou a rodada falhou depois da task, o arquivo já foi gravado: na rodada seguinte a task fica <code>ok</code> e ninguém reinicia o serviço.</p><pre><code>ssh labadmin@SRV-DB "sudo systemctl restart mariadb"
+ssh labadmin@SRV-DB "sudo ss -tlnp | grep 3306"</code></pre><p><b>Como ler:</b> depois do restart, o <code>ss</code> deve mostrar o IP privado do DB (ou <code>0.0.0.0</code>) na 3306. Para as próximas vezes: <code>ansible-playbook ... --force-handlers</code> faz os handlers rodarem mesmo se a rodada falhar no meio.</p></div>
 <div class="t"><p class="s">Access denied for user 'app_games'@'10.20.1.4'</p><p><b>Causa:</b> senha do cofre diferente da que o banco tem, ou <code>web_rede</code> não casa com o IP do APP.</p><pre><code>sudo mariadb -e "SELECT user,host FROM mysql.user"</code></pre><p><b>Como ler:</b> rodado no SRV-DB, tem que existir <code>app_games | 10.20.1.%</code>. O <code>%</code> é curinga. Corrija <code>web_rede</code> e rode o deploy de novo (a role atualiza a senha).</p></div>
 <div class="t"><p class="s">Can't connect to MySQL server on '10.20.1.5' (110)</p><p><b>Causa:</b> NSG sem a 3306 do APP, ou o MariaDB ainda escutando só em 127.0.0.1.</p><pre><code>sudo ss -tlnp | grep 3306</code></pre><p>No SRV-DB, deve mostrar <code>10.20.1.5:3306</code> (ou <code>0.0.0.0:3306</code>). No APP: <code>nc -zv -w3 10.20.1.5 3306</code>.</p></div>
 <div class="t real"><p class="s">Apaguei o banco para testar e as cartas não voltaram</p><p><b>Causa:</b> o carimbo continua lá, então a role acha que já importou.</p><p><b>Correção:</b> num teste de "destruição total", apague também <code>/opt/sql/dashgamer/.importado</code> (ou restaure do backup, que é o certo: Parte 10).</p></div>
@@ -177,7 +177,8 @@ ssh adminjuan@SRV-DB "sudo ss -tlnp | grep 3306"</code></pre><p><b>Como ler:</b>
 <p><b>Por que separar:</b> a borda pode ser trocada, escalada ou protegida (WAF, Entra) sem tocar na aplicação. E o handler do Apache roda <code>apache2ctl configtest &amp;&amp;</code> antes do restart: config quebrada não derruba o site.</p>
 </div></details>
 <div class="pau">
-<div class="t real"><p class="s">O site errado aparece (financas abre o dashgamer)</p><p><b>Causa:</b> o Apache não achou um <code>ServerName</code> igual ao nome pedido e usou o primeiro vhost em ordem alfabética.</p><pre><code>sudo apache2ctl -S</code></pre><p><b>Como ler:</b> lista cada vhost com <code>namevhost</code> e o arquivo. Confira se os domínios batem com <code>dominio_games</code> e <code>dominio_financas</code> do ambiente.</p></div>
+<div class="t real"><p class="s">O site errado aparece (o financeiro abre o dashgamer, ou o contrário)</p><p><b>Causa:</b> o Apache não achou um <code>ServerName</code> igual ao nome pedido e usou o primeiro vhost em ordem alfabética (por isso os arquivos são <code>01-games.conf</code> e <code>02-finops.conf</code>: o games é o padrão).</p><pre><code>sudo apache2ctl -S
+ls /etc/apache2/sites-enabled/</code></pre><p><b>Como ler:</b> lista cada vhost com <code>namevhost</code> e o arquivo. Confira se os domínios batem com <code>dominio_games</code> e <code>dominio_financas</code> do ambiente. No <code>sites-enabled</code> devem existir os <b>dois</b> links, <code>01-games.conf</code> e <code>02-finops.conf</code>. Se faltar um, o nome da task "Ativar vhosts" não bate com o arquivo criado na task do vhost.</p></div>
 <div class="t"><p class="s">500 Internal Server Error no site</p><pre><code>sudo tail -30 /var/log/apache2/error.log
 sudo journalctl -u php8.3-fpm -o cat --since "15 min ago" | tail</code></pre><p><b>Como ler:</b> <code>PHP Fatal error</code> mostra arquivo e linha. <code>SQLSTATE[HY000] [1045]</code> = senha do banco (veja a 5.7). <code>Permission denied</code> = dono/permissão da pasta.</p></div>
 <div class="t real"><p class="s">A fumaça dá 301 em vez de 200</p><p><b>Causa:</b> URLs limpas: <code>/health.php</code> redireciona para <code>/health</code>.</p><p><b>Correção:</b> teste sempre a URL sem <code>.php</code>, ou use <code>curl -L</code> para seguir o redirect.</p></div>
@@ -187,7 +188,7 @@ sudo journalctl -u php8.3-fpm -o cat --since "15 min ago" | tail</code></pre><p>
 <article class="etapa" id="e5-9" data-m="SRV-MGMT">
 <h3>Etapa 5.9 · Primeiro deploy, check e idempotência</h3>
 <div class="cmd"><div class="lab">SRV-MGMT, em ~/devops-lab-azure/ansible</div><pre><code>ansible-playbook playbooks/site.yml --limit 'prd:!edge'
-ssh labadmin@10.20.1.4 "curl -s -H 'Host: dashgamer.gobirudo.online' http://localhost/health"</code></pre>
+ssh labadmin@SRV-APP "curl -s -H 'Host: dashgamer.gobirudo.online' http://localhost/health"</code></pre>
 <div class="ler"><b>Como ler a saída do playbook:</b> cada task mostra, por host, <code>ok</code> (já estava certo, verde), <code>changed</code> (mudou algo, amarelo), <code>skipping</code> (o <code>when</code> pulou, azul), <code>failed</code> (vermelho, para aquele host). No fim, o <b>PLAY RECAP</b>: uma linha por VM com os contadores. O que importa: <code>failed=0</code> e <code>unreachable=0</code> em todas.<br>O <code>curl</code> deve devolver um JSON com <code>"status":"ok"</code>. <b>Por que sem o EDGE:</b> o certificado HTTPS precisa do DNS apontando para ele (Parte 6).</div></div>
 <div class="cmd"><div class="lab">Agora prove a idempotência</div><pre><code>ansible-playbook playbooks/site.yml --limit 'prd:!edge' --check --diff
 ansible-playbook playbooks/site.yml --limit 'prd:!edge'</code></pre>
@@ -205,27 +206,44 @@ ansible-playbook playbooks/site.yml --limit 'prd:!edge'</code></pre>
 
 <article class="etapa" id="e5-10" data-m="SRV-DB e SRV-APP">
 <h3>Etapa 5.10 · Restaurar os dados de verdade</h3>
-<p>Do MGMT, entre no SRV-DB: <code>ssh labadmin@SRV-DB</code>. Confira o prompt <code>labadmin@SRV-DB</code>. Troque <code>NOME_DO_ARQUIVO</code> pelo nome que você subiu na <a href="#e2-2">2.2</a>.</p>
-<div class="cmd"><div class="lab">SRV-DB</div><pre><code>sudo az login --identity --only-show-errors &gt;/dev/null
-sudo az storage blob download --account-name gobirudobackupprd --container-name backups --auth-mode login --name migracao/NOME_DO_ARQUIVO.sql.gz --file /tmp/db_games.sql.gz --only-show-errors
-gunzip -c /tmp/db_games.sql.gz | sudo mariadb db_games
+<p>Os dados reais estão no Blob (pasta <code>migracao</code>, dentro do container <code>backups</code>, <a href="#e2-2">Etapa 2.2</a>). O jeito que <b>sempre funciona</b> é baixar pelo portal e levar o arquivo até as VMs pelo MGMT: não depende do <code>az</code>, que só é instalado pela role backup (Parte 10).</p>
+<div class="porque"><b>Por que não usar o <code>az</code> aqui:</b> a role backup é quem instala o <code>az</code> nas VMs, e ela só entra no <code>site.yml</code> na Parte 10. Se você seguiu o guia na ordem, o <code>az</code> ainda não existe no APP e no DB, e o comando dá <code>az: command not found</code>. O caminho B abaixo só serve depois da Parte 10.</div>
+<h4>Caminho A (portal): funciona em qualquer ponto</h4>
+<p><b>A.1</b> No navegador do PC: Portal → Storage accounts → sua conta de backup → <b>Containers</b> → <code>backups</code> → pasta <code>migracao</code>. Clique no arquivo <code>.sql.gz</code> → <b>Download</b>. Repita para o <code>.tar.gz</code> das capas.</p>
+<p><b>A.2</b> No MobaXterm, sessão do <b>SRV-MGMT</b>: no painel de arquivos à esquerda (SFTP), arraste os 2 arquivos para a sua pasta pessoal (<code>/home/labadmin</code>). Confira no terminal:</p>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>ls -lh ~/*.sql.gz ~/*.tar.gz</code></pre>
+<div class="ler"><b>Deve aparecer:</b> os 2 arquivos com tamanho maior que zero. Anote os nomes exatos (o resto da etapa usa <code>NOME_DO_SQL</code> e <code>NOME_DAS_CAPAS</code> no lugar deles).</div></div>
+<p><b>A.3</b> Envie o dump para o banco e restaure (confira o prompt <code>labadmin@SRV-DB</code> antes do segundo comando):</p>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>scp ~/NOME_DO_SQL.sql.gz labadmin@SRV-DB:/tmp/db_games.sql.gz
+ssh labadmin@SRV-DB</code></pre></div>
+<div class="cmd"><div class="lab">SRV-DB</div><pre><code>gunzip -c /tmp/db_games.sql.gz | sudo mariadb db_games
 sudo mariadb -e "SELECT COUNT(*) AS cartas FROM db_games.jogos"
 sudo rm -f /tmp/db_games.sql.gz
 exit</code></pre>
-<div class="ler"><b>O que fez:</b> a VM se identificou com a própria Managed Identity (sem senha), baixou o dump do Blob, descompactou direto para dentro do banco e contou as cartas. O <code>az</code> foi instalado pela role backup no deploy. <b>Deve aparecer:</b> o número de cartas que você tinha.</div></div>
-<p>Agora as capas: <code>ssh labadmin@SRV-APP</code> e confira o prompt.</p>
-<div class="cmd"><div class="lab">SRV-APP</div><pre><code>sudo az login --identity --only-show-errors &gt;/dev/null
-sudo az storage blob download --account-name gobirudobackupprd --container-name backups --auth-mode login --name migracao/NOME_DO_ARQUIVO.tar.gz --file /tmp/uploads.tar.gz --only-show-errors
+<div class="ler"><b>O que fez:</b> descompactou o dump direto para dentro do banco e contou as cartas. <b>Deve aparecer:</b> o número de cartas do <b>seu</b> dump (ex.: 73). Não compare com um número fixo: o SQL de exemplo do repo cria só umas 64 cartas, o seu dump traz as que você cadastrou depois.</div></div>
+<p><b>A.4</b> Agora as capas: do MGMT para o APP.</p>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>scp ~/NOME_DAS_CAPAS.tar.gz labadmin@SRV-APP:/tmp/uploads.tar.gz
+ssh labadmin@SRV-APP</code></pre></div>
+<div class="cmd"><div class="lab">SRV-APP</div><pre><code>tar -tzf /tmp/uploads.tar.gz | grep -vc '/$'
 sudo tar -xzf /tmp/uploads.tar.gz -C /var/www
 sudo chown -R www-data:www-data /var/www/uploads_loja
 ls /var/www/uploads_loja | wc -l
 sudo rm -f /tmp/uploads.tar.gz
 exit</code></pre>
-<div class="ler"><b>Deve aparecer:</b> a quantidade de capas (ex.: 77).</div></div>
+<div class="ler"><b>Como ler:</b> o primeiro número é quantos arquivos o pacote tem, o segundo é quantos ficaram na pasta: <b>os dois têm que ser iguais</b>. O valor depende de quantas capas você já cadastrou (no lab anterior eram 77, no seguinte 67): não existe número "certo" fixo.</div></div>
+<details class="aula"><summary>Caminho B: direto do Blob com o az (só depois da Parte 10)</summary><div>
+<p>Depois que a role backup rodou no APP e no DB, as VMs têm o <code>az</code> e a Managed Identity delas lê o Blob sem senha:</p>
+<div class="cmd"><div class="lab">SRV-DB</div><pre><code>sudo az login --identity --only-show-errors &gt;/dev/null
+sudo az storage blob download --account-name gobirudobackupprd --container-name backups --auth-mode login --name migracao/NOME_DO_SQL.sql.gz --file /tmp/db_games.sql.gz --only-show-errors
+gunzip -c /tmp/db_games.sql.gz | sudo mariadb db_games</code></pre></div>
+<p>Para as capas, o mesmo <code>download</code> no SRV-APP com <code>--name migracao/NOME_DAS_CAPAS.tar.gz --file /tmp/uploads.tar.gz</code>, e depois o <code>tar</code>/<code>chown</code> da A.4.</p>
+</div></details>
 <div class="pau">
-<div class="t"><p class="s">AuthorizationPermissionMismatch</p><p><b>Causa:</b> a VM não tem o papel <i>Storage Blob Data Contributor</i> no storage (ou ainda não propagou).</p><p>Veja a <a href="#e2-5">2.5</a>. Espere 5 min depois de atribuir.</p></div>
-<div class="t"><p class="s">az: command not found</p><p><b>Causa:</b> a role backup ainda não rodou nesta VM.</p><pre><code>ansible-playbook playbooks/site.yml --limit 'prd:!edge' --tags backup</code></pre><p>Rode no MGMT, dentro de <code>~/devops-lab-azure/ansible</code>.</p></div>
-<div class="t"><p class="s">The specified blob does not exist</p><p>Nome do arquivo diferente. Portal → storage → backups → migracao: copie o nome exato.</p></div>
+<div class="t real"><p class="s">az: command not found</p><p><b>Causa:</b> a role backup (que instala o <code>az</code>) ainda não existe nem rodou nesta VM: ela só nasce na Parte 10.</p><p><b>Correção:</b> use o Caminho A (portal + scp), que não precisa do <code>az</code>.</p></div>
+<div class="t"><p class="s">scp: Permission denied (publickey)</p><p><b>Causa:</b> a chave do MGMT ainda não está no SRV-DB/APP (a role common coloca; ou o <code>ssh-copy-id</code> da Etapa 2).</p><pre><code>ansible SRV-DB -m ping</code></pre><p>Se o ping falhar, resolva isso antes (Etapa 5.9).</p></div>
+<div class="t"><p class="s">ERROR 1049 Unknown database 'db_games'</p><p><b>Causa:</b> o deploy da 5.9 ainda não rodou no banco (a role mariadb é que cria o <code>db_games</code>).</p><pre><code>ansible-playbook playbooks/site.yml --limit SRV-DB</code></pre></div>
+<div class="t"><p class="s">AuthorizationPermissionMismatch (Caminho B)</p><p><b>Causa:</b> a VM não tem o papel <i>Storage Blob Data Contributor</i> no storage (ou ainda não propagou).</p><p>Veja a <a href="#e2-5">2.5</a>. Espere 5 min depois de atribuir.</p></div>
+<div class="t"><p class="s">The specified blob does not exist / não acho a pasta migracao</p><p>No portal, <code>migracao</code> é uma <b>pasta dentro do container backups</b> (não um container novo). Se você criou um container chamado <code>migracao</code>, entre nele e baixe os arquivos de lá.</p></div>
 </div>
 </article>
 

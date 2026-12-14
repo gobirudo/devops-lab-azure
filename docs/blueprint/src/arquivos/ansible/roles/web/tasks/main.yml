@@ -132,11 +132,15 @@
       ];
 
 # 7) Um vhost por site. O Apache escolhe pelo nome pedido (ServerName).
-#    Licao aprendida: o 1o arquivo em ordem alfabetica vira o site padrao.
-#    dashgamer.conf vem antes de financas.conf, entao dashgamer e o padrao.
+#    Licao aprendida: o 1o arquivo em ordem alfabetica vira o site padrao
+#    (quem responde quando o nome pedido nao bate com nenhum ServerName).
+#    Por isso os arquivos tem prefixo numerico: 01-games.conf vem antes de
+#    02-finops.conf e o games e o padrao, QUALQUER que seja o dominio.
+#    (Nome de arquivo neutro de proposito: nao depende do subdominio que
+#    voce escolheu, entao o "Meu lab" do guia nao quebra o loop do a2ensite.)
 - name: Vhost do dashgamer
   ansible.builtin.copy:
-    dest: /etc/apache2/sites-available/dashgamer.conf
+    dest: /etc/apache2/sites-available/01-games.conf
     content: |
       # Gerenciado pelo Ansible
       <VirtualHost *:80>
@@ -147,21 +151,21 @@
           <Directory /var/www/uploads_loja>
               Require all granted
           </Directory>
-          ErrorLog ${APACHE_LOG_DIR}/dashgamer_error.log
-          CustomLog ${APACHE_LOG_DIR}/dashgamer_access.log combined
+          ErrorLog ${APACHE_LOG_DIR}/games_error.log
+          CustomLog ${APACHE_LOG_DIR}/games_access.log combined
       </VirtualHost>
   notify: Reiniciar Apache
 
 - name: Vhost do finops
   ansible.builtin.copy:
-    dest: /etc/apache2/sites-available/financas.conf
+    dest: /etc/apache2/sites-available/02-finops.conf
     content: |
       # Gerenciado pelo Ansible
       <VirtualHost *:80>
           ServerName {{ dominio_financas }}
           DocumentRoot /var/www/finops
-          ErrorLog ${APACHE_LOG_DIR}/financas_error.log
-          CustomLog ${APACHE_LOG_DIR}/financas_access.log combined
+          ErrorLog ${APACHE_LOG_DIR}/finops_error.log
+          CustomLog ${APACHE_LOG_DIR}/finops_access.log combined
       </VirtualHost>
   notify: Reiniciar Apache
 
@@ -172,8 +176,8 @@
     dest: "/etc/apache2/sites-enabled/{{ item }}.conf"
     state: link
   loop:
-    - dashgamer
-    - financas
+    - 01-games
+    - 02-finops
   notify: Reiniciar Apache
 
 # 9) URLs limpas: /colecao em vez de /colecao.php (vale para os 2 apps)

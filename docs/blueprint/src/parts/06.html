@@ -4,20 +4,19 @@
 
 <article class="etapa" id="e6-1" data-m="Leitura">
 <h3>Etapa 6.1 · Como um pedido chega ao site</h3>
-<div class="diag"><svg viewBox="0 0 900 170" width="900" role="img" aria-label="Caminho do pedido"><style>.eb6{fill:var(--pn2);stroke:var(--ink);stroke-width:1.5}.et6{fill:var(--ink);font:600 14px Geist,sans-serif}.es6{fill:var(--mut);font:12px "Geist Mono",monospace}.ea6{stroke:#ff4f00;stroke-width:2.5;marker-end:url(#ea6)}</style><defs><marker id="ea6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff4f00"/></marker></defs>
-<rect class="eb6" x="5" y="50" width="120" height="70" rx="8"/><text class="et6" x="18" y="80">Navegador</text><text class="es6" x="18" y="100">dashgamer...</text>
-<rect class="eb6" x="170" y="5" width="150" height="55" rx="8"/><text class="et6" x="182" y="30">1 DNS</text><text class="es6" x="182" y="48">nome → IP do EDGE</text>
-<rect class="eb6" x="365" y="50" width="200" height="90" rx="8"/><text class="et6" x="378" y="78">2 SRV-EDGE · Nginx</text><text class="es6" x="378" y="98">TLS (cadeado) · headers</text><text class="es6" x="378" y="116">Entra nas rotas marcadas</text>
-<rect class="eb6" x="615" y="50" width="130" height="70" rx="8"/><text class="et6" x="628" y="80">3 Apache</text><text class="es6" x="628" y="100">ServerName</text>
-<rect class="eb6" x="785" y="50" width="110" height="70" rx="8"/><text class="et6" x="798" y="80">4 MariaDB</text><text class="es6" x="798" y="100">3306</text>
-<path class="ea6" d="M100 50 C120 25 140 25 166 30"/><line class="ea6" x1="125" y1="95" x2="361" y2="95"/><line class="ea6" x1="565" y1="85" x2="611" y2="85"/><line class="ea6" x1="745" y1="85" x2="781" y2="85"/>
-<text class="es6" x="200" y="115">443 HTTPS</text><text class="es6" x="572" y="140">80 HTTP interno</text>
+<div class="diag"><svg viewBox="0 0 920 200" width="920" role="img" aria-label="Caminho do pedido"><style>.eb6{fill:var(--pn2);stroke:var(--ink);stroke-width:1.5}.et6{fill:var(--ink);font:600 14px Geist,sans-serif}.es6{fill:var(--mut);font:12px "Geist Mono",monospace}.ea6{stroke:#ff4f00;stroke-width:2.5;marker-end:url(#ea6)}</style><defs><marker id="ea6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff4f00"/></marker></defs>
+<rect class="eb6" x="5" y="70" width="130" height="70" rx="8"/><text class="et6" x="18" y="100">Navegador</text><text class="es6" x="18" y="120">dashgamer...</text>
+<rect class="eb6" x="150" y="5" width="200" height="58" rx="8"/><text class="et6" x="164" y="29">1 DNS</text><text class="es6" x="164" y="48">nome → IP do EDGE</text>
+<rect class="eb6" x="270" y="70" width="230" height="95" rx="8"/><text class="et6" x="284" y="98">2 SRV-EDGE · Nginx</text><text class="es6" x="284" y="120">TLS (cadeado) · headers</text><text class="es6" x="284" y="140">Entra nas rotas marcadas</text>
+<rect class="eb6" x="580" y="70" width="140" height="70" rx="8"/><text class="et6" x="594" y="100">3 Apache</text><text class="es6" x="594" y="120">ServerName</text>
+<rect class="eb6" x="770" y="70" width="140" height="70" rx="8"/><text class="et6" x="784" y="100">4 MariaDB</text><text class="es6" x="784" y="120">3306</text>
+<line class="ea6" x1="80" y1="68" x2="146" y2="48"/><line class="ea6" x1="135" y1="105" x2="266" y2="105"/><line class="ea6" x1="500" y1="105" x2="576" y2="105"/><line class="ea6" x1="720" y1="105" x2="766" y2="105"/>
+<text class="es6" x="150" y="98">443 HTTPS</text><text class="es6" x="538" y="188" text-anchor="middle">80 HTTP interno</text>
 </svg></div>
 <details class="aula"><summary>DNS, TLS e proxy reverso em linguagem humana</summary><div>
 <p><b>DNS</b> é a lista telefônica: o registro <b>A</b> diz "dashgamer.gobirudo.online fica no IP X". O <b>TTL</b> é por quanto tempo os outros podem guardar a resposta em cache (300 = 5 min; baixo ajuda quando você está mudando coisas).</p>
 <p><b>TLS</b> (o "S" do HTTPS) faz duas coisas: <b>prova a identidade</b> do site (o certificado, assinado por uma autoridade que o navegador confia) e <b>cifra</b> a conversa. O <b>Let's Encrypt</b> emite certificados grátis de 90 dias. Para provar que o domínio é seu, ele pede um arquivo em <code>http://seu-dominio/.well-known/acme-challenge/...</code> (desafio <b>HTTP-01</b>). Por isso o DNS tem que apontar para o EDGE <b>antes</b>, e a porta 80 tem que estar aberta.</p>
 <p><b>Proxy reverso</b> é o garçom: o cliente só fala com ele; ele fala com a cozinha. Vantagens: um só lugar para HTTPS, headers de segurança, limite de tentativas e login; a cozinha nunca aparece na internet.</p>
-<p><b>Analogia Intune:</b> o certificado é como o certificado de dispositivo do SCEP/PKCS: prova quem é quem antes de deixar conversar.</p>
 </div></details>
 </article>
 
@@ -51,10 +50,9 @@ dig +short @1.1.1.1 dashgamer.gobirudo.online</code></pre>
 </article>
 
 <article class="etapa" id="e6-4" data-m="SRV-MGMT">
-<h3>Etapa 6.4 · Antes de rodar: o Entra já existe?</h3>
-<p>O play do EDGE roda a role <code>oauth2proxy</code> junto com a nginx. Ela precisa dos IDs do app Entra (<code>vars.yml</code>) e dos segredos <code>vault_oauth2_client_secret</code> e <code>vault_oauth2_cookie_secret</code> (cofre).</p>
-<ul><li><b>Refazendo o lab (seu caso):</b> o tenant e o app <code>gobirudo-login</code> <b>não</b> são apagados quando você apaga os RGs. Os IDs e segredos no repo continuam valendo (se o client secret não expirou). Siga para a 6.5.</li>
-<li><b>Primeira vez de verdade, ou secret expirado:</b> faça antes as etapas <a href="#e9-2">9.2</a> a <a href="#e9-5">9.5</a>.</li></ul>
+<h3>Etapa 6.4 · Entra: pode pular por enquanto</h3>
+<p>O login Microsoft (role <code>oauth2proxy</code>) só nasce na <a href="#e9-6">Etapa 9.6</a>. <b>Se você ainda não fez a Parte 9, pule esta etapa</b>: o play do EDGE que você acabou de criar tem só a role <code>nginx</code>, e os sites abrem normalmente com HTTPS. As rotas do botão "Entrar com conta Microsoft" (<code>/entra</code>, <code>/admin/entra</code>) só passam a funcionar depois da Parte 9; o login por usuário e senha já funciona.</p>
+<p>Já tem o app Entra e a role <code>oauth2proxy</code> criados (refazendo o lab)? Então confira os IDs e segredos antes de ligar a role no play (Etapa 9.6):</p>
 <div class="cmd"><div class="lab">SRV-MGMT, em ~/devops-lab-azure/ansible</div><pre><code>grep -n "entra_" inventories/group_vars/all/vars.yml
 ansible-vault view inventories/group_vars/all/vault.yml | cut -d: -f1 | grep oauth2</code></pre>
 <div class="ler"><b>Deve aparecer:</b> <code>entra_tenant_id</code>, <code>entra_client_id</code> com valores (não <code>COLE_O_...</code>) e as duas variáveis <code>vault_oauth2_...</code>.</div></div>
@@ -88,6 +86,29 @@ ssh labadmin@SRV-EDGE "sudo tail -5 /var/log/nginx/error.log"</code></pre><p><b>
 cd ~/devops-lab-azure
 git status</code></pre>
 <div class="ler"><b>Deve aparecer:</b> <code>changed=0</code> (ou quase) em todas as VMs de PRD: produção inteira igual ao código. Se o <code>git status</code> mostrar algo que você mudou (chaves no vars.yml), faça o ciclo da Parte 4 numa <code>feature/</code> com PR.</div></div>
+</article>
+
+<article class="etapa" id="e6-7" data-m="SRV-MGMT">
+<h3>Etapa 6.7 · (Opcional) Painel de visitas: stats.gobirudo.online</h3>
+<div class="porque"><b>Opcional, pode pular.</b> Não faz parte do núcleo do lab. É um painel (GoAccess) que conta as visitas de cada site a partir do log do Nginx e abre em <code>stats.gobirudo.online</code>, atrás do login Microsoft. Faça <b>depois da Parte 9</b> (precisa do Entra), e só se quiser o extra.</div>
+<p><b>6.7.1 DNS primeiro.</b> O Nginx pede certificado para <code>stats</code> assim que o site entra na lista: se o nome não existir no DNS, o certbot falha com <code>NXDOMAIN</code>. No painel do registrador, crie o registro <b>A</b> <code>stats</code> com o IP público do SRV-EDGE (TTL 300) e confira:</p>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>dig +short stats.gobirudo.online</code></pre>
+<div class="ler"><b>Deve aparecer:</b> o IP do EDGE. Vazio = ainda não propagou: espere.</div></div>
+<p><b>6.7.2 A role.</b> Crie os 3 arquivos abaixo; a caixa do primeiro (tasks) também liga a role no play do EDGE e acrescenta o site <code>stats</code> na lista <code>sites</code>.</p>
+<!--FILE:ansible/roles/goaccess/tasks/main.yml-->
+<!--FILE:ansible/roles/goaccess/handlers/main.yml-->
+<!--FILE:ansible/roles/goaccess/defaults/main.yml-->
+<p><b>6.7.3 Redirect URI no Entra.</b> O site <code>stats</code> pede login no site inteiro (<code>entra: true</code> sem <code>entra_rotas</code>). Na <a href="#e9-2">Etapa 9.2</a>, acrescente também <code>https://stats.gobirudo.online/oauth2/callback</code> aos Redirect URIs.</p>
+<p><b>6.7.4 Aplicar e testar.</b></p>
+<div class="cmd"><div class="lab">SRV-MGMT, em ~/devops-lab-azure/ansible</div><pre><code>ansible-playbook playbooks/site.yml --limit edge
+ssh labadmin@SRV-EDGE "sudo /usr/local/bin/painel-visitas.sh; ls /var/www/stats"
+curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" https://stats.gobirudo.online/</code></pre>
+<div class="ler"><b>Deve aparecer:</b> <code>failed=0</code>; no <code>ls</code>, o <code>index.html</code> e um HTML por site; e o curl dando <code>302</code> para <code>login.microsoftonline.com</code> (o painel está protegido). Visitas aparecem depois que alguém acessa os sites; o painel se atualiza a cada 10 min.</div></div>
+<div class="pau">
+<div class="t real"><p class="s">certbot: NXDOMAIN para stats.gobirudo.online</p><p><b>Causa:</b> o registro A <code>stats</code> não existe (a 6.7.1 foi pulada).</p><pre><code>dig stats.gobirudo.online</code></pre><p>Crie o A no registrador, espere responder e rode o deploy do EDGE de novo.</p></div>
+<div class="t"><p class="s">stats abre sem pedir login</p><p><b>Causa:</b> a linha do <code>stats</code> está sem <code>entra: true</code>. O painel mostra IPs de visitantes: não deixe público.</p><pre><code>grep -n "nome: stats" inventories/group_vars/all/vars.yml</code></pre></div>
+<div class="t"><p class="s">502 no stats</p><p><b>Causa:</b> o servidor local do painel (127.0.0.1:8090) não existe: a role goaccess não rodou, ou o login (Parte 9) ainda não foi feito.</p><pre><code>ssh labadmin@SRV-EDGE "ss -tlnp | grep 8090"</code></pre></div>
+</div>
 </article>
 
 <article class="etapa" id="e6-r" data-m="Revisão">
