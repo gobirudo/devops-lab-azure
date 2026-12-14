@@ -293,6 +293,41 @@ $('#hZr').addEventListener('click',()=>{
   try{['bp13.done','bp13.rev','bp13.quiz','bp13.open','bp13.last'].forEach(k=>localStorage.removeItem(k))}catch(e){}
   location.hash='';location.reload();
 });
+/* Exportar / Importar: leva progresso, Revisar, Meu lab, trilha, quiz e idioma (todas as chaves bp13.*) para outro computador */
+{
+  const eb=$('#hExp'),ib=$('#hImp'),fi=$('#hImpF');
+  eb.textContent=EN?'⬇ Export':'⬇ Exportar';ib.textContent=EN?'⬆ Import':'⬆ Importar';
+  eb.title=EN?'Download a .json with your progress, Review marks, My lab, track and language':'Baixa um .json com seu progresso, marcas de Revisar, Meu lab, trilha e idioma';
+  ib.title=EN?'Load that .json on another computer':'Carrega esse .json em outro computador';
+  eb.addEventListener('click',()=>{
+    const d={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('bp13.')===0)d[k]=localStorage.getItem(k)}}catch(e){}
+    const o={app:'blueprint-v13',versao:1,exportado:new Date().toISOString(),dados:d};
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,2)],{type:'application/json'}));
+    a.download='blueprint-progresso-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();
+  });
+  ib.addEventListener('click',()=>fi.click());
+  fi.addEventListener('change',()=>{
+    const f=fi.files&&fi.files[0];if(!f)return;
+    const r=new FileReader();
+    r.onload=()=>{
+      let o;try{o=JSON.parse(r.result)}catch(e){alert(EN?'This file is not a valid .json.':'Este arquivo não é um .json válido.');fi.value='';return}
+      const d=o&&o.app==='blueprint-v13'&&o.dados;
+      if(!d||typeof d!=='object'){alert(EN?'This is not a progress file exported by this blueprint.':'Este não é um arquivo de progresso exportado por este blueprint.');fi.value='';return}
+      const ks=Object.keys(d).filter(k=>k.indexOf('bp13.')===0&&typeof d[k]==='string');
+      if(!ks.length){alert(EN?'The file has no data.':'O arquivo está vazio.');fi.value='';return}
+      if(!confirm(EN?'Import will REPLACE the progress, Review marks, My lab and track in this browser with the file ('+ks.length+' items). Continue?':'Importar vai SUBSTITUIR o progresso, as marcas de Revisar, o Meu lab e a trilha deste navegador pelos do arquivo ('+ks.length+' itens). Continuar?')){fi.value='';return}
+      try{
+        const velhos=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('bp13.')===0)velhos.push(k)}
+        velhos.forEach(k=>localStorage.removeItem(k));
+        ks.forEach(k=>localStorage.setItem(k,d[k]));
+      }catch(e){alert(EN?'Could not save to this browser.':'Não consegui gravar neste navegador.');return}
+      const l=d['bp13.lang'];
+      /* idioma salvo no arquivo: abre a versao certa (en/ ou raiz) */
+      if(l==='en'&&!EN)location.href='en/index.html';else if(l==='pt'&&EN)location.href='../index.html';else{location.hash='';location.reload()}
+    };
+    r.readAsText(f);
+  });
+}
 /* inicio */
 paint();paintBack();
 const hid=location.hash.slice(1);
