@@ -15,8 +15,8 @@ backup_container: backups
 #               Sem entra_rotas (ou lista vazia) = o site INTEIRO pede Entra.
 #   Hoje: so a rota do botao "Entrar com conta Microsoft" de cada app.
 #   O login normal (usuario e senha) continua aberto = plano B se o Entra cair.
-#   dashgamer: '^/admin/entra(\.php)?$' = botao no /admin/login (login secreto)
-#   financas : '^/entra(\.php)?$'       = botao na tela de login do app
+#   gamepage : '^/admin/entra(\.php)?$' = botao no /admin/login (login secreto)
+#   financeiro: '^/entra(\.php)?$'       = botao na tela de login do app
 #   O Nginx entrega ao PHP o e-mail confirmado (X-Entra-Email) e o app
 #   casa com a coluna email_entra da tabela usuarios (Admin do app).
 # PRD igual ao DEV (testado no DEV em 11/12). Cada dominio precisa do seu
@@ -26,10 +26,10 @@ backup_container: backups
 # Painel de visitas (stats): OPCIONAL, nao entra na lista do guia. Veja a
 # Etapa 6.7 (precisa de DNS proprio antes do certbot).
 sites:
-  - { nome: games, dominio: dashgamer.gobirudo.online, backend: SRV-APP, entra: true, entra_rotas: ['^/admin/entra(\.php)?$'] }
-  - { nome: finops, dominio: financas.gobirudo.online, backend: SRV-APP, entra: true, entra_rotas: ['^/entra(\.php)?$'] }
-  - { nome: dev-games, dominio: dev-dashgamer.gobirudo.online, backend: SRV-DEV-APP, entra: true, entra_rotas: ['^/admin/entra(\.php)?$'] }
-  - { nome: dev-finops, dominio: dev-financas.gobirudo.online, backend: SRV-DEV-APP, entra: true, entra_rotas: ['^/entra(\.php)?$'] }
+  - { nome: games, dominio: gamepage.gobirudo.online, backend: SRV-APP, entra: true, entra_rotas: ['^/admin/entra(\.php)?$'] }
+  - { nome: finops, dominio: financeiro.gobirudo.online, backend: SRV-APP, entra: true, entra_rotas: ['^/entra(\.php)?$'] }
+  - { nome: dev-games, dominio: dev-gamepage.gobirudo.online, backend: SRV-DEV-APP, entra: true, entra_rotas: ['^/admin/entra(\.php)?$'] }
+  - { nome: dev-finops, dominio: dev-financeiro.gobirudo.online, backend: SRV-DEV-APP, entra: true, entra_rotas: ['^/entra(\.php)?$'] }
 
 # Chave do MGMT (Ansible e Jenkins)
 chave_mgmt: "ssh-ed25519 AAAAC3NzaFALSOtroquePelaSuaChaveDoMGMT ansible@SRV-MGMT"

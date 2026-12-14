@@ -177,7 +177,7 @@ ssh labadmin@SRV-DB "sudo ss -tlnp | grep 3306"</code></pre><p><b>Como ler:</b> 
 <p><b>Por que separar:</b> a borda pode ser trocada, escalada ou protegida (WAF, Entra) sem tocar na aplicação. E o handler do Apache roda <code>apache2ctl configtest &amp;&amp;</code> antes do restart: config quebrada não derruba o site.</p>
 </div></details>
 <div class="pau">
-<div class="t real"><p class="s">O site errado aparece (o financeiro abre o dashgamer, ou o contrário)</p><p><b>Causa:</b> o Apache não achou um <code>ServerName</code> igual ao nome pedido e usou o primeiro vhost em ordem alfabética (por isso os arquivos são <code>01-games.conf</code> e <code>02-finops.conf</code>: o games é o padrão).</p><pre><code>sudo apache2ctl -S
+<div class="t real"><p class="s">O site errado aparece (o financeiro abre o gamepage, ou o contrário)</p><p><b>Causa:</b> o Apache não achou um <code>ServerName</code> igual ao nome pedido e usou o primeiro vhost em ordem alfabética (por isso os arquivos são <code>01-games.conf</code> e <code>02-finops.conf</code>: o games é o padrão).</p><pre><code>sudo apache2ctl -S
 ls /etc/apache2/sites-enabled/</code></pre><p><b>Como ler:</b> lista cada vhost com <code>namevhost</code> e o arquivo. Confira se os domínios batem com <code>dominio_games</code> e <code>dominio_financas</code> do ambiente. No <code>sites-enabled</code> devem existir os <b>dois</b> links, <code>01-games.conf</code> e <code>02-finops.conf</code>. Se faltar um, o nome da task "Ativar vhosts" não bate com o arquivo criado na task do vhost.</p></div>
 <div class="t"><p class="s">500 Internal Server Error no site</p><pre><code>sudo tail -30 /var/log/apache2/error.log
 sudo journalctl -u php8.3-fpm -o cat --since "15 min ago" | tail</code></pre><p><b>Como ler:</b> <code>PHP Fatal error</code> mostra arquivo e linha. <code>SQLSTATE[HY000] [1045]</code> = senha do banco (veja a 5.7). <code>Permission denied</code> = dono/permissão da pasta.</p></div>
@@ -188,7 +188,7 @@ sudo journalctl -u php8.3-fpm -o cat --since "15 min ago" | tail</code></pre><p>
 <article class="etapa" id="e5-9" data-m="SRV-MGMT">
 <h3>Etapa 5.9 · Primeiro deploy, check e idempotência</h3>
 <div class="cmd"><div class="lab">SRV-MGMT, em ~/devops-lab-azure/ansible</div><pre><code>ansible-playbook playbooks/site.yml --limit 'prd:!edge'
-ssh labadmin@SRV-APP "curl -s -H 'Host: dashgamer.gobirudo.online' http://localhost/health"</code></pre>
+ssh labadmin@SRV-APP "curl -s -H 'Host: gamepage.gobirudo.online' http://localhost/health"</code></pre>
 <div class="ler"><b>Como ler a saída do playbook:</b> cada task mostra, por host, <code>ok</code> (já estava certo, verde), <code>changed</code> (mudou algo, amarelo), <code>skipping</code> (o <code>when</code> pulou, azul), <code>failed</code> (vermelho, para aquele host). No fim, o <b>PLAY RECAP</b>: uma linha por VM com os contadores. O que importa: <code>failed=0</code> e <code>unreachable=0</code> em todas.<br>O <code>curl</code> deve devolver um JSON com <code>"status":"ok"</code>. <b>Por que sem o EDGE:</b> o certificado HTTPS precisa do DNS apontando para ele (Parte 6).</div></div>
 <div class="cmd"><div class="lab">Agora prove a idempotência</div><pre><code>ansible-playbook playbooks/site.yml --limit 'prd:!edge' --check --diff
 ansible-playbook playbooks/site.yml --limit 'prd:!edge'</code></pre>

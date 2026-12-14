@@ -75,8 +75,8 @@ pipeline {
         stage('5. Fumaca DEV') {
             when { not { branch 'main' } }
             steps {
-                sh 'curl -fsS -o /dev/null -w "dashgamer DEV HTTP %{http_code}\\n" -H "Host: dev-dashgamer.gobirudo.online" http://SRV-DEV-APP/health.php'
-                sh 'curl -fsS -o /dev/null -w "finops DEV HTTP %{http_code}\\n" -H "Host: dev-financas.gobirudo.online" http://SRV-DEV-APP/login.php'
+                sh 'curl -fsS -o /dev/null -w "gamepage DEV HTTP %{http_code}\\n" -H "Host: dev-gamepage.gobirudo.online" http://SRV-DEV-APP/health.php'
+                sh 'curl -fsS -o /dev/null -w "finops DEV HTTP %{http_code}\\n" -H "Host: dev-financeiro.gobirudo.online" http://SRV-DEV-APP/login.php'
             }
         }
 
@@ -84,8 +84,8 @@ pipeline {
         stage('5. Fumaca PRD') {
             when { branch 'main' }
             steps {
-                sh 'curl -fsSL -o /dev/null -w "dashgamer PRD HTTP %{http_code}\\n" https://dashgamer.gobirudo.online/health.php'
-                sh 'curl -fsSL -o /dev/null -w "finops PRD HTTP %{http_code}\\n" https://financas.gobirudo.online/login.php'
+                sh 'curl -fsSL -o /dev/null -w "gamepage PRD HTTP %{http_code}\\n" https://gamepage.gobirudo.online/health.php'
+                sh 'curl -fsSL -o /dev/null -w "finops PRD HTTP %{http_code}\\n" https://financeiro.gobirudo.online/login.php'
             }
         }
     }

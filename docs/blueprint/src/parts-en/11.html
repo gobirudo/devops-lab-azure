@@ -25,8 +25,8 @@
 ansible mgmt,edge -b -m shell -a "fail2ban-client status sshd | grep -E 'Currently|Total banned'"
 ansible prd_db -b -m shell -a "mariadb -e \"SHOW GRANTS FOR 'app_games'@'10.20.1.%'\""
 ssh labadmin@SRV-APP "ls -ld /var/www/dashgamer /var/www/uploads_loja"
-curl -sI https://dashgamer.gobirudo.online | grep -iE "server|x-powered|strict"
-curl -s -o /dev/null -w "%{http_code}\n" -X TRACE https://dashgamer.gobirudo.online/</code></pre>
+curl -sI https://gamepage.gobirudo.online | grep -iE "server|x-powered|strict"
+curl -s -o /dev/null -w "%{http_code}\n" -X TRACE https://gamepage.gobirudo.online/</code></pre>
 <div class="ler"><b>How to read, line by line:</b><br>1. All VMs: <code>passwordauthentication no</code> and <code>permitrootlogin no</code>.<br>2. <code>Currently banned</code> and <code>Total banned</code>: numbers above zero on EDGE are bots being blocked (normal and good).<br>3. The grant shows only <code>SELECT, INSERT, UPDATE, DELETE ON db_games.*</code>.<br>4. Code owned by <code>root</code>; covers owned by <code>www-data</code>.<br>5. <code>server: nginx</code> without a version, no <code>x-powered-by</code>, and HSTS present.<br>6. TRACE refused (<code>405</code> or <code>403</code>).</div></div>
 <div class="pau">
 <div class="t"><p class="s">sshd -T shows passwordauthentication yes</p><p><b>Cause:</b> another file in <code>/etc/ssh/sshd_config.d/</code> (e.g. <code>50-cloud-init.conf</code>) turning passwords on and loading before ours.</p><pre><code>grep -ri passwordauthentication /etc/ssh/sshd_config /etc/ssh/sshd_config.d/</code></pre><p>In OpenSSH the <b>first</b> value read wins. Delete the line from the competing file (or rename ours so it loads first, e.g. <code>00-hardening.conf</code>, through the role).</p></div>
@@ -52,7 +52,7 @@ curl -s -o /dev/null -w "%{http_code}\n" -X TRACE https://dashgamer.gobirudo.onl
 sudo grep -c "Failed password\|Invalid user" /var/log/auth.log
 sudo awk '{print $1}' /var/log/nginx/access.log | sort | uniq -c | sort -rn | head -5</code></pre>
 <div class="ler"><b>What it did:</b> <code>awk</code> splits the log into columns (the 9th is the HTTP code, the 7th is the path, the 1st is the IP); <code>sort | uniq -c | sort -rn</code> counts and sorts from largest to smallest. <b>How to read:</b> paths like <code>/.env</code>, <code>/wp-login.php</code>, <code>/vendor/...</code> are bots looking for known flaws. The second command counts SSH password attempts (all fail: passwords are off). The third shows the most persistent IPs.</div></div>
-<div class="porque"><b>Why this matters:</b> in the previous lab, bots were already scanning <code>dev-dashgamer</code> a few hours after the DNS existed. Anything published gets attacked within minutes. That is why DEV has Entra in front and everything else closed.</div>
+<div class="porque"><b>Why this matters:</b> in the previous lab, bots were already scanning <code>dev-gamepage</code> a few hours after the DNS existed. Anything published gets attacked within minutes. That is why DEV has Entra in front and everything else closed.</div>
 </article>
 
 <article class="etapa" id="e11-r" data-m="Review">

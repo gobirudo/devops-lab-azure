@@ -6,7 +6,7 @@
 <h3>Etapa 13.1 · Conferência final do núcleo</h3>
 <div class="cmd"><div class="lab">SRV-MGMT, em ~/devops-lab-azure/ansible</div><pre><code>ansible prd,dev -m ping
 ansible-playbook playbooks/site.yml --limit 'prd,dev' --check
-for s in dashgamer financas dev-dashgamer dev-financas; do curl -s -o /dev/null -w "$s %{http_code}\n" https://$s.gobirudo.online/; done</code></pre>
+for s in dashgamer financas dev-gamepage dev-financeiro; do curl -s -o /dev/null -w "$s %{http_code}\n" https://$s.gobirudo.online/; done</code></pre>
 <div class="ler"><b>Deve aparecer:</b> <code>pong</code> em todas, o check com <code>changed=0</code> (ou quase) e <code>200</code> nos 4 sites.</div></div>
 <table class="stack"><thead><tr><th>Item</th><th>Como saber que está ok</th><th>Ok?</th></tr></thead><tbody>
 <tr><td>Rede fechada</td><td>Portal → Virtual machines: só SRV-MGMT e SRV-EDGE com IP público</td><td></td></tr>

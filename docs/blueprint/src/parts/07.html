@@ -57,9 +57,9 @@ ansible SRV-APP -m debug -a "var=db_host"</code></pre>
 <div class="cmd"><div class="lab">SRV-MGMT, em ~/devops-lab-azure/ansible</div><pre><code>ansible dev -m ping
 ansible-playbook playbooks/site.yml --limit dev
 ansible-playbook playbooks/site.yml --limit prd
-curl -s -H 'Host: dev-dashgamer.gobirudo.online' http://SRV-DEV-APP/health
-curl -s -o /dev/null -w "finops DEV HTTP %{http_code}\n" -H 'Host: dev-financas.gobirudo.online' http://SRV-DEV-APP/login</code></pre>
-<div class="ler"><b>O que fez:</b> configurou o DEV inteiro do zero com as mesmas roles do PRD. O segundo playbook atualiza o <code>/etc/hosts</code> de PRD e do EDGE com os nomes do DEV. <b>Deve aparecer:</b> <code>failed=0</code> nos dois, o JSON do health e <code>finops DEV HTTP 200</code>. Agora <code>https://dev-dashgamer.gobirudo.online</code> abre no navegador (o 502 da Parte 6 sumiu).</div></div>
+curl -s -H 'Host: dev-gamepage.gobirudo.online' http://SRV-DEV-APP/health
+curl -s -o /dev/null -w "finops DEV HTTP %{http_code}\n" -H 'Host: dev-financeiro.gobirudo.online' http://SRV-DEV-APP/login</code></pre>
+<div class="ler"><b>O que fez:</b> configurou o DEV inteiro do zero com as mesmas roles do PRD. O segundo playbook atualiza o <code>/etc/hosts</code> de PRD e do EDGE com os nomes do DEV. <b>Deve aparecer:</b> <code>failed=0</code> nos dois, o JSON do health e <code>finops DEV HTTP 200</code>. Agora <code>https://dev-gamepage.gobirudo.online</code> abre no navegador (o 502 da Parte 6 sumiu).</div></div>
 <div class="porque"><b>Por que manual e não pelo Jenkins:</b> o Jenkins roda <code>--check</code> antes do deploy, e numa VM zerada a simulação falha (serviços que ainda não existem). Primeiro deploy na mão, depois a esteira cuida.</div>
 <div class="pau">
 <div class="t real"><p class="s">ansible dev -m ping: "Could not match supplied host pattern"</p><p><b>Causa:</b> rodou fora de <code>~/devops-lab-azure/ansible</code>.</p></div>

@@ -25,8 +25,8 @@
 ansible mgmt,edge -b -m shell -a "fail2ban-client status sshd | grep -E 'Currently|Total banned'"
 ansible prd_db -b -m shell -a "mariadb -e \"SHOW GRANTS FOR 'app_games'@'10.20.1.%'\""
 ssh labadmin@SRV-APP "ls -ld /var/www/dashgamer /var/www/uploads_loja"
-curl -sI https://dashgamer.gobirudo.online | grep -iE "server|x-powered|strict"
-curl -s -o /dev/null -w "%{http_code}\n" -X TRACE https://dashgamer.gobirudo.online/</code></pre>
+curl -sI https://gamepage.gobirudo.online | grep -iE "server|x-powered|strict"
+curl -s -o /dev/null -w "%{http_code}\n" -X TRACE https://gamepage.gobirudo.online/</code></pre>
 <div class="ler"><b>Como ler, linha a linha:</b><br>1. Todas as VMs: <code>passwordauthentication no</code> e <code>permitrootlogin no</code>.<br>2. <code>Currently banned</code> e <code>Total banned</code>: números maiores que zero no EDGE são robôs sendo barrados (normal e bom).<br>3. O grant mostra só <code>SELECT, INSERT, UPDATE, DELETE ON db_games.*</code>.<br>4. Código com dono <code>root</code>; capas com dono <code>www-data</code>.<br>5. <code>server: nginx</code> sem versão, nenhum <code>x-powered-by</code>, e o HSTS presente.<br>6. TRACE recusado (<code>405</code> ou <code>403</code>).</div></div>
 <div class="pau">
 <div class="t"><p class="s">sshd -T mostra passwordauthentication yes</p><p><b>Causa:</b> outro arquivo em <code>/etc/ssh/sshd_config.d/</code> (ex.: <code>50-cloud-init.conf</code>) ligando a senha e carregando antes do nosso.</p><pre><code>grep -ri passwordauthentication /etc/ssh/sshd_config /etc/ssh/sshd_config.d/</code></pre><p>No OpenSSH vale o <b>primeiro</b> valor lido. Apague a linha do arquivo concorrente (ou renomeie o nosso para carregar antes, ex.: <code>00-hardening.conf</code>, pela role).</p></div>
@@ -52,7 +52,7 @@ curl -s -o /dev/null -w "%{http_code}\n" -X TRACE https://dashgamer.gobirudo.onl
 sudo grep -c "Failed password\|Invalid user" /var/log/auth.log
 sudo awk '{print $1}' /var/log/nginx/access.log | sort | uniq -c | sort -rn | head -5</code></pre>
 <div class="ler"><b>O que fez:</b> o <code>awk</code> separa colunas do log (a 9ª é o código HTTP, a 7ª é o caminho, a 1ª é o IP); <code>sort | uniq -c | sort -rn</code> conta e ordena do maior para o menor. <b>Como ler:</b> caminhos como <code>/.env</code>, <code>/wp-login.php</code>, <code>/vendor/...</code> são robôs procurando falhas conhecidas. O segundo comando conta tentativas de SSH com senha (todas falham: senha está desligada). O terceiro mostra os IPs mais insistentes.</div></div>
-<div class="porque"><b>Por que isso importa:</b> no lab anterior, robôs já varriam o <code>dev-dashgamer</code> poucas horas depois do DNS existir. Qualquer coisa publicada é atacada em minutos. Por isso o DEV fica com Entra na frente e o resto fechado.</div>
+<div class="porque"><b>Por que isso importa:</b> no lab anterior, robôs já varriam o <code>dev-gamepage</code> poucas horas depois do DNS existir. Qualquer coisa publicada é atacada em minutos. Por isso o DEV fica com Entra na frente e o resto fechado.</div>
 </article>
 
 <article class="etapa" id="e11-r" data-m="Revisão">

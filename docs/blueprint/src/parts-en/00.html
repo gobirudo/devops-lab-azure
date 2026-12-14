@@ -44,7 +44,7 @@
 <tr><td>RG-006</td><td>no network</td><td>Storage <code>gobirudobackupprd</code></td><td>Backups (Blob)</td></tr>
 <tr><td>RG-003 / RG-005</td><td>10.30 / 10.50</td><td>Guacamole, Windows, SecOps</td><td>Optional (end of the guide)</td></tr>
 </tbody></table>
-<p>NSG: one per VM, named <code>NSG-</code> + VM (e.g. <code>NSG-SRV-APP</code>). Domains: <code>dashgamer</code> and <code>financas</code> in PRD, <code>dev-dashgamer</code> and <code>dev-financas</code> in DEV, all under <code>gobirudo.online</code>.</p>
+<p>NSG: one per VM, named <code>NSG-</code> + VM (e.g. <code>NSG-SRV-APP</code>). Domains: <code>gamepage</code> and <code>financeiro</code> in PRD, <code>dev-gamepage</code> and <code>dev-financeiro</code> in DEV, all under <code>gobirudo.online</code>.</p>
 <details class="aula"><summary>Why this architecture (and how to tell it in an interview)</summary><div>
 <div class="analog"><div><b>EDGE = waiter</b>The only one who talks to the customer (internet). The kitchen never shows up in the dining room.</div><div><b>MGMT = storeroom</b>Keeps the recipes (Git), the building manager (Ansible) and the conveyor belt (Jenkins). Only it enters the other rooms.</div><div><b>APP/DB without public IP</b>Kitchen and pantry at the back: nobody from outside gets there directly.</div><div><b>Separate DEV</b>Test kitchen. A new dish is tasted there before reaching the dining room.</div></div>
 <p><b>Interview line:</b> "I split edge, management, production and development into different networks; only the edge and the bastion have public IPs, and every change goes through Git, Jenkins and Ansible before reaching production."</p>

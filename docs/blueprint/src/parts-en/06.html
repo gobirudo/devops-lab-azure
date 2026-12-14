@@ -5,7 +5,7 @@
 <article class="etapa" id="e6-1" data-m="Reading">
 <h3>Step 6.1 · How a request reaches the site</h3>
 <div class="diag"><svg viewBox="0 0 920 200" width="920" role="img" aria-label="Request path"><style>.eb6{fill:var(--pn2);stroke:var(--ink);stroke-width:1.5}.et6{fill:var(--ink);font:600 14px Geist,sans-serif}.es6{fill:var(--mut);font:12px "Geist Mono",monospace}.ea6{stroke:#ff4f00;stroke-width:2.5;marker-end:url(#ea6)}</style><defs><marker id="ea6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff4f00"/></marker></defs>
-<rect class="eb6" x="5" y="70" width="130" height="70" rx="8"/><text class="et6" x="18" y="100">Browser</text><text class="es6" x="18" y="120">dashgamer...</text>
+<rect class="eb6" x="5" y="70" width="130" height="70" rx="8"/><text class="et6" x="18" y="100">Browser</text><text class="es6" x="18" y="120">gamepage...</text>
 <rect class="eb6" x="150" y="5" width="200" height="58" rx="8"/><text class="et6" x="164" y="29">1 DNS</text><text class="es6" x="164" y="48">name → EDGE IP</text>
 <rect class="eb6" x="270" y="70" width="230" height="95" rx="8"/><text class="et6" x="284" y="98">2 SRV-EDGE · Nginx</text><text class="es6" x="284" y="120">TLS (padlock) · headers</text><text class="es6" x="284" y="140">Entra on marked routes</text>
 <rect class="eb6" x="580" y="70" width="140" height="70" rx="8"/><text class="et6" x="594" y="100">3 Apache</text><text class="es6" x="594" y="120">ServerName</text>
@@ -14,7 +14,7 @@
 <text class="es6" x="150" y="98">443 HTTPS</text><text class="es6" x="538" y="188" text-anchor="middle">80 internal HTTP</text>
 </svg></div>
 <details class="aula"><summary>DNS, TLS and reverse proxy in plain language</summary><div>
-<p><b>DNS</b> is the phone book: the <b>A</b> record says "dashgamer.gobirudo.online lives at IP X". The <b>TTL</b> is how long others may keep the answer in cache (300 = 5 min; low helps while you are changing things).</p>
+<p><b>DNS</b> is the phone book: the <b>A</b> record says "gamepage.gobirudo.online lives at IP X". The <b>TTL</b> is how long others may keep the answer in cache (300 = 5 min; low helps while you are changing things).</p>
 <p><b>TLS</b> (the "S" in HTTPS) does two things: it <b>proves the identity</b> of the site (the certificate, signed by an authority the browser trusts) and it <b>encrypts</b> the conversation. <b>Let's Encrypt</b> issues free 90-day certificates. To prove the domain is yours, it asks for a file at <code>http://your-domain/.well-known/acme-challenge/...</code> (the <b>HTTP-01</b> challenge). That is why DNS must point to EDGE <b>first</b>, and port 80 must be open.</p>
 <p>A <b>reverse proxy</b> is the waiter: the customer only talks to it; it talks to the kitchen. Advantages: one single place for HTTPS, security headers, rate limiting and login; the kitchen never shows up on the internet.</p>
 </div></details>
@@ -22,13 +22,13 @@
 
 <article class="etapa" id="e6-2" data-m="Domain panel">
 <h3>Step 6.2 · DNS: the 4 names pointing to EDGE</h3>
-<p>In the registrar panel for <code>gobirudo.online</code>, create (or change) 4 <b>A</b> records with the <b>public IP of SRV-EDGE</b> and TTL 300: <code>dashgamer</code>, <code>financas</code>, <code>dev-dashgamer</code>, <code>dev-financas</code>.</p>
-<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>for n in dashgamer financas dev-dashgamer dev-financas; do echo -n "$n -&gt; "; dig +short $n.gobirudo.online; done
-dig +short @1.1.1.1 dashgamer.gobirudo.online</code></pre>
+<p>In the registrar panel for <code>gobirudo.online</code>, create (or change) 4 <b>A</b> records with the <b>public IP of SRV-EDGE</b> and TTL 300: <code>gamepage</code>, <code>financeiro</code>, <code>dev-gamepage</code>, <code>dev-financeiro</code>.</p>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>for n in gamepage financeiro dev-gamepage dev-financeiro; do echo -n "$n -&gt; "; dig +short $n.gobirudo.online; done
+dig +short @1.1.1.1 gamepage.gobirudo.online</code></pre>
 <div class="ler"><b>How to read:</b> each name should show the EDGE IP. The second command asks a public server directly (Cloudflare) and ignores your network's cache. Empty = record not created or still propagating. <b>Only move on when all 4 show up</b>: the certbot in the next step asks for a certificate for all of them.</div></div>
 <div class="porque"><b>Why the DEV ones already now:</b> the <code>sites</code> list has all 4, and the nginx role asks for a certificate for all of them. In the previous lab the DEV DNS was left for later and curl came back empty.</div>
 <div class="pau">
-<div class="t real"><p class="s">curl comes back empty / "Could not resolve host"</p><p><b>Cause:</b> the record does not exist (it was skipped) or there is a typo in the name.</p><pre><code>dig dev-dashgamer.gobirudo.online</code></pre><p><b>How to read:</b> in the <code>ANSWER SECTION</code> there must be an <code>A IP</code> line. <code>status: NXDOMAIN</code> = the name does not exist in DNS.</p></div>
+<div class="t real"><p class="s">curl comes back empty / "Could not resolve host"</p><p><b>Cause:</b> the record does not exist (it was skipped) or there is a typo in the name.</p><pre><code>dig dev-gamepage.gobirudo.online</code></pre><p><b>How to read:</b> in the <code>ANSWER SECTION</code> there must be an <code>A IP</code> line. <code>status: NXDOMAIN</code> = the name does not exist in DNS.</p></div>
 <div class="t"><p class="s">dig shows the old IP (from the destroyed lab)</p><p><b>Cause:</b> the EDGE public IP changed when you recreated the VM, and the cache still holds the old one.</p><p><b>Fix:</b> check the record in the panel and wait for the TTL. To avoid depending on this: in the portal, create <code>PIP-SRV-EDGE</code> as <b>Static</b> (it only goes away if you delete the resource).</p></div>
 </div>
 </article>
@@ -61,17 +61,17 @@ ansible-vault view inventories/group_vars/all/vault.yml | cut -d: -f1 | grep oau
 <article class="etapa" id="e6-5" data-m="SRV-MGMT">
 <h3>Step 6.5 · Bring EDGE up with HTTPS</h3>
 <div class="cmd"><div class="lab">SRV-MGMT, in ~/devops-lab-azure/ansible</div><pre><code>ansible-playbook playbooks/site.yml --limit edge
-curl -sI https://dashgamer.gobirudo.online | head -1
-curl -s https://dashgamer.gobirudo.online/health
-curl -sI https://financas.gobirudo.online/login | head -1</code></pre>
+curl -sI https://gamepage.gobirudo.online | head -1
+curl -s https://gamepage.gobirudo.online/health
+curl -sI https://financeiro.gobirudo.online/login | head -1</code></pre>
 <div class="ler"><b>How to read:</b> RECAP with <code>failed=0</code>. Then <code>HTTP/2 200</code>, the health JSON and <code>HTTP/2 200</code>. In the browser, the 2 production sites with a padlock. The DEV ones answer <b>502</b> until Part 7 (the DEV kitchen does not exist yet): expected.</div></div>
-<div class="cmd"><div class="lab">Check the padlock and the headers</div><pre><code>curl -sI https://dashgamer.gobirudo.online | grep -iE "strict|x-frame|x-content|referrer|server"
+<div class="cmd"><div class="lab">Check the padlock and the headers</div><pre><code>curl -sI https://gamepage.gobirudo.online | grep -iE "strict|x-frame|x-content|referrer|server"
 ssh labadmin@SRV-EDGE "sudo certbot certificates" | grep -E "Domains|Expiry"
 ssh labadmin@SRV-EDGE "sudo certbot renew --dry-run" | tail -3</code></pre>
 <div class="ler"><b>How to read:</b> the 4 security headers show up and <code>server: nginx</code> without a version number. <code>certificates</code> lists each domain with its <code>Expiry Date</code> (90 days). <code>--dry-run</code> simulates the renewal: <code>Congratulations, all simulated renewals succeeded</code> = automatic renewal (the certbot timer) will work.</div></div>
 <div class="pau">
-<div class="t"><p class="s">certbot: "Timeout during connect" / "unauthorized"</p><p><b>Cause:</b> Let's Encrypt could not reach <code>http://domain/.well-known/...</code>: DNS pointing wrong or port 80 closed on NSG-SRV-EDGE.</p><pre><code>dig +short dashgamer.gobirudo.online
-curl -sI http://dashgamer.gobirudo.online/.well-known/acme-challenge/teste | head -1</code></pre><p><b>How to read:</b> curl should give <code>404</code> (it reached Nginx, the file does not exist: great). Timeout = NSG/wrong IP.</p></div>
+<div class="t"><p class="s">certbot: "Timeout during connect" / "unauthorized"</p><p><b>Cause:</b> Let's Encrypt could not reach <code>http://domain/.well-known/...</code>: DNS pointing wrong or port 80 closed on NSG-SRV-EDGE.</p><pre><code>dig +short gamepage.gobirudo.online
+curl -sI http://gamepage.gobirudo.online/.well-known/acme-challenge/teste | head -1</code></pre><p><b>How to read:</b> curl should give <code>404</code> (it reached Nginx, the file does not exist: great). Timeout = NSG/wrong IP.</p></div>
 <div class="t"><p class="s">too many certificates already issued</p><p><b>Cause:</b> Let's Encrypt limit (5 identical certificates per week). It happens when you destroy and redo the lab many times.</p><p><b>Fix:</b> wait, or for tests use <code>--staging</code> on certbot (untrusted certificate, no limit). In real production, back up <code>/etc/letsencrypt</code>.</p></div>
 <div class="t real"><p class="s">504 Gateway Timeout</p><p><b>Cause:</b> EDGE cannot reach the backend's port 80 (APP NSG).</p><pre><code>ssh labadmin@SRV-EDGE "nc -zv -w3 SRV-APP 80"
 ssh labadmin@SRV-EDGE "sudo tail -5 /var/log/nginx/error.log"</code></pre><p><b>How to read:</b> <code>upstream timed out</code> in the log = network/NSG. <code>connect() failed (111: Connection refused)</code> = it arrived, but Apache is stopped.</p></div>

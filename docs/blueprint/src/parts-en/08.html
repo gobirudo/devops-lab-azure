@@ -163,7 +163,7 @@ git ls-files | grep -i jenkinsfile</code></pre><p><b>How to read:</b> only <code
 <tr><td>1</td><td>You</td><td><code>git switch develop &amp;&amp; git pull &amp;&amp; git switch -c feature/x</code>, change, commit, push</td><td>MGMT</td></tr>
 <tr><td>2</td><td>You</td><td>PR <code>feature/x → develop</code>, review, Squash and merge</td><td>GitHub</td></tr>
 <tr><td>3</td><td>Jenkins</td><td>develop build → DEV deploy → DEV smoke test (up to 5 min)</td><td>Jenkins → gobirudo → develop</td></tr>
-<tr><td>4</td><td>You</td><td>Open <code>https://dev-dashgamer.gobirudo.online</code> and check</td><td>Browser</td></tr>
+<tr><td>4</td><td>You</td><td>Open <code>https://dev-gamepage.gobirudo.online</code> and check</td><td>Browser</td></tr>
 <tr><td>5</td><td>You</td><td>Approved: PR <code>develop → main</code>, Create a merge commit</td><td>GitHub</td></tr>
 <tr><td>6</td><td>Jenkins</td><td>main build → PRD deploy → PRD smoke test</td><td>Jenkins → gobirudo → main</td></tr>
 <tr><td>7</td><td>You</td><td><code>git switch develop &amp;&amp; git pull</code></td><td>MGMT</td></tr>

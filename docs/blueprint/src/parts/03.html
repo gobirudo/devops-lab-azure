@@ -40,7 +40,7 @@ free -h</code></pre>
 <tr><td>Quem escuta em qual porta?</td><td><code>sudo ss -tlnp</code></td><td>Cada linha <code>LISTEN</code> é um "ramal atendendo". <code>0.0.0.0:22</code> = todas as interfaces; <code>127.0.0.1:3306</code> = só a própria máquina.</td></tr>
 <tr><td>A porta do outro servidor abre?</td><td><code>nc -zv -w3 10.20.1.4 22</code></td><td><code>succeeded</code> = abre. <code>timed out</code> = firewall/NSG. <code>refused</code> = chegou, mas nada escuta.</td></tr>
 <tr><td>O site responde?</td><td><code>curl -sI https://exemplo.com | head -1</code></td><td><code>200</code> ok, <code>301/302</code> redireciona, <code>401/403</code> sem permissão, <code>404</code> não existe, <code>500</code> erro do app, <code>502/504</code> o proxy não falou com o backend.</td></tr>
-<tr><td>Para onde aponta o nome?</td><td><code>dig +short dashgamer.gobirudo.online</code></td><td>Um IP = ok. Vazio = registro não existe (ou ainda não propagou).</td></tr>
+<tr><td>Para onde aponta o nome?</td><td><code>dig +short gamepage.gobirudo.online</code></td><td>Um IP = ok. Vazio = registro não existe (ou ainda não propagou).</td></tr>
 <tr><td>Disco cheio?</td><td><code>df -h /</code> e <code>sudo ncdu /var</code></td><td>Coluna <code>Use%</code> acima de 90% é problema. O <code>ncdu</code> mostra quem ocupa.</td></tr>
 <tr><td>Memória e CPU?</td><td><code>free -h</code> e <code>htop</code></td><td>No htop, F6 ordena; q sai.</td></tr>
 <tr><td>Log ao vivo?</td><td><code>sudo tail -f /var/log/nginx/error.log</code></td><td>Mostra linhas novas na hora. Ctrl+C sai.</td></tr>
