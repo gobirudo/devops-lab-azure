@@ -148,6 +148,7 @@ function paint(){
     const es=[...p.querySelectorAll('.etapa')];const k=es.filter(e=>done.has(e.id)).length;
     p.querySelector('.ct').textContent=es.length?k+'/'+es.length:(p.dataset.ct||'em breve');
     p.classList.toggle('feita',es.length>0&&k===es.length);
+    p.classList.toggle('andando',k>0&&k<es.length);
     const b=sc.children[i];b.querySelector('i').style.width=(es.length?k/es.length*100:0)+'%';
     b.classList.toggle('cur',p===np);
   });

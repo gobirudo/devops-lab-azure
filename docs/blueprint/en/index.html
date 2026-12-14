@@ -11,7 +11,7 @@
 :root{color-scheme:light dark;
 --bg:light-dark(#e9eaec,#141517);--pn:light-dark(#fff,#1c1d20);--pn2:light-dark(#f4f5f6,#232428);
 --ink:light-dark(#111,#ececec);--mut:light-dark(#555a61,#a3a7ad);--ln:light-dark(#cfd2d6,#33353a);
---or:#ff4f00;--or2:light-dark(#c63d00,#ff7a3d);--ok:light-dark(#0f7b3f,#4cc483);--bad:light-dark(#b3261e,#ff8a80);
+--or:#ff4f00;--or2:light-dark(#c63d00,#ff7a3d);--ok:light-dark(#0f7b3f,#4cc483);--az:light-dark(#1a62d6,#6aa6ff);--bad:light-dark(#b3261e,#ff8a80);
 --code:light-dark(#16171a,#0c0d0f);--codeink:#e6e6e6}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -64,14 +64,18 @@ main{max-width:1240px;margin:auto;padding:10px max(16px,3vw) 80px}
 .faixa{margin:34px 0 10px;padding:14px 18px;background:var(--ink);color:var(--bg);border-radius:10px;font-weight:600}
 .parte{background:var(--pn);border:1px solid var(--ln);border-radius:12px;margin:14px 0;overflow:hidden}
 .parte>.ph{width:100%;display:flex;gap:14px;align-items:center;background:none;border:0;padding:16px 18px;text-align:left;min-height:64px}
-.ph .no{font:600 15px "Geist Mono",monospace;color:var(--or2);flex:none;width:5.6em;white-space:nowrap}@media(max-width:600px){.ph .no{width:auto}}
+.ph .no{font:600 15px "Geist Mono",monospace;color:var(--or2);flex:none;width:6.4em;white-space:nowrap}@media(max-width:600px){.ph .no{width:auto}}
 .ph .tt{font-size:clamp(18px,2.4vw,22px);font-weight:700;line-height:1.2;flex:1}
 .ph .ct{font:500 14px "Geist Mono",monospace;color:var(--mut);flex:none}
 .ph .ch{flex:none;transition:transform .2s}
 .parte.open>.ph .ch{transform:rotate(90deg)}
 .parte>.pb{display:none;padding:0 18px 18px}
 .parte.open>.pb{display:block}
-.parte.feita>.ph .no::after{content:" ✓";color:var(--ok)}
+/* Parte concluida: risco verde grosso sobre o titulo + contagem verde. Em andamento: "Parte N" contornada em azul + contagem azul */
+.parte.feita>.ph .tt{color:var(--mut);text-decoration:line-through;text-decoration-color:var(--ok);text-decoration-thickness:3px}
+.parte.feita>.ph .ct{color:var(--ok);font-weight:700}
+.parte.andando>.ph .no{box-sizing:border-box;border:2px solid var(--az);border-radius:7px;color:var(--az);padding:2px 6px;text-align:center}
+.parte.andando>.ph .ct{color:var(--az);font-weight:700}
 .lead{color:var(--mut);max-width:75ch;margin:0 0 12px}
 .etapa{border:1px solid var(--ln);border-radius:10px;margin:10px 0;background:var(--pn)}
 .etapa.open{border-color:var(--ink);box-shadow:0 2px 0 var(--ink)}
@@ -6674,6 +6678,7 @@ function paint(){
     const es=[...p.querySelectorAll('.etapa')];const k=es.filter(e=>done.has(e.id)).length;
     p.querySelector('.ct').textContent=es.length?k+'/'+es.length:(p.dataset.ct||'coming soon');
     p.classList.toggle('feita',es.length>0&&k===es.length);
+    p.classList.toggle('andando',k>0&&k<es.length);
     const b=sc.children[i];b.querySelector('i').style.width=(es.length?k/es.length*100:0)+'%';
     b.classList.toggle('cur',p===np);
   });
