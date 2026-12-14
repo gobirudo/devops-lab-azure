@@ -32,7 +32,6 @@
 <p><b>CI (continuous integration):</b> every change is validated automatically as soon as it arrives (PHP syntax, Ansible syntax, simulation). <b>CD (continuous delivery/deployment):</b> if it passed, it publishes by itself to the right environment. Here: develop publishes to DEV automatically; main publishes to PRD when you merge the PR. <b>Merging the PR is the approval</b>.</p>
 <p>A <b>quality gate</b> is a gate: a stage that, if it fails, blocks the next ones. <code>php -l</code> and <code>--syntax-check</code> are cheap gates; <code>--check --diff</code> is a dress rehearsal; the <code>curl -f</code> at the end checks that the site answers 200.</p>
 <p><b>Webhook vs poll:</b> a webhook is more elegant (GitHub calls Jenkins right away), but it requires GitHub to reach Jenkins over the internet. Our Jenkins is <b>closed</b> (SSH tunnel only). That is why we use poll every 5 minutes: Jenkins goes out to ask, nobody comes in. <b>Interview line:</b> "I chose poll because Jenkins is not exposed; in production I would use a webhook behind a proxy with GitHub's IP allowlist, or an agent inside the network."</p>
-<div class="analog"><div><b>Intune analogy</b>The Jenkinsfile is the configuration profile; multibranch is the group assignment (develop → DEV group, main → PRD group); a red build is the "non-compliant" report that stops things from moving on.</div></div>
 </div></details>
 </article>
 
@@ -101,7 +100,7 @@ cat ~/.ssh/jenkins_github.pub</code></pre>
 <p>Then: Manage Jenkins → <b>Security</b> → <i>Git Host Key Verification Configuration</i> → <b>Accept first connection</b> → Save.</p>
 <details class="aula"><summary>Why Jenkins has its own safe</summary><div>
 <p>The Jenkinsfile is in Git, so it cannot have passwords. It asks for the credential by <b>ID</b> (<code>withCredentials</code>), Jenkins hands over a temporary file during the stage and deletes it at the end; if the password shows up in the log, it replaces it with <code>****</code>.</p>
-<div class="analog"><div><b>Building</b>The key cabinet at the front desk: the worker takes the key by its number, uses it and gives it back. The number is on the work order; the key never is.</div><div><b>Intune</b>Like a certificate delivered by a profile: the device uses it, but the profile does not carry the private key in plain text.</div></div>
+<div class="analog"><div><b>Building</b>The key cabinet at the front desk: the worker takes the key by its number, uses it and gives it back. The number is on the work order; the key never is.</div></div>
 </div></details>
 <div class="pau">
 <div class="t real"><p class="s">In multibranch the credential shows as "git" and not "github-deploy"</p><p><b>Cause:</b> the <b>ID</b> field was left empty and Jenkins generated a random one, showing the username.</p><p><b>Fix:</b> delete and recreate it filling the <b>ID</b> with exactly <code>github-deploy</code>. The Jenkinsfile looks it up by ID.</p></div>

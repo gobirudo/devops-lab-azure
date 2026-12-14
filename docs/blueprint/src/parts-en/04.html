@@ -121,7 +121,6 @@ git status</code></pre>
 <tr><td>Entra IDs (tenant, client id)</td><td><code>vars.yml</code></td><td>Yes: they identify, they do not authenticate</td></tr>
 </tbody></table>
 <p><b>Leaked?</b> Git remembers everything: deleting the file in a new commit does <b>not</b> remove the secret from history. The golden rule is to <b>rotate</b> (create a new password and invalidate the old one). Cleaning history (<code>git filter-repo</code>) is the second step, never the first.</p>
-<p><b>Intune analogy:</b> it is like a leaked certificate: you do not "delete the email", you revoke it and issue another.</p>
 </div></details>
 <div class="pau">
 <div class="t"><p class="s">I added it to .gitignore but the file keeps showing up</p><p><b>Cause:</b> the file had already been committed. .gitignore only applies to files Git does not know yet.</p><pre><code>git rm --cached .vault_pass
@@ -187,7 +186,6 @@ git push</code></pre><p>If the pull opens micro asking for a merge message, just
 <tr><td><code>hotfix/nome</code></td><td>Urgent fix born from main.</td><td>Goes back to main and develop</td></tr>
 </tbody></table>
 <p><b>GitFlow</b> (this lab) has long-lived branches per environment: easy to understand and it matches DEV and PRD. <b>Trunk-based</b> (common in mature teams) has only main, very short branches and feature flags; it requires strong automated tests. <b>Interview line:</b> "I used a simplified GitFlow because each long-lived branch represents an environment, and the approval for production is merging the develop → main PR."</p>
-<div class="analog"><div><b>Intune analogy</b>develop = pilot ring (test group); main = production ring. You only promote the policy after seeing the pilot work.</div></div>
 </div></details>
 <div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>cd ~/devops-lab-azure
 git switch develop

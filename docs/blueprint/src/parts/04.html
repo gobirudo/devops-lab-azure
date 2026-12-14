@@ -121,7 +121,6 @@ git status</code></pre>
 <tr><td>IDs do Entra (tenant, client id)</td><td><code>vars.yml</code></td><td>Sim: identificam, não autenticam</td></tr>
 </tbody></table>
 <p><b>Vazou?</b> O Git lembra de tudo: apagar o arquivo num commit novo <b>não</b> tira o segredo do histórico. A regra de ouro é <b>rotacionar</b> (gerar senha nova e invalidar a velha). Limpar o histórico (<code>git filter-repo</code>) é o segundo passo, nunca o primeiro.</p>
-<p><b>Analogia Intune:</b> é como um certificado vazado: você não "apaga o e-mail", você revoga e emite outro.</p>
 </div></details>
 <div class="pau">
 <div class="t"><p class="s">Coloquei no .gitignore mas o arquivo continua aparecendo</p><p><b>Causa:</b> o arquivo já tinha sido commitado antes. O .gitignore só vale para arquivos que o Git ainda não conhece.</p><pre><code>git rm --cached .vault_pass
@@ -187,7 +186,6 @@ git push</code></pre><p>Se o pull abrir o micro pedindo mensagem de merge, só C
 <tr><td><code>hotfix/nome</code></td><td>Correção urgente que nasce da main.</td><td>Volta para main e develop</td></tr>
 </tbody></table>
 <p><b>GitFlow</b> (este lab) tem branches de longa duração por ambiente: claro de entender e casa com DEV e PRD. <b>Trunk-based</b> (muito usado em times maduros) tem só a main, branches curtíssimas e feature flags; exige testes automáticos fortes. <b>Frase de entrevista:</b> "Usei GitFlow simplificado porque cada branch longa representa um ambiente, e a aprovação para produção é o merge do PR develop → main."</p>
-<div class="analog"><div><b>Analogia Intune</b>develop = anel piloto (grupo de teste); main = anel de produção. Você só promove a política depois de ver o piloto funcionando.</div></div>
 </div></details>
 <div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>cd ~/devops-lab-azure
 git switch develop

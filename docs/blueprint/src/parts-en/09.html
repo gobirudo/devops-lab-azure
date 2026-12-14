@@ -27,7 +27,6 @@
 <tr><td>Enterprise application</td><td>The app's "instance" in your tenant: who may sign in</td><td>The guest list</td></tr>
 </tbody></table>
 <p><b>Why oauth2-proxy and not OIDC inside PHP:</b> one single program, on EDGE, protects any site without changing code; PHP only reads a header that <b>only Nginx writes</b>. Changing app or provider does not touch the application.</p>
-<p><b>Intune analogy:</b> it is Conditional Access in front of the app: Microsoft checks the person and MFA before the request reaches the resource.</p>
 </div></details>
 </article>
 
@@ -60,7 +59,7 @@
 <ol><li><b>Properties</b> → <i>Assignment required?</i> = <b>Yes</b> → Save.</li>
 <li><b>Users and groups</b> → <i>Add user/group</i> → <code>juan.admin</code> (and whoever else may sign in) → Assign.</li></ol>
 <p>Then: <b>App registrations</b> → <code>gobirudo-login</code> → <b>API permissions</b> → <b>Grant admin consent for</b> (your tenant) → Yes.</p>
-<div class="porque"><b>Why:</b> without required assignment, any account in the tenant would get in. Admin consent keeps regular users from seeing "needs admin approval". It is the same logic as assigning a policy to a group in Intune.</div>
+<div class="porque"><b>Why:</b> without required assignment, any account in the tenant would get in. Admin consent keeps regular users from seeing "needs admin approval".</div>
 <div class="pau">
 <div class="t real"><p class="s">A regular user sees "Need admin approval"</p><p><b>Cause:</b> the <b>Grant admin consent</b> is missing.</p></div>
 <div class="t"><p class="s">AADSTS50105: user is not assigned to a role for the application</p><p><b>Cause:</b> expected for anyone not in Users and groups. Assign the user if they should get in.</p></div>
@@ -96,6 +95,7 @@ vault_oauth2_cookie_secret: "FALSO-saida-do-openssl-acima"</code></pre>
 <tr><td><code>cookie_secure / httponly / samesite</code>, <code>cookie_expire = "12h"</code></td><td>Cookie only over HTTPS, invisible to JavaScript, not used by other sites, 12 h session.</td></tr>
 <tr><td><code>no_log: true</code> on the task</td><td>The secret does not show up in the Ansible or Jenkins log.</td></tr>
 </tbody></table>
+<p><b>Plug the role into the play:</b> the <code>tasks/main.yml</code> box above also puts <code>oauth2proxy</code> into the EDGE play (before nginx). Then run <code>ansible-playbook playbooks/site.yml --limit edge</code>.</p>
 <p>In Nginx (role from <a href="#e6-3">6.3</a>), each site with <code>entra: true</code> asks for login <b>only</b> on the <code>entra_rotas</code> routes: <code>/admin/entra</code> on dashgamer and <code>/entra</code> on financas. On those routes Nginx writes <code>X-Entra-Email</code>; on all others it <b>deletes</b> that header, so nobody can forge it from the browser.</p>
 <div class="pau">
 <div class="t real"><p class="s">502 right after the Microsoft login</p><p><b>Cause:</b> Entra cookies are big and overflow Nginx's default buffer.</p><pre><code>ssh labadmin@SRV-EDGE "sudo grep -i 'too big header' /var/log/nginx/error.log | tail -2"</code></pre><p><b>Fix:</b> in <code>location /oauth2/</code>: <code>proxy_buffer_size 32k; proxy_buffers 8 32k; proxy_busy_buffers_size 64k;</code> (already in the role).</p></div>

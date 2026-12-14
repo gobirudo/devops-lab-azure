@@ -94,7 +94,6 @@
 <details class="aula"><summary>How the NSG decides (and how to read it in the portal)</summary><div>
 <p>The NSG reads rules from lowest priority number to highest and stops at the <b>first</b> match. It is <b>stateful</b>: if inbound was allowed, the reply goes out by itself, no outbound rule needed.</p>
 <p>Portal diagnostic tools: VM → <b>Networking</b> → <b>Effective security rules</b> (all rules actually in force) and <b>Network Watcher → IP flow verify</b> (you give source, destination and port and it says which rule allows or blocks).</p>
-<p><b>Intune analogy:</b> like the priority order of compliance policies: the first one that applies decides.</p>
 </div></details>
 <div class="pau">
 <div class="t real"><p class="s">SSH to MGMT times out from home (or from work)</p><p><b>Cause:</b> your IP changed (the ISP rotates it) or you are on another network.</p><p><b>Diagnosis:</b> open <code>ifconfig.me</code> and compare with the source of rule 100. In PowerShell: <code>Test-NetConnection IP_PUBLICO_DO_MGMT -Port 22</code> (<code>TcpTestSucceeded : False</code> = blocked). <b>Fix:</b> update the rule's source. Lab: it is acceptable to add your work IP too; the fail2ban in Part 5 helps.</p></div>

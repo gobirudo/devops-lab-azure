@@ -94,7 +94,6 @@
 <details class="aula"><summary>Como o NSG decide (e como ler isso no portal)</summary><div>
 <p>O NSG lê as regras da menor prioridade para a maior e para na <b>primeira</b> que casar. Ele é <b>stateful</b>: se a entrada foi permitida, a resposta sai sozinha, sem regra de saída.</p>
 <p>Ferramentas de diagnóstico do portal: VM → <b>Networking</b> → <b>Effective security rules</b> (todas as regras que valem de fato) e <b>Network Watcher → IP flow verify</b> (você informa origem, destino e porta e ele diz qual regra permite ou bloqueia).</p>
-<p><b>Analogia Intune:</b> é como a ordem de prioridade das políticas de conformidade: a primeira que se aplica decide.</p>
 </div></details>
 <div class="pau">
 <div class="t real"><p class="s">SSH no MGMT dá timeout de casa (ou do trabalho)</p><p><b>Causa:</b> o seu IP mudou (a operadora troca) ou você está em outra rede.</p><p><b>Diagnóstico:</b> abra <code>ifconfig.me</code> e compare com a origem da regra 100. No PowerShell: <code>Test-NetConnection IP_PUBLICO_DO_MGMT -Port 22</code> (<code>TcpTestSucceeded : False</code> = bloqueado). <b>Correção:</b> atualize a origem da regra. Lab: aceitável colocar o IP do trabalho também; o fail2ban da Parte 5 ajuda.</p></div>

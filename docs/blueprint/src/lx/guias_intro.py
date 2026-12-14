@@ -77,17 +77,9 @@ INTRO['g-ansible'] = ('''
 <li>Cada <b>task</b> entra por SSH, confere o estado e só muda o que está diferente (<b>ok</b> = já estava certo, <b>changed</b> = mudou).</li>
 <li>No fim, roda os <b>handlers</b> avisados (ex.: reiniciar o Apache) e mostra o <b>PLAY RECAP</b>.</li>
 </ol>
-<h4>2. Ponte com o Intune</h4>
-<table class="stack"><thead><tr><th>Ansible</th><th>Intune</th><th>No lab</th></tr></thead><tbody>
-<tr><td>inventário + grupos</td><td>grupos de dispositivos</td><td><code>[dev_web]</code>, <code>[prd_db]</code>, <code>[edge]</code></td></tr>
-<tr><td>role</td><td>política / perfil de configuração</td><td>common, nginx, web, mariadb, backup</td></tr>
-<tr><td><code>hosts:</code> no playbook</td><td>atribuição da política a um grupo</td><td><code>hosts: web</code> recebe a role web</td></tr>
-<tr><td>rodar de novo</td><td>o sync que corrige o drift</td><td>mexeu na mão, o playbook devolve</td></tr>
-<tr><td>vault</td><td>segredo guardado no Intune</td><td>senhas do banco, client secret</td></tr>
-</tbody></table>
-<h4>3. Como ler o PLAY RECAP</h4>
+<h4>2. Como ler o PLAY RECAP</h4>
 <p><code>ok</code> = conferiu e estava certo · <code>changed</code> = mudou algo · <code>failed</code> = deu erro (leia a task em vermelho logo acima) · <code>unreachable</code> = nem conseguiu entrar (VM desligada, chave, NSG). Na 2a rodada, <code>changed=0</code> prova a idempotência.</p>
-<h4>4. Regras de ouro</h4>
+<h4>3. Regras de ouro</h4>
 <ul>
 <li>Antes de mexer em produção: <code>--check --diff</code> (simula e mostra o que mudaria).</li>
 <li>Arquivo que diz "Gerenciado pelo Ansible" nunca se edita na mão: mude a role e rode.</li>
@@ -105,17 +97,9 @@ INTRO['g-ansible'] = ('''
 <li>Each <b>task</b> goes in over SSH, checks the state and only changes what differs (<b>ok</b> = already right, <b>changed</b> = it changed).</li>
 <li>At the end, it runs the notified <b>handlers</b> (e.g. restart Apache) and prints the <b>PLAY RECAP</b>.</li>
 </ol>
-<h4>2. Bridge from Intune</h4>
-<table class="stack"><thead><tr><th>Ansible</th><th>Intune</th><th>In the lab</th></tr></thead><tbody>
-<tr><td>inventory + groups</td><td>device groups</td><td><code>[dev_web]</code>, <code>[prd_db]</code>, <code>[edge]</code></td></tr>
-<tr><td>role</td><td>policy / configuration profile</td><td>common, nginx, web, mariadb, backup</td></tr>
-<tr><td><code>hosts:</code> in the playbook</td><td>assigning the policy to a group</td><td><code>hosts: web</code> gets the web role</td></tr>
-<tr><td>running again</td><td>the sync that fixes drift</td><td>edit by hand, the playbook puts it back</td></tr>
-<tr><td>vault</td><td>a secret stored in Intune</td><td>database passwords, client secret</td></tr>
-</tbody></table>
-<h4>3. How to read the PLAY RECAP</h4>
+<h4>2. How to read the PLAY RECAP</h4>
 <p><code>ok</code> = checked and it was right · <code>changed</code> = it changed something · <code>failed</code> = error (read the red task just above) · <code>unreachable</code> = could not even get in (VM off, key, NSG). On the 2nd run, <code>changed=0</code> proves idempotence.</p>
-<h4>4. Golden rules</h4>
+<h4>3. Golden rules</h4>
 <ul>
 <li>Before touching production: <code>--check --diff</code> (simulates and shows what would change).</li>
 <li>A file saying "Managed by Ansible" is never edited by hand: change the role and run.</li>

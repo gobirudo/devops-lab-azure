@@ -22,7 +22,7 @@ const rx=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/ /g,'\\s+');
 /* (?!\s+assignment): "role assignment" do Azure nao e role do Ansible */
 const reCS=new RegExp('(?<!['+L+'_-])('+pat.filter(p=>p.cs).map(p=>rx(p.w)).join('|')+')(?!['+L+'_-])','g');
 const reCI=new RegExp('(?<!['+L+'_-])('+pat.filter(p=>!p.cs).map(p=>rx(p.w)).join('|')+')(?!['+L+'_-])(?!\\s+assignment)','gi');
-const SKIP='pre,code,a,h2,h3,h4,button,summary,.pmap,.qz,.kid,.gl,.lab,.mq,table.stack th';
+const SKIP='svg,pre,code,a,h2,h3,h4,button,summary,.pmap,.qz,.kid,.gl,.lab,.mq,table.stack th';
 function wrapIn(root){
   const used=new Set(),pr=root.closest('.parte'),pid=pr&&pr.id;
   G.forEach((t,i)=>{if(t.so&&!t.so.includes(pid))used.add(i)});

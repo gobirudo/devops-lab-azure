@@ -1,7 +1,7 @@
 ---
 # =====================================================
 # role common - base de TODOS os servidores
-# (a "politica de baseline", como no Intune)
+# (a baseline: o que todo servidor tem, sem excecao)
 # =====================================================
 
 # 1) Nome da maquina igual ao do inventario (aparece no prompt)

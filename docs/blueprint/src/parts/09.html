@@ -27,7 +27,6 @@
 <tr><td>Enterprise application</td><td>A "instância" do app no seu tenant: quem pode entrar</td><td>A lista de convidados</td></tr>
 </tbody></table>
 <p><b>Por que o oauth2-proxy e não OIDC dentro do PHP:</b> um programa só, no EDGE, protege qualquer site sem mudar código; o PHP só lê um header que <b>só o Nginx escreve</b>. Trocar de app ou de provedor não mexe na aplicação.</p>
-<p><b>Analogia Intune:</b> é o Acesso Condicional na frente do app: a Microsoft confere a pessoa e o MFA antes de o pedido chegar ao recurso.</p>
 </div></details>
 </article>
 
@@ -60,7 +59,7 @@
 <ol><li><b>Properties</b> → <i>Assignment required?</i> = <b>Yes</b> → Save.</li>
 <li><b>Users and groups</b> → <i>Add user/group</i> → <code>juan.admin</code> (e quem mais puder entrar) → Assign.</li></ol>
 <p>Depois: <b>App registrations</b> → <code>gobirudo-login</code> → <b>API permissions</b> → <b>Grant admin consent for</b> (seu tenant) → Yes.</p>
-<div class="porque"><b>Por que:</b> sem atribuição obrigatória, qualquer conta do tenant entraria. O consentimento do admin evita que usuário comum veja "precisa de aprovação do administrador". É a mesma lógica de atribuir política a grupo no Intune.</div>
+<div class="porque"><b>Por que:</b> sem atribuição obrigatória, qualquer conta do tenant entraria. O consentimento do admin evita que usuário comum veja "precisa de aprovação do administrador".</div>
 <div class="pau">
 <div class="t real"><p class="s">Usuário comum vê "Necessidade de aprovação de administrador"</p><p><b>Causa:</b> faltou o <b>Grant admin consent</b>.</p></div>
 <div class="t"><p class="s">AADSTS50105: user is not assigned to a role for the application</p><p><b>Causa:</b> esperado para quem não está em Users and groups. Atribua o usuário se ele deve entrar.</p></div>
@@ -96,6 +95,7 @@ vault_oauth2_cookie_secret: "FALSO-saida-do-openssl-acima"</code></pre>
 <tr><td><code>cookie_secure / httponly / samesite</code>, <code>cookie_expire = "12h"</code></td><td>Cookie só em HTTPS, invisível ao JavaScript, não usado por outros sites, sessão de 12 h.</td></tr>
 <tr><td><code>no_log: true</code> na task</td><td>O segredo não aparece no log do Ansible nem do Jenkins.</td></tr>
 </tbody></table>
+<p><b>Ligar a role no play:</b> a caixa do <code>tasks/main.yml</code> acima também coloca a <code>oauth2proxy</code> no play do EDGE (antes do nginx). Depois, <code>ansible-playbook playbooks/site.yml --limit edge</code>.</p>
 <p>No Nginx (role da <a href="#e6-3">6.3</a>), cada site com <code>entra: true</code> pede login <b>só</b> nas rotas de <code>entra_rotas</code>: <code>/admin/entra</code> no dashgamer e <code>/entra</code> no financas. Nessas rotas o Nginx escreve <code>X-Entra-Email</code>; em todas as outras ele <b>apaga</b> esse header, então ninguém consegue falsificá-lo vindo do navegador.</p>
 <div class="pau">
 <div class="t real"><p class="s">502 logo depois do login na Microsoft</p><p><b>Causa:</b> os cookies do Entra são grandes e estouram o buffer padrão do Nginx.</p><pre><code>ssh labadmin@SRV-EDGE "sudo grep -i 'too big header' /var/log/nginx/error.log | tail -2"</code></pre><p><b>Correção:</b> no <code>location /oauth2/</code>: <code>proxy_buffer_size 32k; proxy_buffers 8 32k; proxy_busy_buffers_size 64k;</code> (já está na role).</p></div>

@@ -1,0 +1,7 @@
+---
+# Sites com vhost manual no EDGE (fora da lista "sites"), que tambem
+# ganham painel proprio. Os da lista "sites" entram sozinhos.
+# Aqui no guia a lista comeca vazia. Exemplo, se voce publicar outro site
+# na mao no EDGE:
+#   - { nome: diagrama, dominio: diagrama.gobirudo.online }
+goaccess_extras: []
