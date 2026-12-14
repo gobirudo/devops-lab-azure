@@ -206,3 +206,5 @@ details.gi .er{color:var(--bad);font-weight:600}
 /* ===== MODO ESTUDO: caixa irma do "Arquivo completo" ===== */
 details.est{border-color:var(--ok)}
 details.est>summary::before{content:"Estudo";background:var(--ok)}
+
+.hxp:hover{color:var(--ink);border-color:var(--ink)}
