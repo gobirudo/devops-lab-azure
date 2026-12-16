@@ -307,9 +307,16 @@ if ($imp && $imp['tipo'] === 'luz') {
 // BLOCO 3: GRAFICO DE CONSUMO DE LUZ (ultimos 12 meses)
 // Alerta: ultimo mes mais de 10% acima da media dos meses anteriores
 // ---------------------------------------------------------------------
-$sql = $pdo->prepare('SELECT mes, valor, kwh FROM consumo_luz WHERE usuario_id = ? ORDER BY mes DESC LIMIT 12');
-$sql->execute([$uid]);
-$consumo = array_reverse($sql->fetchAll());          // do mais antigo para o mais novo
+// Se o sql/013_importar.sql ainda nao rodou, a tabela nao existe:
+// a pagina abre mesmo assim e avisa (em vez de dar erro e quebrar).
+try {
+    $sql = $pdo->prepare('SELECT mes, valor, kwh FROM consumo_luz WHERE usuario_id = ? ORDER BY mes DESC LIMIT 12');
+    $sql->execute([$uid]);
+    $consumo = array_reverse($sql->fetchAll());      // do mais antigo para o mais novo
+} catch (PDOException $falha) {
+    $consumo = [];
+    $erro = $erro ?: 'Falta criar as tabelas novas no banco: rode o sql/013_importar.sql.';
+}
 
 $media_kwh = 0;
 $alerta_luz = '';
