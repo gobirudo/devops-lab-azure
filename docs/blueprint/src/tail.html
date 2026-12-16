@@ -44,7 +44,12 @@ etapas.forEach(e=>{
   et.append(h);
   if(m)et.insertAdjacentHTML('beforeend','<span class="mq'+(/PC|Portal|Navegador|GitHub/.test(m)?' pc':'')+'">'+esc(m)+'</span>');
   const rv=document.createElement('button');rv.className='rv';rv.title='Marcar para revisar depois (fica amarela)';rv.textContent='Revisar';
-  eh.append(ck,et,rv);
+  /* Parei aqui: marca UMA etapa exata (bp13.parei) para voltar direto nela pela Home */
+  const pa=document.createElement('button');pa.className='pa';pa.textContent='📍';
+  pa.title=window.LXL==='en'?'I stopped here (one marker only)':'Parei aqui (um marcador só)';
+  pa.addEventListener('click',()=>{let v=null;try{v=localStorage.getItem('bp13.parei')}catch(x){}
+    try{v===e.id?localStorage.removeItem('bp13.parei'):localStorage.setItem('bp13.parei',e.id)}catch(x){}paint()});
+  eh.append(ck,et,rv,pa);
   rv.addEventListener('click',()=>{rev.has(e.id)?rev.delete(e.id):rev.add(e.id);save();paint()});
   const eb=document.createElement('div');eb.className='eb';
   const pau=e.querySelector(':scope>.pau');
@@ -135,6 +140,8 @@ sc.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
 }));
 
 function paint(){
+  let pr=null;try{pr=localStorage.getItem('bp13.parei')}catch(x){}
+  etapas.forEach(e=>{const on=e.id===pr;e.classList.toggle('parei',on);e.querySelector('.pa').setAttribute('aria-pressed',on)});
   etapas.forEach(e=>{e.classList.toggle('done',done.has(e.id));e.classList.toggle('rev',rev.has(e.id));const b=e.querySelector('.rv');b.setAttribute('aria-pressed',rev.has(e.id));b.textContent=rev.has(e.id)?'⚑ Revisar':'Revisar'});
   const rl=etapas.filter(e=>rev.has(e.id));
   $('#rRev').innerHTML=rl.length?'<b>⚑ '+rl.length+' para revisar:</b> '+rl.map(e=>'<a href="#'+e.id+'">'+esc(e.querySelector('h3').textContent.split('·')[0].replace('Etapa','').trim())+'</a>').join(' '):'';
@@ -257,6 +264,7 @@ const hTr=$('#hTr');
 hTr.innerHTML='<em>'+H.tr+'</em>'+Object.keys(H.trs).map(k=>'<button data-t="'+k+'" aria-pressed="'+(k===trilha)+'">'+H.trs[k]+'</button>').join('');
 hTr.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;trilha=b.dataset.t;try{localStorage.setItem(LT,trilha)}catch(e){}
   hTr.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));paint()});
+$('#hPa').addEventListener('click',()=>{let v=null;try{v=localStorage.getItem('bp13.parei')}catch(x){}if(v&&document.getElementById(v))openE(v,{push:true})});
 $('#hGo').addEventListener('click',()=>{const n=nextE();if(n)openE(n.id,{push:true})});
 $('#bHome').addEventListener('click',()=>{pushBack();history.replaceState(null,'',location.pathname+location.search);scrollTo({top:0,behavior:'smooth'})});
 function paintHome(){
@@ -265,6 +273,9 @@ function paintHome(){
   if(trilha!=='tudo')$('#rN').innerHTML=d+'<small> / '+al.length+H.etT+' '+esc(H.trs[trilha])+'</small>';
   const n=nextE();
   $('#hGo').textContent=n?(d?H.go+tit(n):H.start):H.fim;$('#hGo').disabled=!n;
+  let pv=null;try{pv=localStorage.getItem('bp13.parei')}catch(x){}
+  const pe=pv&&document.getElementById(pv);
+  $('#hPa').hidden=!pe;if(pe)$('#hPa').textContent=(EN?'📍 Back to where I stopped: ':'📍 Voltar de onde parei: ')+tit(pe);
   let last=null;try{last=JSON.parse(localStorage.getItem(LL)||'null')}catch(e){}
   const le=last&&document.getElementById(last.id);
   $('#hLast').textContent=le?H.last+quando(last.t)+' · '+le.closest('.parte').dataset.n+' ('+(le.closest('.parte').dataset.s||'')+')':'';
@@ -290,7 +301,7 @@ window.LXPH=paintHome;
    NAO apaga Meu lab (bp13.meulab), idioma (bp13.lang) nem a trilha escolhida. */
 $('#hZr').addEventListener('click',()=>{
   if(!confirm(EN?'Reset all progress? Done steps, Review marks and quiz answers will be erased. My lab and language stay.':'Zerar todo o progresso? Etapas feitas, marcas de Revisar e respostas do quiz serão apagadas. Meu lab e idioma ficam.'))return;
-  try{['bp13.done','bp13.rev','bp13.quiz','bp13.open','bp13.last'].forEach(k=>localStorage.removeItem(k))}catch(e){}
+  try{['bp13.done','bp13.rev','bp13.quiz','bp13.open','bp13.last','bp13.parei'].forEach(k=>localStorage.removeItem(k))}catch(e){}
   location.hash='';location.reload();
 });
 /* Exportar / Importar: leva progresso, Revisar, Meu lab, trilha, quiz e idioma (todas as chaves bp13.*) para outro computador */

@@ -360,6 +360,14 @@ details.est{border-color:var(--ok)}
 details.est>summary::before{content:"Study";background:var(--ok)}
 
 .hxp:hover{color:var(--ink);border-color:var(--ink)}
+
+/* Parei aqui: botao 📍 na etapa e marcador verde-azulado */
+.pa{flex:none;min-height:36px;padding:0 8px;border:1px solid var(--ln);background:none;border-radius:8px;font-size:15px;opacity:.55}
+.pa:hover{opacity:1;border-color:#1593b8}
+.etapa.parei{border-color:#1593b8;box-shadow:inset 4px 0 0 #1593b8}
+.etapa.parei .pa{opacity:1;background:#d6f3fb;border-color:#1593b8}
+.hpa{margin-top:6px;border-color:#1593b8}
+.hpa[hidden]{display:none}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -380,7 +388,7 @@ details.est>summary::before{content:"Study";background:var(--ok)}
 <div id="home">
 <div class="hc hmain">
 <div class="hbig"><svg id="hRing" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" class="r0"/><circle cx="60" cy="60" r="50" class="r1" id="hArc"/><text x="60" y="62" id="hPct">0%</text><text x="60" y="80" class="rs" id="hPctL"></text></svg>
-<div id="read"><div class="n" id="rN">0<small> / 0 steps</small></div><div class="nx" id="rNx"></div><div class="hlast" id="hLast"></div><button class="bt or hgo" id="hGo"></button><button class="bt hzr" id="hZr" title="Clears done steps, Review and quiz (keeps My lab and language)">↺ Reset progress</button><button class="bt hzr hxp" id="hExp" type="button"></button><button class="bt hzr hxp" id="hImp" type="button"></button><input type="file" id="hImpF" accept="application/json,.json" hidden></div></div>
+<div id="read"><div class="n" id="rN">0<small> / 0 steps</small></div><div class="nx" id="rNx"></div><div class="hlast" id="hLast"></div><button class="bt or hgo" id="hGo"></button><button class="bt hgo hpa" id="hPa" type="button" hidden></button><button class="bt hzr" id="hZr" title="Clears done steps, Review and quiz (keeps My lab and language)">↺ Reset progress</button><button class="bt hzr hxp" id="hExp" type="button"></button><button class="bt hzr hxp" id="hImp" type="button"></button><input type="file" id="hImpF" accept="application/json,.json" hidden></div></div>
 <label class="hsrch"><span aria-hidden="true">🔎</span><input id="hq" type="search" autocomplete="off"><kbd>/</kbd></label>
 <div class="hhint" id="hHint"></div>
 </div>
@@ -6576,7 +6584,12 @@ etapas.forEach(e=>{
   et.append(h);
   if(m)et.insertAdjacentHTML('beforeend','<span class="mq'+(/PC|Portal|Navegador|Browser|GitHub/.test(m)?' pc':'')+'">'+esc(m)+'</span>');
   const rv=document.createElement('button');rv.className='rv';rv.title='Mark to review later (turns yellow)';rv.textContent='Review';
-  eh.append(ck,et,rv);
+  /* Parei aqui: marca UMA etapa exata (bp13.parei) para voltar direto nela pela Home */
+  const pa=document.createElement('button');pa.className='pa';pa.textContent='📍';
+  pa.title=window.LXL==='en'?'I stopped here (one marker only)':'Parei aqui (um marcador só)';
+  pa.addEventListener('click',()=>{let v=null;try{v=localStorage.getItem('bp13.parei')}catch(x){}
+    try{v===e.id?localStorage.removeItem('bp13.parei'):localStorage.setItem('bp13.parei',e.id)}catch(x){}paint()});
+  eh.append(ck,et,rv,pa);
   rv.addEventListener('click',()=>{rev.has(e.id)?rev.delete(e.id):rev.add(e.id);save();paint()});
   const eb=document.createElement('div');eb.className='eb';
   const pau=e.querySelector(':scope>.pau');
@@ -6667,6 +6680,8 @@ sc.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
 }));
 
 function paint(){
+  let pr=null;try{pr=localStorage.getItem('bp13.parei')}catch(x){}
+  etapas.forEach(e=>{const on=e.id===pr;e.classList.toggle('parei',on);e.querySelector('.pa').setAttribute('aria-pressed',on)});
   etapas.forEach(e=>{e.classList.toggle('done',done.has(e.id));e.classList.toggle('rev',rev.has(e.id));const b=e.querySelector('.rv');b.setAttribute('aria-pressed',rev.has(e.id));b.textContent=rev.has(e.id)?'⚑ Review':'Review'});
   const rl=etapas.filter(e=>rev.has(e.id));
   $('#rRev').innerHTML=rl.length?'<b>⚑ '+rl.length+' to review:</b> '+rl.map(e=>'<a href="#'+e.id+'">'+esc(e.querySelector('h3').textContent.split('·')[0].replace('Step','').trim())+'</a>').join(' '):'';
@@ -6789,6 +6804,7 @@ const hTr=$('#hTr');
 hTr.innerHTML='<em>'+H.tr+'</em>'+Object.keys(H.trs).map(k=>'<button data-t="'+k+'" aria-pressed="'+(k===trilha)+'">'+H.trs[k]+'</button>').join('');
 hTr.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;trilha=b.dataset.t;try{localStorage.setItem(LT,trilha)}catch(e){}
   hTr.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));paint()});
+$('#hPa').addEventListener('click',()=>{let v=null;try{v=localStorage.getItem('bp13.parei')}catch(x){}if(v&&document.getElementById(v))openE(v,{push:true})});
 $('#hGo').addEventListener('click',()=>{const n=nextE();if(n)openE(n.id,{push:true})});
 $('#bHome').addEventListener('click',()=>{pushBack();history.replaceState(null,'',location.pathname+location.search);scrollTo({top:0,behavior:'smooth'})});
 function paintHome(){
@@ -6797,6 +6813,9 @@ function paintHome(){
   if(trilha!=='tudo')$('#rN').innerHTML=d+'<small> / '+al.length+H.etT+' '+esc(H.trs[trilha])+'</small>';
   const n=nextE();
   $('#hGo').textContent=n?(d?H.go+tit(n):H.start):H.fim;$('#hGo').disabled=!n;
+  let pv=null;try{pv=localStorage.getItem('bp13.parei')}catch(x){}
+  const pe=pv&&document.getElementById(pv);
+  $('#hPa').hidden=!pe;if(pe)$('#hPa').textContent=(EN?'📍 Back to where I stopped: ':'📍 Voltar de onde parei: ')+tit(pe);
   let last=null;try{last=JSON.parse(localStorage.getItem(LL)||'null')}catch(e){}
   const le=last&&document.getElementById(last.id);
   $('#hLast').textContent=le?H.last+quando(last.t)+' · '+le.closest('.parte').dataset.n+' ('+(le.closest('.parte').dataset.s||'')+')':'';
@@ -6822,7 +6841,7 @@ window.LXPH=paintHome;
    NAO apaga Meu lab (bp13.meulab), idioma (bp13.lang) nem a trilha escolhida. */
 $('#hZr').addEventListener('click',()=>{
   if(!confirm(EN?'Reset all progress? Done steps, Review marks and quiz answers will be erased. My lab and language stay.':'Zerar todo o progresso? Etapas feitas, marcas de Revisar e respostas do quiz serão apagadas. Meu lab e idioma ficam.'))return;
-  try{['bp13.done','bp13.rev','bp13.quiz','bp13.open','bp13.last'].forEach(k=>localStorage.removeItem(k))}catch(e){}
+  try{['bp13.done','bp13.rev','bp13.quiz','bp13.open','bp13.last','bp13.parei'].forEach(k=>localStorage.removeItem(k))}catch(e){}
   location.hash='';location.reload();
 });
 /* Exportar / Importar: leva progresso, Revisar, Meu lab, trilha, quiz e idioma (todas as chaves bp13.*) para outro computador */
