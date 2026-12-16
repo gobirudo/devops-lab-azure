@@ -14,6 +14,10 @@ if (!isset($pessoas)) { exit; }
   <link rel="preload" href="fontes/inter.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" type="image/svg+xml" href="<?= versao('favicon.svg') ?>">
   <link rel="apple-touch-icon" href="<?= versao('icone-180.png') ?>">
+  <!-- PWA: deixa "instalar" o site no celular (nome, icone, cores) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Financas">
   <meta name="theme-color" content="#0a2440">
   <link rel="stylesheet" href="<?= versao('estilo.css') ?>">
   <script src="<?= versao('tema.js') ?>"></script>
@@ -31,6 +35,7 @@ if (!isset($pessoas)) { exit; }
       <a class="aba" href="index.php">Painel</a>
       <a class="aba" href="contas.php">Contas</a>
       <a class="aba aba-ativa" href="cartao.php">Cartao</a>
+      <a class="aba" href="importar.php">Importar</a>
     </nav>
     <?php if ($eh_admin): ?><a class="admin-link" href="admin.php" title="Usuarios">Admin</a><?php endif; ?>
     <a class="sair" href="sair.php" title="Sair">Sair</a>
@@ -88,5 +93,7 @@ if (!isset($pessoas)) { exit; }
   </main>
 </div>
 <script src="<?= versao('abas.js') ?>"></script>
+<!-- pwa.js: registra o service worker (deixa instalar como app) -->
+<script src="<?= versao('pwa.js') ?>"></script>
 </body>
 </html>

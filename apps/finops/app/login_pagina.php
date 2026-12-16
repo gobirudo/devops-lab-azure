@@ -15,6 +15,10 @@
   <!-- Icone da aba do navegador e da tela inicial do celular -->
   <link rel="icon" type="image/svg+xml" href="<?= versao('favicon.svg') ?>">
   <link rel="apple-touch-icon" href="<?= versao('icone-180.png') ?>">
+  <!-- PWA: deixa "instalar" o site no celular (nome, icone, cores) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Financas">
   <meta name="theme-color" content="#0a2440">
   <link rel="stylesheet" href="<?= versao('estilo.css') ?>">
   <!-- tema.js: a tela de login usa o mesmo tema escolhido no site -->
@@ -67,5 +71,7 @@
 <!-- Login certo: espera a animacao do cadeado (0,7 s) e abre o painel -->
 <script src="<?= versao('login.js') ?>"></script>
 <?php endif; ?>
+<!-- pwa.js: registra o service worker (deixa instalar como app) -->
+<script src="<?= versao('pwa.js') ?>"></script>
 </body>
 </html>

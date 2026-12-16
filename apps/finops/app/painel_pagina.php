@@ -17,6 +17,10 @@ if (!isset($atual)) { exit; }
   <!-- Icone da aba do navegador e da tela inicial do celular -->
   <link rel="icon" type="image/svg+xml" href="<?= versao('favicon.svg') ?>">
   <link rel="apple-touch-icon" href="<?= versao('icone-180.png') ?>">
+  <!-- PWA: deixa "instalar" o site no celular (nome, icone, cores) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Financas">
   <meta name="theme-color" content="#0a2440">
   <link rel="stylesheet" href="<?= versao('estilo.css') ?>">
   <!-- tema.js no head: aplica o tema escolhido antes de desenhar a pagina -->
@@ -42,6 +46,7 @@ if (!isset($atual)) { exit; }
       <a class="aba aba-ativa" href="index.php?mes=<?= e($mes) ?>">Painel</a>
       <a class="aba" href="contas.php?mes=<?= e($mes) ?>">Contas</a>
       <a class="aba" href="cartao.php?mes=<?= e($mes) ?>">Cartao</a>
+      <a class="aba" href="importar.php">Importar</a>
     </nav>
     <!-- Sair: rasga a sessao e volta para o login (o tema.js poe ao lado das abas) -->
     <?php if ($eh_admin): ?><a class="admin-link" href="admin.php" title="Usuarios">Admin</a><?php endif; ?>
@@ -213,5 +218,7 @@ if (!isset($atual)) { exit; }
 <script src="<?= versao('efeitos.js') ?>"></script>
 <!-- abas.js: abas Painel | Contas | Cartao tipo "porta de correr" -->
 <script src="<?= versao('abas.js') ?>"></script>
+<!-- pwa.js: registra o service worker (deixa instalar como app) -->
+<script src="<?= versao('pwa.js') ?>"></script>
 </body>
 </html>

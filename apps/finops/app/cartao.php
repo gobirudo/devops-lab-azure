@@ -268,67 +268,7 @@ foreach ($itens as $i) {
     }
 }
 
-// ---------------------------------------------------------------------
-// PARCELAS AUTOMATICAS
-// Pega um item (pelo id). Se a parcela for tipo "4/10", cria 5/10, 6/10...
-// ate 10/10, uma em cada fatura dos meses seguintes (mesmos valores,
-// grupo, descricao e pessoa).
-// NAO DUPLICA: antes de criar, confere se aquele mes ja tem o mesmo item
-// (mesma descricao + pessoa + parcela). Pode rodar quantas vezes quiser.
-// ---------------------------------------------------------------------
-function gerar_parcelas($pdo, $id) {
-    global $uid;                                        // usuario logado (sessao.php)
-    $sql = $pdo->prepare('SELECT * FROM itens_cartao WHERE id = ? AND usuario_id = ?');
-    $sql->execute([(int) $id, $uid]);
-    $item = $sql->fetch();
-    // preg_match separa os dois numeros: $p[1] = atual, $p[2] = total
-    if (!$item || !preg_match('/^(\d{1,2})\/(\d{1,2})$/', $item['parcela'], $p)) {
-        return;
-    }
-    $atual = (int) $p[1];
-    $total = (int) $p[2];
-
-    $existe = $pdo->prepare(
-        'SELECT COUNT(*) FROM itens_cartao WHERE mes = ? AND descricao = ? AND pessoa = ? AND parcela = ? AND usuario_id = ?'
-    );
-    $ordem = $pdo->prepare(
-        'SELECT COALESCE(MAX(ordem), 0) + 1 FROM itens_cartao WHERE mes = ? AND grupo = ? AND usuario_id = ?'
-    );
-    $inserir = $pdo->prepare(
-        'INSERT INTO itens_cartao
-           (mes, grupo, descricao, pessoa, parcela, valor, valor_juan, valor_vivian, valor_tia, ordem, usuario_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-    );
-    for ($n = $atual + 1; $n <= $total; $n++) {
-        // Mes da parcela n: soma (n - atual) meses ao mes do item
-        $mes_parcela = date('Y-m', strtotime($item['mes'] . '-01 +' . ($n - $atual) . ' month'));
-        $existe->execute([$mes_parcela, $item['descricao'], $item['pessoa'], "$n/$total", $uid]);
-        if ($existe->fetchColumn() > 0) {
-            continue;                                   // ja tem, pula
-        }
-        $ordem->execute([$mes_parcela, $item['grupo'], $uid]);
-        $inserir->execute([$mes_parcela, $item['grupo'], $item['descricao'], $item['pessoa'], "$n/$total",
-                           $item['valor'], $item['valor_juan'], $item['valor_vivian'], $item['valor_tia'],
-                           (int) $ordem->fetchColumn(), $uid]);
-    }
-}
-
-// Divide o valor nas colunas de cada pessoa (vaga 1, 2, 3).
-// Devolve: [codigo que vai para o banco, valor vaga 1, valor vaga 2, valor vaga 3]
-// "ambos" = metade de cada, numa linha so com o codigo "1/2".
-// Conta em centavos para nao perder 1 centavo: 60,01 -> vaga 1 30,01 + vaga 2 30,00
-// (o centavo que sobra fica com a vaga 1).
-function dividir($pessoa, $valor) {
-    if ($pessoa === '2') { return ['2', 0, $valor, 0]; }
-    if ($pessoa === '3') { return ['3', 0, 0, $valor]; }
-    if ($pessoa === 'ambos') {
-        $centavos = (int) round($valor * 100);
-        $metade   = intdiv($centavos, 2);
-        return ['1/2', ($centavos - $metade) / 100, $metade / 100, 0];
-    }
-    return ['1', $valor, 0, 0];
-}
-
+// gerar_parcelas() e dividir() ficam em funcoes.php (a importacao usa tambem)
 
 // Valor de uma coluna de pessoa: vazio quando e 0 (igual celula vazia na planilha)
 function celula($numero) {
