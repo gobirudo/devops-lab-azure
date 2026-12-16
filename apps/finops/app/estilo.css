@@ -2389,3 +2389,33 @@ body {
   .tabela-previa select, .tabela-previa .campo-valor, .tabela-previa .campo-curto { width: 100%; }
   .previa-botoes { position: sticky; bottom: 84px; background: var(--branco); padding: 8px 0; }
 }
+
+/* =====================================================================
+   46. ZOOM NO NAVEGADOR / TELA ESTREITA (de 761px ate 1240px)
+   Com zoom a tela "encolhe" (125% num note de 1366 = ~1090px) e os
+   quadros da direita saiam para fora. Aqui o Painel se reorganiza:
+     linha do tempo (largura toda)
+     projecao | top 5
+     fatura   | categorias
+   e a pagina passa a rolar para baixo (nunca para o lado).
+   Acima de 1240px nada muda. Celular (ate 760px) continua na secao 40.
+   ===================================================================== */
+@media (min-width: 761px) and (max-width: 1240px) {
+  body { overflow-y: auto; }
+  .tela { height: auto; min-height: 100vh; }
+
+  /* Topo: se nao couber numa linha, quebra em duas (em vez de vazar) */
+  .topo { flex-wrap: wrap; gap: 10px; }
+
+  /* Painel: uma coluna so, com os quadros em pares */
+  .miolo-painel { grid-template-columns: minmax(0, 1fr); }
+  .coluna-esquerda { grid-template-rows: 300px 340px; }
+  /* Projecao mais estreita: colunas de texto menores, grafico ganha espaco */
+  .projecao { grid-template-columns: 160px 120px minmax(0, 1fr); gap: 12px; }
+  .linha-baixo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .coluna-direita { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 300px; }
+}
+
+/* Botoes do titulo (Projecao/Cenarios, Linha/Area...) descem para a linha
+   de baixo quando o quadro fica estreito, em vez de serem cortados */
+.linha-baixo .painel-titulo, .coluna-esquerda .painel-titulo { flex-wrap: wrap; row-gap: 6px; }
