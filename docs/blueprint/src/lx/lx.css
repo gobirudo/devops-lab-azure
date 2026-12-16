@@ -208,3 +208,11 @@ details.est{border-color:var(--ok)}
 details.est>summary::before{content:"Estudo";background:var(--ok)}
 
 .hxp:hover{color:var(--ink);border-color:var(--ink)}
+
+/* Parei aqui: botao 📍 na etapa e marcador verde-azulado */
+.pa{flex:none;min-height:36px;padding:0 8px;border:1px solid var(--ln);background:none;border-radius:8px;font-size:15px;opacity:.55}
+.pa:hover{opacity:1;border-color:#1593b8}
+.etapa.parei{border-color:#1593b8;box-shadow:inset 4px 0 0 #1593b8}
+.etapa.parei .pa{opacity:1;background:#d6f3fb;border-color:#1593b8}
+.hpa{margin-top:6px;border-color:#1593b8}
+.hpa[hidden]{display:none}
