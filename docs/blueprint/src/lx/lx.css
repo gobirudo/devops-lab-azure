@@ -121,23 +121,13 @@ details.porque>div{padding:0 14px 10px}
 #hTr em{font-style:normal;color:var(--mut);font-size:13px;margin-right:2px}
 #hTr button{padding:5px 12px;border-radius:999px;border:1px solid var(--ln);background:var(--pn);color:var(--ink);font:14px Geist,sans-serif;cursor:pointer}
 #hTr button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-#hParts,#hGuias,#hChal{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:12px}
+#hGuias,#hChal{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:12px}
 .hp{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
 .hp:hover{border-color:var(--ink)}
 .hp.cur{border:2px solid var(--or);padding:13px}
 .hp.fora{opacity:.42}
-.hp .hh{display:flex;justify-content:space-between;align-items:center;gap:6px}
 .hp .num{font:600 12px "Geist Mono",monospace;color:var(--or2);text-transform:uppercase}
 .hp .ht{font-weight:700;font-size:16px;line-height:1.25}
-.hmini{background:var(--pn2);border-radius:6px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px;padding:7px 6px;min-height:38px}
-.hmini i{font:600 10.5px "Geist Mono",monospace;font-style:normal;background:var(--pn);border:1px solid var(--ln);border-radius:4px;padding:2px 5px}
-.hmini i.on{background:var(--or);border-color:var(--or);color:#fff}
-.hmini b{color:var(--or);font-size:11px}
-.hbar{height:6px;background:var(--pn2);border-radius:3px;overflow:hidden}.hbar i{display:block;height:100%;background:var(--or)}
-.hp.feita .hbar i{background:var(--ok)}
-.hft{display:flex;gap:6px;flex-wrap:wrap}
-.hchip{font:600 11px "Geist Mono",monospace;padding:2px 6px;border-radius:4px;background:var(--pn2);color:var(--mut)}
-.hchip.ok{color:var(--ok)}.hchip.rv{color:#a77a00}.hchip.q{color:var(--or2)}
 .hg .ic{font-size:26px;line-height:1}.hg small{color:var(--mut);font-size:13px}
 .hdown{margin-top:26px;border-top:2px dashed var(--ln);padding-top:10px;color:var(--mut);font-size:14px;text-align:center}
 .parte.fora{opacity:.55}
