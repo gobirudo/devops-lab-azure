@@ -302,6 +302,7 @@ env | grep DB_DRIVER</code></pre>
 
 <article class="etapa" id="ex3-12" data-m="Portal">
 <h3>Step X3.12 · Destroy and rebuild from zero</h3>
+<div class="aviso"><b>Before deleting:</b> take the <a href="#ex3-16">X3.16</a> backup (database as .bacpac + covers). With it, the new lab comes back with your data, not the sample cards.</div>
 <p><b>Resource groups</b> → <code>RG-PROD</code> → <b>Delete resource group</b> → type <code>RG-PROD</code> → Delete. Everything goes together: Web App, plan, server and database. The VMs are not affected.</p>
 <p><b>Rebuilding in a single region:</b> the old free database must be <b>deleted</b> first (deleting the RG does it), or the Free offer will not show up again. Use the region where F1 worked.</p>
 <p><b>Rebuild:</b> X3.1 → X3.2 → X3.3 → X3.4 (just the script and the download) → X3.5 → X3.6 → X3.7 → X3.8 → X3.9 → X3.13 (only step 3, change ORIGEM) → X3.14. Write down the total time: it is your PaaS RTO.</p>
@@ -436,6 +437,39 @@ az webapp auth show -g RG-PROD -n gobirudo-dashgamer -o json | grep -A2 forwardP
 <div class="pau">
 <div class="t"><p class="s">/api/zip asks for user and password</p><p><b>Cause:</b> opened in another tab or the Kudu sign-in expired. <b>Fix:</b> go back to Advanced Tools → Go and change the address in <b>that</b> tab.</p></div>
 <div class="t"><p class="s">Preview shows only an app/ folder</p><p><b>Cause:</b> you zipped the folder, not its contents. <b>Fix:</b> redo step 3 selecting what is inside <code>app/</code>.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="ex3-16" data-m="PC (PowerShell) + Portal">
+<h3>Step X3.16 · Free PaaS backup (database as .bacpac + covers)</h3>
+<div class="aviso"><b>Do this before deleting the subscription or the SQL server.</b> Azure SQL keeps automatic backups, but they live on the server itself: delete the server or let the trial end and they go with it. This backup stays on <b>your PC</b> and restores to any Azure SQL (even in another trial).</div>
+<p><b>1. Allow your IP on the SQL server</b> (your home IP changes now and then): portal → server <code>sqlsrvprodapp</code> → <b>Security</b> → <b>Networking</b> → <b>Add your client IPv4 address</b> → <b>Save</b>.</p>
+<p><b>2. Install SqlPackage</b> (once; free official Microsoft tool): download the zip at <a href="https://aka.ms/sqlpackage-windows">aka.ms/sqlpackage-windows</a> → right click → <b>Extract All</b> → folder <code>C:\sqlpackage</code>.</p>
+<div class="cmd"><div class="lab">PC PowerShell (no admin needed)</div><pre><code>New-Item -ItemType Directory -Force -Path C:\backup-paas | Out-Null
+cd C:\sqlpackage
+$s = Read-Host -AsSecureString "sqladmin password"
+$p = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+$d = Get-Date -Format yyyy-MM-dd
+.\sqlpackage.exe /a:Export /ssn:"sqlsrvprodapp.database.windows.net,1433" /sdn:"free-sql-db-6206065" /su:"sqladmin" /sp:"$p" /tf:"C:\backup-paas\dashgamer-$d.bacpac"
+Remove-Variable p, s
+dir C:\backup-paas</code></pre>
+<div class="ler"><b>What it did:</b> created the backup folder, asked for the <code>sqladmin</code> password without showing it (or saving it in history) and exported the whole database (tables, data, app user) to <b>one file</b> <code>.bacpac</code> with the date in its name. <b>You should see:</b> <code>Successfully exported database and saved it to file</code> and the file in the <code>dir</code> (a few hundred KB).</div></div>
+<p><b>3. Covers:</b> do step 1 of <a href="#ex3-15">X3.15</a> (Kudu → <code>/api/zip/site/wwwroot/uploads/</code>) and save the zip as <code>C:\backup-paas\uploads-YYYY-MM-DD.zip</code>.</p>
+<p><b>4. Keep it off the PC:</b> copy <code>C:\backup-paas</code> to an external drive or personal cloud (3-2-1 rule from <a href="#e10-1">10.1</a>). Do <b>not</b> push it to GitHub: the repo is public and the database has e-mails and password hashes.</p>
+<p><b>5. Restore (new lab or another trial):</b> create the Free database with <a href="#ex3-2">X3.2</a> (it starts empty) and, <b>instead of X3.3 and X3.5</b>, import the file:</p>
+<div class="cmd"><div class="lab">PC PowerShell (swap server, database and file for the new lab's)</div><pre><code>cd C:\sqlpackage
+$s = Read-Host -AsSecureString "sqladmin password"
+$p = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+.\sqlpackage.exe /a:Import /tsn:"sqlsrvprodapp.database.windows.net,1433" /tdn:"free-sql-db-6206065" /tu:"sqladmin" /tp:"$p" /sf:"C:\backup-paas\dashgamer-YYYY-MM-DD.bacpac"
+Remove-Variable p, s</code></pre>
+<div class="ler"><b>You should see:</b> <code>Successfully imported database</code>. The <code>app_dashgamer</code> user comes back too: in the Query editor run <code>ALTER USER app_dashgamer WITH PASSWORD = 'the DB_PASS password';</code> to be sure it matches the Web App variable (<a href="#ex3-7">X3.7</a>). The covers come back in the deploy zip (<a href="#ex3-15">X3.15</a>, steps 2 to 4, using the <code>uploads-....zip</code>).</div></div>
+<div class="porque"><b>Why .bacpac and not the portal "Export":</b> the portal Export writes to a Storage account (costs money and dies with the trial). SqlPackage writes straight to your disk, for free. <b>Why not a scheduled GitHub Actions:</b> the repo is public, so the backup would become an artifact any logged-in GitHub user can download, and the SQL firewall would have to accept GitHub's IPs. For this lab, a manual backup before big changes is enough.<br><b>.bacpac vs .bak:</b> <code>.bak</code> is SQL Server's native backup (it does not exist in Azure SQL Database). <code>.bacpac</code> is a logical package: schema + data, portable across servers.</div>
+<div class="pau">
+<div class="t"><p class="s">Cannot open server ... Client with IP address 'x.x.x.x' is not allowed</p><p><b>Cause:</b> your IP changed. <b>Fix:</b> redo step 1 (the IP in the message is the one to add) and wait 1 minute.</p></div>
+<div class="t"><p class="s">Database ... is not currently available / timeout on the first try</p><p><b>Cause:</b> the serverless database was paused (auto-pause) and is waking up. <b>Fix:</b> wait 1 minute and run <code>sqlpackage</code> again.</p></div>
+<div class="t"><p class="s">Login failed for user 'sqladmin'</p><p><b>Cause:</b> wrong password. <b>Fix:</b> portal → server → <b>Overview</b> → <b>Reset password</b>, and save it in your password manager.</p></div>
+<div class="t"><p class="s">Import: "the target database is not empty" (or object already exists)</p><p><b>Cause:</b> you ran the X3.3 scripts before importing. <b>Fix:</b> delete the database, create it again with X3.2 (Free, empty) and import without running X3.3.</p></div>
+<div class="t"><p class="s">sqlpackage is not recognized as a command</p><p><b>Cause:</b> you ran it outside the folder. <b>Fix:</b> <code>cd C:\sqlpackage</code> and use <code>.\sqlpackage.exe</code> (with <code>.\</code> in front).</p></div>
 </div>
 </article>
 

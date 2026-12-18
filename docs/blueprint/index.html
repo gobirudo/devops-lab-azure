@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Blueprint DevOps v13.4</title>
+<title>Blueprint DevOps v13.5</title>
 <meta name="claude:search" content="Guia interativo de estudo para montar do zero um lab DevOps no Azure: rede pelo portal, Git e GitHub, Ansible, Jenkins multibranch, Nginx com HTTPS, login Entra ID, backup e seguranca. Cada etapa recolhe, pode ser marcada como feita e tem um painel de troubleshooting. Tem indice com busca, botao voltar e barra de progresso, no estilo de um manual tecnico.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@400;600&display=swap">
@@ -375,7 +375,7 @@ details.est>summary::before{content:"Estudo";background:var(--ok)}
 </head>
 <body>
 <div id="bar"><div class="in">
-<b>Blueprint v13.4</b>
+<b>Blueprint v13.5</b>
 <button class="bt" id="bHome" title="Início: status, Partes e guias">⌂ Início</button>
 <button class="bt" id="bVolta" disabled title="Volta para onde você estava antes do último salto">← Voltar <span id="nVolta"></span></button>
 <a class="bt" id="bLang" data-l="en" href="en/index.html" title="English version">EN</a>
@@ -5438,6 +5438,7 @@ for s in gamepage financeiro dev-gamepage dev-financeiro; do curl -s -o /dev/nul
 <h3>Etapa 13.2 · Tirar o blueprint da VM (Cloudflare Pages, grátis)</h3>
 <div class="aviso"><b>Faça ANTES de apagar as VMs.</b> Hoje <code>blueprint.gobirudo.online</code> é servido pelo Nginx do SRV-EDGE: apagou a VM, o guia sai do ar. O Cloudflare Pages publica a pasta <code>docs/blueprint</code> direto do GitHub, de graça, e <b>republica sozinho a cada merge na develop</b> (acaba o scp para o EDGE).</div>
 <p><b>1. Criar o projeto:</b> <a href="https://dash.cloudflare.com">dash.cloudflare.com</a> → <b>Workers &amp; Pages</b> → <b>Create application</b> → no rodapé, o link para o Pages (<b>Get started</b> ou <b>Continue to Pages</b>) → <b>Import an existing Git repository</b> → <b>GitHub</b>. Se pedir, autorize o app do Cloudflare no GitHub com <b>Only select repositories</b> → <code>devops-lab-azure</code>. Selecione o repo → <b>Begin setup</b>.</p>
+<div class="aviso"><b>Cuidado: é Pages, não Worker.</b> O Cloudflare abre primeiro o fluxo do <b>Workers</b> (tela "Configure seu aplicativo" com <code>npx wrangler deploy</code>). <b>Não clique em Implantar</b> nela. Na primeira tela de <b>Criar um aplicativo</b>, role até o <b>rodapé</b> e use o link do Pages (<b>Deseja implantar o Pages? Começar</b> / <i>Looking to deploy Pages? Get started</i>) → <b>Importar um repositório Git</b>. Painel em português: Branch de produção, Predefinição de framework, Comando da build, Diretório de saída da build.</div>
 <p><b>2. Configurar (Set up builds and deployments):</b></p>
 <table class="stack"><thead><tr><th>Campo</th><th>Valor</th><th>Por quê</th></tr></thead><tbody>
 <tr><td>Project name</td><td><code>gobirudo-blueprint</code></td><td>Vira <code>gobirudo-blueprint.pages.dev</code> (se estiver ocupado, use outro nome)</td></tr>
@@ -5456,6 +5457,7 @@ curl.exe -sI https://blueprint.gobirudo.online</code></pre>
 <p><b>4. (Opcional) Sem prévia por branch:</b> <code>gobirudo-blueprint</code> → <b>Settings</b> → <b>Builds</b> → <b>Branch control</b> → Preview branches: <b>None</b>. Assim só a develop publica.</p>
 <div class="porque"><b>Por que Pages e não Web App:</b> o blueprint é só HTML, CSS e JS (nada de PHP ou banco). Site estático cabe no Pages de graça e roda na rede do Cloudflare. O dashgamer tem PHP e banco: por isso ele precisou do Web App (Extra 3).<br><b>Daqui pra frente, publicar = mergear o PR na develop.</b> Em 1 ou 2 minutos aparece um deploy novo em <b>Deployments</b>. O vhost do EDGE pode morrer junto com a VM.</div>
 <div class="pau">
+<div class="t"><p class="s">A tela pede "Comando de implantação: npx wrangler deploy" e não tem pasta de saída</p><p><b>Causa:</b> você está no fluxo do <b>Workers</b>, não do Pages. <b>Correção:</b> <b>Voltar</b> até a primeira tela de Criar um aplicativo → rodapé → link do <b>Pages</b> → Importar um repositório Git. Já implantou um Worker <code>devops-lab-azure</code> sem querer? Workers e Pages → ele → <b>Configurações</b> → <b>Excluir</b>.</p></div>
 <div class="t"><p class="s">O repo devops-lab-azure não aparece na lista</p><p><b>Causa:</b> o app do Cloudflare no GitHub não tem acesso a ele. <b>Correção:</b> GitHub → <b>Settings</b> → <b>Applications</b> → <b>Cloudflare Workers and Pages</b> → <b>Configure</b> → em Repository access, adicione <code>devops-lab-azure</code> → volte e atualize a lista.</p></div>
 <div class="t"><p class="s">Deploy falha: output directory not found (ou 404 no pages.dev)</p><p><b>Causa:</b> Build output directory errado ou branch errada. <b>Correção:</b> <b>Settings</b> → <b>Builds</b> → <b>Build configuration</b> → <b>Edit</b>: output <code>docs/blueprint</code> (sem <code>/</code> no começo), branch <code>develop</code> → <b>Deployments</b> → <b>Retry deployment</b>.</p></div>
 <div class="t"><p class="s">Custom domain dá erro de registro já existente</p><p><b>Causa:</b> o A antigo do <code>blueprint</code> ainda está no DNS. <b>Correção:</b> apague o A (passo 3) e tente o <b>Set up a custom domain</b> de novo.</p></div>
@@ -6265,6 +6267,7 @@ env | grep DB_DRIVER</code></pre>
 
 <article class="etapa" id="ex3-12" data-m="Portal">
 <h3>Etapa X3.12 · Destruir e refazer do zero</h3>
+<div class="aviso"><b>Antes de apagar:</b> faça o backup da <a href="#ex3-16">X3.16</a> (banco em .bacpac + capas). Com ele, o lab novo volta com os seus dados, não com as cartas de exemplo.</div>
 <p><b>Resource groups</b> → <code>RG-PROD</code> → <b>Delete resource group</b> → digite <code>RG-PROD</code> → Delete. Some tudo junto: Web App, plano, servidor e banco. As VMs não são afetadas.</p>
 <p><b>Refazer numa região só:</b> o banco free antigo precisa estar <b>apagado</b> antes (apagar o RG resolve), senão a oferta Free não aparece de novo. Use a região onde o F1 funcionou.</p>
 <p><b>Refazer:</b> X3.1 → X3.2 → X3.3 → X3.4 (só o script e o download) → X3.5 → X3.6 → X3.7 → X3.8 → X3.9 → X3.13 (só o passo 3, trocar a ORIGEM) → X3.14. Anote o tempo total: é o seu RTO do PaaS.</p>
@@ -6399,6 +6402,39 @@ az webapp auth show -g RG-PROD -n gobirudo-dashgamer -o json | grep -A2 forwardP
 <div class="pau">
 <div class="t"><p class="s">O /api/zip pede usuário e senha</p><p><b>Causa:</b> abriu em outra aba ou o login do Kudu expirou. <b>Correção:</b> volte em Advanced Tools → Go e troque o endereço <b>nessa</b> aba.</p></div>
 <div class="t"><p class="s">Prévia mostra só uma pasta app/</p><p><b>Causa:</b> zipou a pasta e não o conteúdo. <b>Correção:</b> refaça o passo 3 selecionando o que está dentro de <code>app/</code>.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="ex3-16" data-m="PC (PowerShell) + Portal">
+<h3>Etapa X3.16 · Backup grátis do PaaS (banco em .bacpac + capas)</h3>
+<div class="aviso"><b>Faça antes de apagar a assinatura ou o servidor SQL.</b> O Azure SQL guarda backups automáticos, mas eles moram no próprio servidor: apagou o servidor ou a trial acabou, eles vão junto. Este backup fica no <b>seu PC</b> e restaura em qualquer Azure SQL (de outra trial, inclusive).</div>
+<p><b>1. Liberar o seu IP no servidor SQL</b> (o IP de casa muda de vez em quando): portal → servidor <code>sqlsrvprodapp</code> → <b>Security</b> → <b>Networking</b> → <b>Add your client IPv4 address</b> → <b>Save</b>.</p>
+<p><b>2. Instalar o SqlPackage</b> (uma vez só, ferramenta oficial e gratuita da Microsoft): baixe o zip em <a href="https://aka.ms/sqlpackage-windows">aka.ms/sqlpackage-windows</a> → botão direito → <b>Extrair tudo</b> → pasta <code>C:\sqlpackage</code>.</p>
+<div class="cmd"><div class="lab">PowerShell do PC (não precisa ser admin)</div><pre><code>New-Item -ItemType Directory -Force -Path C:\backup-paas | Out-Null
+cd C:\sqlpackage
+$s = Read-Host -AsSecureString "Senha do sqladmin"
+$p = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+$d = Get-Date -Format yyyy-MM-dd
+.\sqlpackage.exe /a:Export /ssn:"sqlsrvprodapp.database.windows.net,1433" /sdn:"free-sql-db-6206065" /su:"sqladmin" /sp:"$p" /tf:"C:\backup-paas\dashgamer-$d.bacpac"
+Remove-Variable p, s
+dir C:\backup-paas</code></pre>
+<div class="ler"><b>O que fez:</b> criou a pasta do backup, pediu a senha do <code>sqladmin</code> sem mostrar na tela (nem no histórico) e exportou o banco inteiro (tabelas, dados, usuário do app) para <b>um arquivo</b> <code>.bacpac</code> com a data no nome. <b>Deve aparecer:</b> <code>Successfully exported database and saved it to file</code> e o arquivo no <code>dir</code> (algumas centenas de KB).</div></div>
+<p><b>3. Capas:</b> faça o passo 1 da <a href="#ex3-15">X3.15</a> (Kudu → <code>/api/zip/site/wwwroot/uploads/</code>) e salve o zip como <code>C:\backup-paas\uploads-AAAA-MM-DD.zip</code>.</p>
+<p><b>4. Guardar fora do PC:</b> copie a pasta <code>C:\backup-paas</code> para um HD externo ou nuvem pessoal (regra 3-2-1 da <a href="#e10-1">10.1</a>). <b>Não</b> suba para o GitHub: o repo é público e o banco tem e-mails e hashes de senha.</p>
+<p><b>5. Restaurar (lab novo ou outra trial):</b> crie o banco Free pela <a href="#ex3-2">X3.2</a> (fica vazio) e, <b>no lugar da X3.3 e da X3.5</b>, importe o arquivo:</p>
+<div class="cmd"><div class="lab">PowerShell do PC (troque o servidor, o banco e o arquivo pelos do lab novo)</div><pre><code>cd C:\sqlpackage
+$s = Read-Host -AsSecureString "Senha do sqladmin"
+$p = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+.\sqlpackage.exe /a:Import /tsn:"sqlsrvprodapp.database.windows.net,1433" /tdn:"free-sql-db-6206065" /tu:"sqladmin" /tp:"$p" /sf:"C:\backup-paas\dashgamer-AAAA-MM-DD.bacpac"
+Remove-Variable p, s</code></pre>
+<div class="ler"><b>Deve aparecer:</b> <code>Successfully imported database</code>. O usuário <code>app_dashgamer</code> volta junto: no Query editor, rode <code>ALTER USER app_dashgamer WITH PASSWORD = 'a senha do DB_PASS';</code> para ter certeza de que bate com a variável do Web App (<a href="#ex3-7">X3.7</a>). As capas voltam no zip do deploy (<a href="#ex3-15">X3.15</a>, passos 2 a 4, usando o <code>uploads-....zip</code>).</div></div>
+<div class="porque"><b>Por que .bacpac e não "Export" do portal:</b> o Export do portal grava num Storage account (cobra e some com a trial). O SqlPackage grava direto no seu disco, de graça. <b>Por que não um GitHub Actions agendado:</b> o repo é público, então o backup viraria artefato que qualquer pessoa logada no GitHub baixa, e o firewall do SQL teria que aceitar os IPs do GitHub. Para este lab, backup manual antes de mudanças grandes é o suficiente.<br><b>.bacpac x .bak:</b> o <code>.bak</code> é o backup nativo do SQL Server (não existe no Azure SQL Database). O <code>.bacpac</code> é um pacote lógico: estrutura + dados, portátil entre servidores.</div>
+<div class="pau">
+<div class="t"><p class="s">Cannot open server ... Client with IP address 'x.x.x.x' is not allowed</p><p><b>Causa:</b> o seu IP mudou. <b>Correção:</b> refaça o passo 1 (o IP da mensagem é o que precisa entrar) e espere 1 minuto.</p></div>
+<div class="t"><p class="s">Database ... is not currently available / timeout na primeira tentativa</p><p><b>Causa:</b> o banco serverless estava pausado (auto-pause) e está acordando. <b>Correção:</b> espere 1 minuto e rode o <code>sqlpackage</code> de novo.</p></div>
+<div class="t"><p class="s">Login failed for user 'sqladmin'</p><p><b>Causa:</b> senha errada. <b>Correção:</b> portal → servidor → <b>Overview</b> → <b>Reset password</b>, e anote no gerenciador de senhas.</p></div>
+<div class="t"><p class="s">Import: "the target database is not empty" (ou objeto já existe)</p><p><b>Causa:</b> você rodou os scripts da X3.3 antes de importar. <b>Correção:</b> apague o banco, crie de novo pela X3.2 (Free, vazio) e importe sem rodar a X3.3.</p></div>
+<div class="t"><p class="s">sqlpackage não é reconhecido como comando</p><p><b>Causa:</b> rodou fora da pasta. <b>Correção:</b> <code>cd C:\sqlpackage</code> e use <code>.\sqlpackage.exe</code> (com o <code>.\</code> na frente).</p></div>
 </div>
 </article>
 
@@ -7807,6 +7843,6 @@ else if(saved&&document.getElementById(saved))openE(saved,{scroll:false});
 }
 </script>
 <script>{const b=document.getElementById('bLang');b&&b.addEventListener('click',ev=>{ev.preventDefault();try{localStorage.setItem('bp13.lang',b.dataset.l)}catch(e){}location.href=b.getAttribute('href')+location.hash})}</script>
-<script>{const d=document.getElementById('bDown');d&&d.addEventListener('click',async()=>{let t;try{const r=await fetch(location.href.split('#')[0],{cache:'no-store'});if(!r.ok)throw 0;t=await r.text()}catch(e){t='<!DOCTYPE html>\n'+document.documentElement.outerHTML}t=t.replace(/<script id="lxRedir">[\s\S]*?<\/script>\n?/,'').replace('href="en/index.html"','href="https://blueprint.gobirudo.online/en/index.html"').replace('href="../index.html"','href="https://blueprint.gobirudo.online/index.html"');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/html'}));a.download='blueprint-v13.4.html';document.body.appendChild(a);a.click();a.remove()})}</script>
+<script>{const d=document.getElementById('bDown');d&&d.addEventListener('click',async()=>{let t;try{const r=await fetch(location.href.split('#')[0],{cache:'no-store'});if(!r.ok)throw 0;t=await r.text()}catch(e){t='<!DOCTYPE html>\n'+document.documentElement.outerHTML}t=t.replace(/<script id="lxRedir">[\s\S]*?<\/script>\n?/,'').replace('href="en/index.html"','href="https://blueprint.gobirudo.online/en/index.html"').replace('href="../index.html"','href="https://blueprint.gobirudo.online/index.html"');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/html'}));a.download='blueprint-v13.5.html';document.body.appendChild(a);a.click();a.remove()})}</script>
 </body>
 </html>

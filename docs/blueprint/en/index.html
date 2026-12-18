@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DevOps Blueprint v13.4</title>
+<title>DevOps Blueprint v13.5</title>
 <meta name="claude:search" content="Interactive study guide to build a DevOps lab on Azure from scratch: portal networking, Git and GitHub, Ansible, multibranch Jenkins, Nginx with HTTPS, Entra ID login, backup and security. Each step collapses, can be marked done and has a troubleshooting panel. Searchable index, back button and progress bar, in the style of a technical manual.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@400;600&display=swap">
@@ -374,7 +374,7 @@ details.est>summary::before{content:"Study";background:var(--ok)}
 </head>
 <body>
 <div id="bar"><div class="in">
-<b>Blueprint v13.4</b>
+<b>Blueprint v13.5</b>
 <button class="bt" id="bHome" title="Home: status, Parts and guides">⌂ Home</button>
 <button class="bt" id="bVolta" disabled title="Back to where you were before the last jump">← Back <span id="nVolta"></span></button>
 <a class="bt" id="bLang" data-l="pt" href="../index.html" title="Versão em português">PT</a>
@@ -5436,6 +5436,7 @@ for s in gamepage financeiro dev-gamepage dev-financeiro; do curl -s -o /dev/nul
 <h3>Step 13.2 · Move the blueprint off the VM (Cloudflare Pages, free)</h3>
 <div class="aviso"><b>Do this BEFORE deleting the VMs.</b> Today <code>blueprint.gobirudo.online</code> is served by SRV-EDGE's Nginx: delete the VM and the guide goes offline. Cloudflare Pages publishes the <code>docs/blueprint</code> folder straight from GitHub, for free, and <b>republishes by itself on every merge to develop</b> (no more scp to the EDGE).</div>
 <p><b>1. Create the project:</b> <a href="https://dash.cloudflare.com">dash.cloudflare.com</a> → <b>Workers &amp; Pages</b> → <b>Create application</b> → at the bottom, the Pages link (<b>Get started</b> or <b>Continue to Pages</b>) → <b>Import an existing Git repository</b> → <b>GitHub</b>. If asked, authorize the Cloudflare app on GitHub with <b>Only select repositories</b> → <code>devops-lab-azure</code>. Select the repo → <b>Begin setup</b>.</p>
+<div class="aviso"><b>Careful: it is Pages, not Worker.</b> Cloudflare opens the <b>Workers</b> flow first ("Configure your application" screen with <code>npx wrangler deploy</code>). <b>Do not click Deploy</b> there. On the first <b>Create an application</b> screen, scroll to the <b>bottom</b> and use the Pages link (<b>Looking to deploy Pages? Get started</b>) → <b>Import an existing Git repository</b>.</div>
 <p><b>2. Configure (Set up builds and deployments):</b></p>
 <table class="stack"><thead><tr><th>Field</th><th>Value</th><th>Why</th></tr></thead><tbody>
 <tr><td>Project name</td><td><code>gobirudo-blueprint</code></td><td>Becomes <code>gobirudo-blueprint.pages.dev</code> (if taken, use another name)</td></tr>
@@ -5454,6 +5455,7 @@ curl.exe -sI https://blueprint.gobirudo.online</code></pre>
 <p><b>4. (Optional) No preview per branch:</b> <code>gobirudo-blueprint</code> → <b>Settings</b> → <b>Builds</b> → <b>Branch control</b> → Preview branches: <b>None</b>. Only develop publishes.</p>
 <div class="porque"><b>Why Pages and not Web App:</b> the blueprint is only HTML, CSS and JS (no PHP, no database). A static site fits Pages for free and runs on Cloudflare's network. The dashgamer has PHP and a database: that is why it needed the Web App (Extra 3).<br><b>From now on, publishing = merging the PR into develop.</b> In 1 or 2 minutes a new deploy shows up in <b>Deployments</b>. The EDGE vhost can die with the VM.</div>
 <div class="pau">
+<div class="t"><p class="s">The screen asks for "Deploy command: npx wrangler deploy" and has no output folder</p><p><b>Cause:</b> you are in the <b>Workers</b> flow, not Pages. <b>Fix:</b> <b>Back</b> to the first Create an application screen → bottom → <b>Pages</b> link → Import an existing Git repository. Deployed a <code>devops-lab-azure</code> Worker by accident? Workers &amp; Pages → it → <b>Settings</b> → <b>Delete</b>.</p></div>
 <div class="t"><p class="s">The devops-lab-azure repo is not in the list</p><p><b>Cause:</b> the Cloudflare app on GitHub has no access to it. <b>Fix:</b> GitHub → <b>Settings</b> → <b>Applications</b> → <b>Cloudflare Workers and Pages</b> → <b>Configure</b> → under Repository access, add <code>devops-lab-azure</code> → go back and refresh the list.</p></div>
 <div class="t"><p class="s">Deploy fails: output directory not found (or 404 on pages.dev)</p><p><b>Cause:</b> wrong Build output directory or wrong branch. <b>Fix:</b> <b>Settings</b> → <b>Builds</b> → <b>Build configuration</b> → <b>Edit</b>: output <code>docs/blueprint</code> (no leading <code>/</code>), branch <code>develop</code> → <b>Deployments</b> → <b>Retry deployment</b>.</p></div>
 <div class="t"><p class="s">Custom domain says a record already exists</p><p><b>Cause:</b> the old <code>blueprint</code> A record is still in DNS. <b>Fix:</b> delete the A (step 3) and run <b>Set up a custom domain</b> again.</p></div>
@@ -6263,6 +6265,7 @@ env | grep DB_DRIVER</code></pre>
 
 <article class="etapa" id="ex3-12" data-m="Portal">
 <h3>Step X3.12 · Destroy and rebuild from zero</h3>
+<div class="aviso"><b>Before deleting:</b> take the <a href="#ex3-16">X3.16</a> backup (database as .bacpac + covers). With it, the new lab comes back with your data, not the sample cards.</div>
 <p><b>Resource groups</b> → <code>RG-PROD</code> → <b>Delete resource group</b> → type <code>RG-PROD</code> → Delete. Everything goes together: Web App, plan, server and database. The VMs are not affected.</p>
 <p><b>Rebuilding in a single region:</b> the old free database must be <b>deleted</b> first (deleting the RG does it), or the Free offer will not show up again. Use the region where F1 worked.</p>
 <p><b>Rebuild:</b> X3.1 → X3.2 → X3.3 → X3.4 (just the script and the download) → X3.5 → X3.6 → X3.7 → X3.8 → X3.9 → X3.13 (only step 3, change ORIGEM) → X3.14. Write down the total time: it is your PaaS RTO.</p>
@@ -6397,6 +6400,39 @@ az webapp auth show -g RG-PROD -n gobirudo-dashgamer -o json | grep -A2 forwardP
 <div class="pau">
 <div class="t"><p class="s">/api/zip asks for user and password</p><p><b>Cause:</b> opened in another tab or the Kudu sign-in expired. <b>Fix:</b> go back to Advanced Tools → Go and change the address in <b>that</b> tab.</p></div>
 <div class="t"><p class="s">Preview shows only an app/ folder</p><p><b>Cause:</b> you zipped the folder, not its contents. <b>Fix:</b> redo step 3 selecting what is inside <code>app/</code>.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="ex3-16" data-m="PC (PowerShell) + Portal">
+<h3>Step X3.16 · Free PaaS backup (database as .bacpac + covers)</h3>
+<div class="aviso"><b>Do this before deleting the subscription or the SQL server.</b> Azure SQL keeps automatic backups, but they live on the server itself: delete the server or let the trial end and they go with it. This backup stays on <b>your PC</b> and restores to any Azure SQL (even in another trial).</div>
+<p><b>1. Allow your IP on the SQL server</b> (your home IP changes now and then): portal → server <code>sqlsrvprodapp</code> → <b>Security</b> → <b>Networking</b> → <b>Add your client IPv4 address</b> → <b>Save</b>.</p>
+<p><b>2. Install SqlPackage</b> (once; free official Microsoft tool): download the zip at <a href="https://aka.ms/sqlpackage-windows">aka.ms/sqlpackage-windows</a> → right click → <b>Extract All</b> → folder <code>C:\sqlpackage</code>.</p>
+<div class="cmd"><div class="lab">PC PowerShell (no admin needed)</div><pre><code>New-Item -ItemType Directory -Force -Path C:\backup-paas | Out-Null
+cd C:\sqlpackage
+$s = Read-Host -AsSecureString "sqladmin password"
+$p = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+$d = Get-Date -Format yyyy-MM-dd
+.\sqlpackage.exe /a:Export /ssn:"sqlsrvprodapp.database.windows.net,1433" /sdn:"free-sql-db-6206065" /su:"sqladmin" /sp:"$p" /tf:"C:\backup-paas\dashgamer-$d.bacpac"
+Remove-Variable p, s
+dir C:\backup-paas</code></pre>
+<div class="ler"><b>What it did:</b> created the backup folder, asked for the <code>sqladmin</code> password without showing it (or saving it in history) and exported the whole database (tables, data, app user) to <b>one file</b> <code>.bacpac</code> with the date in its name. <b>You should see:</b> <code>Successfully exported database and saved it to file</code> and the file in the <code>dir</code> (a few hundred KB).</div></div>
+<p><b>3. Covers:</b> do step 1 of <a href="#ex3-15">X3.15</a> (Kudu → <code>/api/zip/site/wwwroot/uploads/</code>) and save the zip as <code>C:\backup-paas\uploads-YYYY-MM-DD.zip</code>.</p>
+<p><b>4. Keep it off the PC:</b> copy <code>C:\backup-paas</code> to an external drive or personal cloud (3-2-1 rule from <a href="#e10-1">10.1</a>). Do <b>not</b> push it to GitHub: the repo is public and the database has e-mails and password hashes.</p>
+<p><b>5. Restore (new lab or another trial):</b> create the Free database with <a href="#ex3-2">X3.2</a> (it starts empty) and, <b>instead of X3.3 and X3.5</b>, import the file:</p>
+<div class="cmd"><div class="lab">PC PowerShell (swap server, database and file for the new lab's)</div><pre><code>cd C:\sqlpackage
+$s = Read-Host -AsSecureString "sqladmin password"
+$p = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+.\sqlpackage.exe /a:Import /tsn:"sqlsrvprodapp.database.windows.net,1433" /tdn:"free-sql-db-6206065" /tu:"sqladmin" /tp:"$p" /sf:"C:\backup-paas\dashgamer-YYYY-MM-DD.bacpac"
+Remove-Variable p, s</code></pre>
+<div class="ler"><b>You should see:</b> <code>Successfully imported database</code>. The <code>app_dashgamer</code> user comes back too: in the Query editor run <code>ALTER USER app_dashgamer WITH PASSWORD = 'the DB_PASS password';</code> to be sure it matches the Web App variable (<a href="#ex3-7">X3.7</a>). The covers come back in the deploy zip (<a href="#ex3-15">X3.15</a>, steps 2 to 4, using the <code>uploads-....zip</code>).</div></div>
+<div class="porque"><b>Why .bacpac and not the portal "Export":</b> the portal Export writes to a Storage account (costs money and dies with the trial). SqlPackage writes straight to your disk, for free. <b>Why not a scheduled GitHub Actions:</b> the repo is public, so the backup would become an artifact any logged-in GitHub user can download, and the SQL firewall would have to accept GitHub's IPs. For this lab, a manual backup before big changes is enough.<br><b>.bacpac vs .bak:</b> <code>.bak</code> is SQL Server's native backup (it does not exist in Azure SQL Database). <code>.bacpac</code> is a logical package: schema + data, portable across servers.</div>
+<div class="pau">
+<div class="t"><p class="s">Cannot open server ... Client with IP address 'x.x.x.x' is not allowed</p><p><b>Cause:</b> your IP changed. <b>Fix:</b> redo step 1 (the IP in the message is the one to add) and wait 1 minute.</p></div>
+<div class="t"><p class="s">Database ... is not currently available / timeout on the first try</p><p><b>Cause:</b> the serverless database was paused (auto-pause) and is waking up. <b>Fix:</b> wait 1 minute and run <code>sqlpackage</code> again.</p></div>
+<div class="t"><p class="s">Login failed for user 'sqladmin'</p><p><b>Cause:</b> wrong password. <b>Fix:</b> portal → server → <b>Overview</b> → <b>Reset password</b>, and save it in your password manager.</p></div>
+<div class="t"><p class="s">Import: "the target database is not empty" (or object already exists)</p><p><b>Cause:</b> you ran the X3.3 scripts before importing. <b>Fix:</b> delete the database, create it again with X3.2 (Free, empty) and import without running X3.3.</p></div>
+<div class="t"><p class="s">sqlpackage is not recognized as a command</p><p><b>Cause:</b> you ran it outside the folder. <b>Fix:</b> <code>cd C:\sqlpackage</code> and use <code>.\sqlpackage.exe</code> (with <code>.\</code> in front).</p></div>
 </div>
 </article>
 
@@ -7806,6 +7842,6 @@ else if(saved&&document.getElementById(saved))openE(saved,{scroll:false});
 }
 </script>
 <script>{const b=document.getElementById('bLang');b&&b.addEventListener('click',ev=>{ev.preventDefault();try{localStorage.setItem('bp13.lang',b.dataset.l)}catch(e){}location.href=b.getAttribute('href')+location.hash})}</script>
-<script>{const d=document.getElementById('bDown');d&&d.addEventListener('click',async()=>{let t;try{const r=await fetch(location.href.split('#')[0],{cache:'no-store'});if(!r.ok)throw 0;t=await r.text()}catch(e){t='<!DOCTYPE html>\n'+document.documentElement.outerHTML}t=t.replace(/<script id="lxRedir">[\s\S]*?<\/script>\n?/,'').replace('href="en/index.html"','href="https://blueprint.gobirudo.online/en/index.html"').replace('href="../index.html"','href="https://blueprint.gobirudo.online/index.html"');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/html'}));a.download='blueprint-v13.4-en.html';document.body.appendChild(a);a.click();a.remove()})}</script>
+<script>{const d=document.getElementById('bDown');d&&d.addEventListener('click',async()=>{let t;try{const r=await fetch(location.href.split('#')[0],{cache:'no-store'});if(!r.ok)throw 0;t=await r.text()}catch(e){t='<!DOCTYPE html>\n'+document.documentElement.outerHTML}t=t.replace(/<script id="lxRedir">[\s\S]*?<\/script>\n?/,'').replace('href="en/index.html"','href="https://blueprint.gobirudo.online/en/index.html"').replace('href="../index.html"','href="https://blueprint.gobirudo.online/index.html"');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/html'}));a.download='blueprint-v13.5-en.html';document.body.appendChild(a);a.click();a.remove()})}</script>
 </body>
 </html>
