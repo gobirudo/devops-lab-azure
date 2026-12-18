@@ -14,6 +14,11 @@
 --or:#ff4f00;--or2:light-dark(#c63d00,#ff7a3d);--ok:light-dark(#0f7b3f,#4cc483);--az:light-dark(#1a62d6,#6aa6ff);--bad:light-dark(#b3261e,#ff8a80);
 --code:light-dark(#16171a,#0c0d0f);--codeink:#e6e6e6}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-theme=tech]{color-scheme:dark;--bg:#0a0f14;--pn:#0f1720;--pn2:#111c27;--ink:#d6e4ee;--mut:#7f95a8;--ln:#1b2a38;--or:#38d0f0;--or2:#34d399;--ok:#34d399;--az:#7cc4ff;--bad:#ff8a80;--code:#05090d;--codeink:#d6e4ee}
+:root[data-theme=tech] body{background:radial-gradient(700px 500px at 0% 100%,rgba(14,149,184,.16),transparent 70%),radial-gradient(800px 500px at 100% 40%,rgba(52,211,153,.08),transparent 70%),var(--bg);background-attachment:fixed}
+:root[data-theme=tech] h1,:root[data-theme=tech] h2,:root[data-theme=tech] h3{font-family:"Geist Mono",ui-monospace,monospace;letter-spacing:-.02em}
+:root[data-theme=tech] .bt.or,:root[data-theme=tech] mark{color:#04121a}
+:root[data-theme=tech] #bar{background:rgba(10,15,20,.92);backdrop-filter:blur(6px)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:120px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,sans-serif;overflow-x:clip}
@@ -152,7 +157,7 @@ mark{background:var(--or);color:#fff;border-radius:3px;padding:0 2px}
 #topo.show{opacity:1;pointer-events:auto;transform:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
-</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</style><script>try{var t=localStorage.getItem('bp13.tema');if(t)document.documentElement.dataset.theme=t}catch(e){}</script><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div id="bar"><div class="in">
@@ -161,6 +166,7 @@ mark{background:var(--or);color:#fff;border-radius:3px;padding:0 2px}
 <button class="bt" id="bVolta" disabled title="Volta para onde você estava antes do último salto">← Voltar <span id="nVolta"></span></button>
 <button class="bt" id="bIdx" title="Atalho: tecla /">Ir para o tópico</button>
 <a class="bt" href="#guias" title="Guias Linux, Ansible e Docker">🐧 Guias</a>
+<button class="bt" id="bTema" type="button" title="Trocar o visual: Padrão (segue o sistema), Claro, Escuro ou Tech">🎨 Tema: <span id="nTema">Padrão</span></button>
 <button class="bt or" id="bCont">Continuar</button>
 </div><div id="prog"><i></i></div></div>
 
