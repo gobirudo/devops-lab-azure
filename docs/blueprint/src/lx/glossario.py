@@ -243,4 +243,10 @@ T(['Application Settings', 'App settings'], ['Application Settings', 'App settin
 T(['FinOps'], ['FinOps'],
   'Decidir o custo junto com a arquitetura (cota, limites, alertas), em vez de descobrir na fatura.',
   'Deciding cost together with the architecture (quota, limits, alerts), instead of finding out on the bill.', True),
+T(['Worker', 'Workers'], ['Worker', 'Workers'],
+  'Pedaço de código que roda nos servidores do Cloudflare, perto do visitante. Aqui ele repassa o seu domínio para o Azure.',
+  'A piece of code that runs on Cloudflare servers, close to the visitor. Here it forwards your domain to Azure.', True),
+T(['nameserver', 'nameservers'], ['nameserver', 'nameservers'],
+  'Servidor que responde pelo DNS do domínio. Trocar os nameservers no registrador = mudar quem manda no DNS (aqui, para o Cloudflare).',
+  'The server that answers DNS for the domain. Changing nameservers at the registrar = changing who controls DNS (here, Cloudflare).'),
 ]

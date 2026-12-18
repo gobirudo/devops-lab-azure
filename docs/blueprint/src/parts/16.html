@@ -312,6 +312,58 @@ env | grep DB_DRIVER</code></pre>
 </div>
 </article>
 
+<article class="etapa" id="ex3-13" data-m="Cloudflare + Registrador + SRV-MGMT">
+<h3>Etapa X3.13 · Domínio próprio de graça (Cloudflare Worker na frente)</h3>
+<p><b>O problema:</b> o plano F1 <b>não aceita domínio próprio</b> (a partir do Basic B1). E um CNAME simples para o <code>azurewebsites.net</code> não funciona: o App Service olha o nome que o navegador pediu (o cabeçalho <code>Host</code>), não conhece <code>paas.gobirudo.online</code> e responde 404. <b>A saída grátis:</b> um <b>Worker</b> do Cloudflare recebe a visita em <code>paas.gobirudo.online</code> e repassa para o endereço do Azure, já com o nome certo. O HTTPS do seu domínio fica por conta do Cloudflare.</p>
+<div class="aviso"><b>Isto muda o DNS do domínio inteiro.</b> Os nameservers de <code>gobirudo.online</code> passam para o Cloudflare (X3.13.2). Os outros subdomínios (blueprint, sites das VMs) continuam funcionando, desde que os registros deles sejam importados e fiquem como <b>DNS only</b> (nuvem cinza). Faça com calma e confira a lista antes de trocar.</div>
+<p><b>1. Conta e domínio no Cloudflare:</b> crie a conta grátis em <code>dash.cloudflare.com</code> → <b>Add a domain</b> (ou Onboard a domain) → <code>gobirudo.online</code> → <b>Quick scan for DNS records</b> → plano <b>Free</b>.</p>
+<p><b>Confira os registros importados:</b> tem que aparecer cada subdomínio que você usa hoje (ex.: <code>blueprint</code>, <code>gamepage</code>, <code>financeiro</code>, <code>stats</code>) apontando para o IP do EDGE. Deixe todos como <b>DNS only</b> (clique na nuvem laranja até ficar cinza): o Nginx e o certbot do EDGE seguem iguais. Faltou algum? <b>+ Add record</b> → Type A → Name → IPv4 do EDGE → DNS only.</p>
+<p><b>2. Nameservers no registrador:</b> o Cloudflare mostra 2 nameservers (ex.: <code>ana.ns.cloudflare.com</code>). No site onde você comprou o domínio → DNS / Nameservers → <b>usar nameservers personalizados</b> → cole os 2 → salve. Pode levar de minutos a 24 h. O Cloudflare manda e-mail quando o domínio fica <b>Active</b>.</p>
+<div class="cmd"><div class="lab">SRV-MGMT (para conferir a troca)</div><pre><code>dig +short NS gobirudo.online
+dig +short blueprint.gobirudo.online</code></pre>
+<div class="ler"><b>Deve aparecer:</b> os 2 nameservers do Cloudflare e, no segundo, o IP do EDGE (o blueprint continua no mesmo lugar). Se ainda aparecerem os nameservers antigos, é só a propagação: espere.</div></div>
+<p><b>3. O Worker:</b> Cloudflare → <b>Compute (Workers)</b> → <b>Workers &amp; Pages</b> → <b>Create</b> → <b>Start with Hello World!</b> → nome <code>dashgamer-proxy</code> → <b>Deploy</b> → <b>Edit code</b> → apague tudo, cole o código abaixo (troque <code>ORIGEM</code> pelo seu Default domain, ou use o ⚙ Meu lab) → <b>Deploy</b>.</p>
+<div class="cmd"><div class="lab">Cloudflare → Worker dashgamer-proxy → Edit code (worker.js)</div><pre><code>// Repassa paas.gobirudo.online para o Web App (o F1 nao aceita dominio proprio)
+const ORIGEM = 'gobirudo-dashgamer-xxxx.REGIAO-01.azurewebsites.net';
+
+export default {
+  async fetch(request) {
+    const url = new URL(request.url);
+    const dominio = url.hostname;          // paas.gobirudo.online
+    url.hostname = ORIGEM;                 // troca so o nome; caminho e ?busca ficam
+    const pedido = new Request(url, request);           // mesmo metodo, corpo e cabecalhos
+    pedido.headers.set('X-Forwarded-Host', dominio);
+    const resp = await fetch(pedido, { redirect: 'manual' });
+    // Se o app mandar redirecionar para o azurewebsites, devolve para o seu dominio
+    const loc = resp.headers.get('Location');
+    if (loc &amp;&amp; loc.includes(ORIGEM)) {
+      const nova = new Response(resp.body, resp);
+      nova.headers.set('Location', loc.replace(ORIGEM, dominio));
+      return nova;
+    }
+    return resp;
+  },
+};</code></pre>
+<div class="ler"><b>O que faz:</b> cada visita a <code>paas.gobirudo.online</code> vira uma visita igual ao endereço do Azure. O <code>fetch</code> usa o nome de <code>url</code>, então o App Service recebe o <code>Host</code> que ele conhece. <code>redirect: 'manual'</code> devolve os redirecionamentos do app (ex.: depois do login) para o navegador, e o <code>if</code> corrige os que apontarem para o <code>azurewebsites.net</code>. Os cookies do admin não têm domínio fixo: o navegador guarda no seu domínio.</div></div>
+<p><b>4. Ligar o domínio no Worker:</b> Worker <code>dashgamer-proxy</code> → <b>Settings</b> → <b>Domains &amp; Routes</b> → <b>+ Add</b> → <b>Custom domain</b> → <code>paas.gobirudo.online</code> → Add domain. O Cloudflare cria o registro DNS e o certificado sozinho (uns minutos).</p>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>curl -s https://paas.gobirudo.online/health.php
+curl -sI https://paas.gobirudo.online/admin/ | head -5</code></pre>
+<div class="ler"><b>Deve aparecer:</b> o mesmo JSON da X3.9 (<code>"banco":"sqlsrv"</code>) e <code>HTTP/2 200</code> ou <code>302</code> no admin. No navegador: <code>https://paas.gobirudo.online</code> com cadeado, as cartas e o login do admin funcionando.</div></div>
+<details class="aula"><summary>Por que Worker e não só "nuvem laranja" no Cloudflare</summary><div>
+<p>Com a nuvem laranja (proxy) num CNAME para o Azure, o Cloudflare repassa a visita, mas mantém o <code>Host: paas.gobirudo.online</code>. O App Service não conhece esse nome no F1 e devolve 404. Trocar o Host numa regra (Origin Rules → Host header override) é recurso só do plano <b>Enterprise</b>. O Worker é código: ele monta um pedido novo para o endereço do Azure, então o Host sai certo, e roda no plano grátis.</p>
+<p><b>Limites do Worker grátis:</b> 100.000 pedidos por dia (cada página, CSS, imagem conta) e 10 ms de CPU por pedido (repassar gasta quase nada). Passou do limite, o Cloudflare mostra o erro 1027 até a meia-noite UTC. Para um portfólio, sobra.</p>
+<p><b>Limitação conhecida:</b> o App Service passa a ver o IP do Cloudflare, não o do visitante. O bloqueio de força bruta do login fica dividido entre quem usa o mesmo IP do Cloudflare. Para um lab, tudo bem. Em produção: confiar só no <code>CF-Connecting-IP</code> e restringir o App Service aos IPs do Cloudflare (Access restrictions).</p>
+<p><b>Pagando (plano Basic B1):</b> some o Worker. No portal: Web App → <b>Custom domains</b> → Add → registro TXT <code>asuid</code> + CNAME no DNS → certificado <b>App Service Managed Certificate</b> grátis. Ganha também Always On (sem cold start do app) e VNet Integration. Em troca, o B1 cobra por mês.</p>
+</div></details>
+<div class="pau">
+<div class="t"><p class="s">Error 1016 ou 522/530 ao abrir paas.gobirudo.online</p><p><b>Causa:</b> o <code>ORIGEM</code> no código está errado (nome com erro ou sem o sufixo). <b>Correção:</b> copie de novo o Default domain do Overview do Web App, cole no código, <b>Deploy</b>.</p></div>
+<div class="t"><p class="s">404 "Web app not found" (página azul do Azure)</p><p><b>Causa:</b> o domínio está como CNAME com nuvem laranja apontando direto para o Azure, sem o Worker. <b>Correção:</b> apague esse CNAME no DNS do Cloudflare e faça o passo 4 (Custom domain no Worker).</p></div>
+<div class="t"><p class="s">O blueprint ou um site das VMs parou depois da troca de nameservers</p><p><b>Causa:</b> o registro daquele subdomínio não foi importado, ou ficou com nuvem laranja. <b>Diagnóstico:</b> <code>dig +short blueprint.gobirudo.online</code> tem que dar o IP do EDGE. <b>Correção:</b> Cloudflare → DNS → crie ou ajuste o registro A → <b>DNS only</b>.</p></div>
+<div class="t"><p class="s">Login do admin volta para a tela de login</p><p><b>Causa:</b> abriu por <code>http://</code>. <b>Correção:</b> Cloudflare → SSL/TLS → Edge Certificates → <b>Always Use HTTPS</b> = On.</p></div>
+<div class="t"><p class="s">Error 1027</p><p>Acabaram os 100.000 pedidos do dia do Worker grátis. Volta sozinho à meia-noite UTC (21h em Brasília).</p></div>
+</div>
+</article>
+
 <article class="etapa" id="ex3-r" data-m="Revisão">
 <h3>Revisão da Extra 3 · Entrevista</h3>
 <details class="q"><summary>Qual a diferença entre IaaS e PaaS, no seu lab?</summary><p>No IaaS eu cuidava de 3 VMs: sistema, Nginx, PHP, MariaDB, patch e certificado. No PaaS eu entrego o código e as configurações, e a Microsoft cuida do resto. Ganhei custo zero e menos trabalho. Perdi controle, Always On e rede privada.</p></details>

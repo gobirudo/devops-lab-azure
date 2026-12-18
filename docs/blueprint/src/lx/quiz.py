@@ -298,5 +298,10 @@ QUIZ = {
    ['Turning the firewall off', 'Behavior when free limit reached = Auto-pause', 'Using sqladmin in the app', 'Turning on Health check'],
    1, 'Acabou a cota, o banco pausa até o mês virar. O Health check faria o contrário: acordaria o banco o tempo todo.',
    'When the quota runs out, the database pauses until the month turns. Health check would do the opposite: wake the database all the time.'),
+ Q('Por que um CNAME simples para o azurewebsites não serve o seu domínio no F1?', 'Why does a plain CNAME to azurewebsites not serve your domain on F1?',
+   ['O DNS não aceita CNAME', 'O App Service olha o Host pedido, não conhece o seu domínio no F1 e responde 404', 'Falta abrir a porta 443', 'O certificado expira'],
+   ['DNS does not accept CNAME', 'App Service checks the requested Host, does not know your domain on F1 and answers 404', 'Port 443 is closed', 'The certificate expires'],
+   1, 'Por isso o Worker: ele monta um pedido novo já com o nome do azurewebsites.',
+   'That is why the Worker: it builds a new request already carrying the azurewebsites name.'),
 ],
 }
