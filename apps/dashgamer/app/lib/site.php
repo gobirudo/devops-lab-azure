@@ -23,6 +23,15 @@ const TEMAS = [
     'doces'      => ['Doces',        'Loja de guloseimas',   '🍭'],
 ];
 
+/* Endereco de CSS/JS com "?v=<data do arquivo>".
+   Cada deploy muda a data => o navegador e o Cloudflare baixam o arquivo
+   novo em vez de usar a copia velha do cache. */
+function asset(string $url): string
+{
+    $arquivo = __DIR__ . '/..' . $url;
+    return is_file($arquivo) ? $url . '?v=' . filemtime($arquivo) : $url;
+}
+
 function perfil(PDO $pdo): array
 {
     $p = $pdo->query('SELECT * FROM perfil WHERE id = 1')->fetch();
