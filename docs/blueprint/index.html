@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Blueprint DevOps v13.1</title>
+<title>Blueprint DevOps v13.2</title>
 <meta name="claude:search" content="Guia interativo de estudo para montar do zero um lab DevOps no Azure: rede pelo portal, Git e GitHub, Ansible, Jenkins multibranch, Nginx com HTTPS, login Entra ID, backup e seguranca. Cada etapa recolhe, pode ser marcada como feita e tem um painel de troubleshooting. Tem indice com busca, botao voltar e barra de progresso, no estilo de um manual tecnico.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@400;600&display=swap">
@@ -375,7 +375,7 @@ details.est>summary::before{content:"Estudo";background:var(--ok)}
 </head>
 <body>
 <div id="bar"><div class="in">
-<b>Blueprint v13.1</b>
+<b>Blueprint v13.2</b>
 <button class="bt" id="bHome" title="Início: status, Partes e guias">⌂ Início</button>
 <button class="bt" id="bVolta" disabled title="Volta para onde você estava antes do último salto">← Voltar <span id="nVolta"></span></button>
 <a class="bt" id="bLang" data-l="en" href="en/index.html" title="English version">EN</a>
@@ -5434,8 +5434,38 @@ for s in gamepage financeiro dev-gamepage dev-financeiro; do curl -s -o /dev/nul
 </tbody></table>
 </article>
 
+<article class="etapa" id="e13-6" data-m="Cloudflare + GitHub">
+<h3>Etapa 13.2 · Tirar o blueprint da VM (Cloudflare Pages, grátis)</h3>
+<div class="aviso"><b>Faça ANTES de apagar as VMs.</b> Hoje <code>blueprint.gobirudo.online</code> é servido pelo Nginx do SRV-EDGE: apagou a VM, o guia sai do ar. O Cloudflare Pages publica a pasta <code>docs/blueprint</code> direto do GitHub, de graça, e <b>republica sozinho a cada merge na develop</b> (acaba o scp para o EDGE).</div>
+<p><b>1. Criar o projeto:</b> <a href="https://dash.cloudflare.com">dash.cloudflare.com</a> → <b>Workers &amp; Pages</b> → <b>Create application</b> → no rodapé, o link para o Pages (<b>Get started</b> ou <b>Continue to Pages</b>) → <b>Import an existing Git repository</b> → <b>GitHub</b>. Se pedir, autorize o app do Cloudflare no GitHub com <b>Only select repositories</b> → <code>devops-lab-azure</code>. Selecione o repo → <b>Begin setup</b>.</p>
+<p><b>2. Configurar (Set up builds and deployments):</b></p>
+<table class="stack"><thead><tr><th>Campo</th><th>Valor</th><th>Por quê</th></tr></thead><tbody>
+<tr><td>Project name</td><td><code>gobirudo-blueprint</code></td><td>Vira <code>gobirudo-blueprint.pages.dev</code> (se estiver ocupado, use outro nome)</td></tr>
+<tr><td>Production branch</td><td><code>develop</code></td><td>É onde você mergeia os PRs do blueprint</td></tr>
+<tr><td>Framework preset</td><td><b>None</b></td><td>O HTML já vem pronto do <code>build.sh</code></td></tr>
+<tr><td>Build command</td><td><i>(vazio)</i></td><td>Nada para compilar</td></tr>
+<tr><td>Build output directory</td><td><code>docs/blueprint</code></td><td>Pasta com <code>index.html</code> e <code>en/</code></td></tr>
+<tr><td>Root directory (advanced)</td><td><i>(vazio)</i></td><td>Raiz do repo</td></tr>
+</tbody></table>
+<p>→ <b>Save and Deploy</b>.</p>
+<div class="ler"><b>Confira:</b> o log termina em <b>Success</b>. Abra <code>https://gobirudo-blueprint.pages.dev</code>: o topo mostra <b>Blueprint v13.2</b> (ou mais novo) e o botão <b>EN</b> funciona.</div>
+<p><b>3. Pôr no domínio:</b> Cloudflare → <code>gobirudo.online</code> → <b>DNS</b> → <b>Records</b> → no registro <b>A</b> <code>blueprint</code> (o IP do EDGE) → <b>Edit</b> → <b>Delete</b>. Depois: <b>Workers &amp; Pages</b> → <code>gobirudo-blueprint</code> → <b>Custom domains</b> → <b>Set up a custom domain</b> → <code>blueprint.gobirudo.online</code> → <b>Continue</b> → <b>Activate domain</b>. O Cloudflare cria sozinho o CNAME (nuvem laranja) e o certificado. Espere o status <b>Active</b> (alguns minutos).</p>
+<div class="cmd"><div class="lab">PC (PowerShell)</div><pre><code>ipconfig /flushdns
+curl.exe -sI https://blueprint.gobirudo.online</code></pre>
+<div class="ler"><b>Deve aparecer:</b> <code>HTTP/1.1 200</code> (ou <code>HTTP/2 200</code>) e <code>server: cloudflare</code>. Antes era <code>server: nginx</code> (o EDGE). Abra no navegador com Ctrl+F5 e confira a versão no topo.</div></div>
+<p><b>4. (Opcional) Sem prévia por branch:</b> <code>gobirudo-blueprint</code> → <b>Settings</b> → <b>Builds</b> → <b>Branch control</b> → Preview branches: <b>None</b>. Assim só a develop publica.</p>
+<div class="porque"><b>Por que Pages e não Web App:</b> o blueprint é só HTML, CSS e JS (nada de PHP ou banco). Site estático cabe no Pages de graça e roda na rede do Cloudflare. O dashgamer tem PHP e banco: por isso ele precisou do Web App (Extra 3).<br><b>Daqui pra frente, publicar = mergear o PR na develop.</b> Em 1 ou 2 minutos aparece um deploy novo em <b>Deployments</b>. O vhost do EDGE pode morrer junto com a VM.</div>
+<div class="pau">
+<div class="t"><p class="s">O repo devops-lab-azure não aparece na lista</p><p><b>Causa:</b> o app do Cloudflare no GitHub não tem acesso a ele. <b>Correção:</b> GitHub → <b>Settings</b> → <b>Applications</b> → <b>Cloudflare Workers and Pages</b> → <b>Configure</b> → em Repository access, adicione <code>devops-lab-azure</code> → volte e atualize a lista.</p></div>
+<div class="t"><p class="s">Deploy falha: output directory not found (ou 404 no pages.dev)</p><p><b>Causa:</b> Build output directory errado ou branch errada. <b>Correção:</b> <b>Settings</b> → <b>Builds</b> → <b>Build configuration</b> → <b>Edit</b>: output <code>docs/blueprint</code> (sem <code>/</code> no começo), branch <code>develop</code> → <b>Deployments</b> → <b>Retry deployment</b>.</p></div>
+<div class="t"><p class="s">Custom domain dá erro de registro já existente</p><p><b>Causa:</b> o A antigo do <code>blueprint</code> ainda está no DNS. <b>Correção:</b> apague o A (passo 3) e tente o <b>Set up a custom domain</b> de novo.</p></div>
+<div class="t"><p class="s">Ainda abre a versão velha (server: nginx)</p><p><b>Causa:</b> cache DNS do PC ou do navegador. <b>Diagnóstico:</b> <code>nslookup blueprint.gobirudo.online 1.1.1.1</code> deve trazer IPs do Cloudflare (104.x ou 172.6x.x). <b>Correção:</b> <code>ipconfig /flushdns</code>, Ctrl+F5 ou aba anônima.</p></div>
+<div class="t"><p class="s">Mergeei e o site não mudou</p><p><b>Diagnóstico:</b> <b>Deployments</b> do projeto: o último deploy é do commit do merge? Se falhou, abra o log. Se nem apareceu: o PR foi para a <code>develop</code>? <b>Confira</b> sempre a versão no topo (<code>VERSION</code>).</p></div>
+</div>
+</article>
+
 <article class="etapa" id="e13-2" data-m="Portal + PC">
-<h3>Etapa 13.2 · Destruir com segurança (o que fica e o que vai)</h3>
+<h3>Etapa 13.3 · Destruir com segurança (o que fica e o que vai)</h3>
 <table class="stack"><thead><tr><th>Recurso</th><th>Destino</th><th>Por quê</th></tr></thead><tbody>
 <tr><td>Backup fresco + cópia no PC</td><td><b>Fazer antes de tudo</b></td><td>Sem ele, destruir é perder</td></tr>
 <tr><td>RG-006 (storage)</td><td><b>Fica</b></td><td>É onde moram os backups</td></tr>
@@ -5443,7 +5473,7 @@ for s in gamepage financeiro dev-gamepage dev-financeiro; do curl -s -o /dev/nul
 <tr><td>App <code>gobirudo-login</code> no Entra e o usuário admin</td><td><b>Ficam</b></td><td>O tenant não vai junto com os RGs</td></tr>
 <tr><td>Registros DNS</td><td>Ficam (atualize o IP do EDGE se mudar)</td><td>Use PIP Static para não mudar</td></tr>
 <tr><td>Senha do cofre</td><td><b>No gerenciador de senhas</b></td><td>Sem ela o vault não abre nunca mais</td></tr>
-<tr><td>Este blueprint (blueprint.gobirudo.online mora no SRV-EDGE!)</td><td><b>Baixar antes</b></td><td>Botão <b>⬇ Baixar</b> no topo (PT e EN)</td></tr>
+<tr><td>Este blueprint</td><td><b>Fica</b>, se você fez a <a href="#e13-6">13.2</a> (Cloudflare Pages)</td><td>Mesmo assim, guarde uma cópia: botão <b>⬇ Baixar</b> no topo (PT e EN)</td></tr>
 <tr><td>RG-001, RG-002, RG-004 (e 003/005 se tiver)</td><td>Apagar</td><td>Resource groups → RG → <b>Delete resource group</b> → digite o nome</td></tr>
 </tbody></table>
 <div class="aviso"><b>Vai para OUTRA trial (assinatura ou tenant novo)?</b> Aí nada do Azure "fica": RG-006, o app <code>gobirudo-login</code>, o usuário <code>juan.admin</code> e o tenant somem com a assinatura antiga. Antes de apagar: (1) baixe para o PC o dump mais novo de <code>SRV-DB/</code> (<code>db_games_*</code> e <code>db_financas_*</code>) e o <code>uploads_*.tar.gz</code> de <code>SRV-APP/</code>: eles viram a pasta <code>migracao/</code> da <a href="#e2-2">2.2</a> no lab novo; (2) anote que no lab novo mudam <code>entra_tenant_id</code>, <code>entra_client_id</code>, o client secret e o <code>storage_account</code> (se o nome não estiver livre). O repo e a senha do cofre continuam valendo.</div>
@@ -5451,7 +5481,7 @@ for s in gamepage financeiro dev-gamepage dev-financeiro; do curl -s -o /dev/nul
 </article>
 
 <article class="etapa" id="e13-3" data-m="Tudo">
-<h3>Etapa 13.3 · Refazer cronometrado</h3>
+<h3>Etapa 13.4 · Refazer cronometrado</h3>
 <p>Anote a hora e refaça na ordem: Parte 1 → 2 → 3 → 4 (só 4.1 e 4.2: o repo já existe) → 5 → 6 → 7 → 8 → 9.7 → 10.3. Tente abrir o "Deu pau?" antes de pedir ajuda.</p>
 <table class="stack"><thead><tr><th>Volta</th><th>Meta</th></tr></thead><tbody>
 <tr><td>1ª</td><td>Funcionar, com o guia aberto</td></tr>
@@ -5461,7 +5491,7 @@ for s in gamepage financeiro dev-gamepage dev-financeiro; do curl -s -o /dev/nul
 </article>
 
 <article class="etapa" id="e13-4" data-m="Leitura">
-<h3>Etapa 13.4 · Como contar este lab na entrevista</h3>
+<h3>Etapa 13.5 · Como contar este lab na entrevista</h3>
 <p><b>A história em 2 minutos (situação, tarefa, ação, resultado):</b></p>
 <ol><li><b>Situação:</b> dois sistemas PHP meus (coleção de games e controle financeiro) rodando à mão numa VM.</li>
 <li><b>Tarefa:</b> transformar em ambiente de produção de verdade, com DEV separado, entrega automática e recuperação testada.</li>
@@ -5474,7 +5504,7 @@ for s in gamepage financeiro dev-gamepage dev-financeiro; do curl -s -o /dev/nul
 </article>
 
 <article class="etapa" id="e13-5" data-m="Leitura">
-<h3>Etapa 13.5 · O caminho até o pleno (próximos labs)</h3>
+<h3>Etapa 13.6 · O caminho até o pleno (próximos labs)</h3>
 <table class="stack"><thead><tr><th>Próximo passo</th><th>O que aprende</th><th>Como encaixa neste lab</th></tr></thead><tbody>
 <tr><td>Terraform</td><td>Infraestrutura como código para a nuvem (state, plan, apply)</td><td>Partes 1 e 2 viram código: o portal só para conferir</td></tr>
 <tr><td>Monitoramento</td><td>Métricas, logs centralizados, alertas</td><td>Azure Monitor ou Zabbix olhando as VMs e os sites</td></tr>
@@ -7405,6 +7435,6 @@ else if(saved&&document.getElementById(saved))openE(saved,{scroll:false});
 }
 </script>
 <script>{const b=document.getElementById('bLang');b&&b.addEventListener('click',ev=>{ev.preventDefault();try{localStorage.setItem('bp13.lang',b.dataset.l)}catch(e){}location.href=b.getAttribute('href')+location.hash})}</script>
-<script>{const d=document.getElementById('bDown');d&&d.addEventListener('click',async()=>{let t;try{const r=await fetch(location.href.split('#')[0],{cache:'no-store'});if(!r.ok)throw 0;t=await r.text()}catch(e){t='<!DOCTYPE html>\n'+document.documentElement.outerHTML}t=t.replace(/<script id="lxRedir">[\s\S]*?<\/script>\n?/,'').replace('href="en/index.html"','href="https://blueprint.gobirudo.online/en/index.html"').replace('href="../index.html"','href="https://blueprint.gobirudo.online/index.html"');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/html'}));a.download='blueprint-v13.1.html';document.body.appendChild(a);a.click();a.remove()})}</script>
+<script>{const d=document.getElementById('bDown');d&&d.addEventListener('click',async()=>{let t;try{const r=await fetch(location.href.split('#')[0],{cache:'no-store'});if(!r.ok)throw 0;t=await r.text()}catch(e){t='<!DOCTYPE html>\n'+document.documentElement.outerHTML}t=t.replace(/<script id="lxRedir">[\s\S]*?<\/script>\n?/,'').replace('href="en/index.html"','href="https://blueprint.gobirudo.online/en/index.html"').replace('href="../index.html"','href="https://blueprint.gobirudo.online/index.html"');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/html'}));a.download='blueprint-v13.2.html';document.body.appendChild(a);a.click();a.remove()})}</script>
 </body>
 </html>
