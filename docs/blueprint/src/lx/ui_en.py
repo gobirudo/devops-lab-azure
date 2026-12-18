@@ -87,7 +87,7 @@ UI = [
  ("'A região onde o F1 aceitou criar (X3.6).'","'The region where F1 accepted the create (X3.6).'"),
  ("['worker','Worker do Cloudflare (X3.13)'","['worker','Cloudflare Worker (X3.13)'"),
  ("['entrap','App do Entra do Web App (X3.14)'","['entrap','Web App Entra app (X3.14)'"),
- ("['Blueprint no Cloudflare Pages (13.2)',[['pages','Projeto do Pages'","['Blueprint on Cloudflare Pages (13.2)',[['pages','Pages project'"),
+ ("['Blueprint no Cloudflare Pages (13.2)',[","['Blueprint on Cloudflare Pages (13.2)',["),
  ("['bpsub','Subdomínio do blueprint'","['bpsub','Blueprint subdomain'"),
  ("['Trilha Local (Hyper-V)',[['lnet','Rede do lab (3 primeiros números)'","['Local Track (Hyper-V)',[['lnet','Lab network (first 3 numbers)'"),
  ("['lsw','Switch do Hyper-V'","['lsw','Hyper-V switch'"),
