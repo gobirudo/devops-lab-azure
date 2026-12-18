@@ -13,6 +13,7 @@ const TEMAS = [
     'holo'       => ['Holográfico',  'Brilho de carta rara', '✨'],
     'retro'      => ['Retrô 16-bit', 'Pixel e nostalgia',    '👾'],
     'neon'       => ['Neon Cyber',   'Noite de arcade',      '🌃'],
+    'tech'       => ['Tech',         'Painel de infra',      '💻'],
     'pergaminho' => ['Pergaminho',   'Tomo de RPG antigo',   '📜'],
     'gatinho'    => ['Gatinho',      'Patinhas e pastel',    '🐱'],
     'jardim'     => ['Jardim',       'Pétalas ao vento',     '🌸'],

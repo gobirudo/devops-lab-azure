@@ -4,7 +4,7 @@
    decorado e as partículas (--particula-emoji). O layout lê tudo.
    ========================================================= */
 
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&family=Playfair+Display:ital,wght@1,700;1,800&family=Bungee&family=Audiowide&family=Righteous&family=Baloo+2:wght@600;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&family=Playfair+Display:ital,wght@1,700;1,800&family=Bungee&family=Audiowide&family=Righteous&family=Baloo+2:wght@600;800&family=JetBrains+Mono:wght@500;700;800&display=swap');
 
 /* ---------- 🐱 Gatinho: pastel, fofo, patinhas ---------- */
 [data-tema="gatinho"] {
@@ -177,7 +177,59 @@
     --texto-base: 1.02rem;
 }
 
+/* ---------- 💻 Tech: painel de infra (inspirado no tema Tech do finops) ----------
+   Fundo grafite quase preto, ciano de terminal + verde "ok",
+   trilhas de circuito no fundo, fonte mono nos titulos e
+   cantoneiras ciano nos quadros. */
+[data-tema="tech"] {
+    --bg: #0a0f14;
+    --bg-a: #0b1d2a;
+    --bg-b: #06231f;
+    --card: #0f1720;
+    --card-2: #111c27;
+    --texto: #d6e4ee;
+    --suave: #7f95a8;
+    --linha: #1b2a38;
+    --vidro: rgba(10, 15, 20, .86);
+    --raio: 6px;
+    --fonte-titulo: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+    --fonte-corpo: 'Inter', system-ui, sans-serif;
+    --titulo-grad: linear-gradient(90deg, #38d0f0, #34d399, #e2f1fb, #38d0f0);
+    --raios-cor: rgba(56, 208, 240, .12);
+    --particula: 56, 208, 240;
+    --particula-sentido: 1;
+    --sobre-borda: #0a0f14;
+    --sombra-carta: 0 2px 6px rgba(0, 0, 0, .6), 0 14px 32px -12px rgba(0, 0, 0, .55);
+    --lend: #fbbf24;
+    --epic: #c084fc;
+    --raro: #38d0f0;
+    --comum: #7f95a8;
+    --sem: #2a3d50;
+    --tech-ok: #34d399;
+    color-scheme: dark;
+}
+
 /* ---------- Fundos decorados ---------- */
+
+/* Tech: faixa escura no topo + brilho ciano/verde nos cantos */
+[data-tema="tech"] body {
+    background:
+        linear-gradient(180deg, #04070a 0, #0b1d2a 150px, transparent 150px),
+        radial-gradient(700px 500px at 0% 100%, rgba(14, 149, 184, .22), transparent 70%),
+        radial-gradient(800px 500px at 100% 60%, rgba(52, 211, 153, .12), transparent 70%),
+        var(--bg);
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+/* Trilhas de circuito + pontos de solda (mesmo desenho do finops) */
+[data-tema="tech"] body::before {
+    background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='%2338d0f0' stroke-opacity='.10' stroke-width='1'%3E%3Cpath d='M0 30H30L40 40H70M70 40V80H110M20 120V95L35 80H50M120 60H95L85 50V20M60 0V15'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='%2338d0f0' fill-opacity='.22'%3E%3Ccircle cx='70' cy='40' r='2'/%3E%3Ccircle cx='110' cy='80' r='2'/%3E%3Ccircle cx='50' cy='80' r='2'/%3E%3Ccircle cx='85' cy='20' r='2'/%3E%3Ccircle cx='60' cy='15' r='2'/%3E%3C/svg%3E");
+    background-size: 120px 120px;
+    mask-image: none;
+    transform: none;
+}
 
 [data-tema="gatinho"] body::before {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cg fill='%23ff7eb6' fill-opacity='.13'%3E%3Cellipse cx='30' cy='38' rx='9' ry='7'/%3E%3Ccircle cx='21' cy='28' r='3.4'/%3E%3Ccircle cx='27' cy='24' r='3.4'/%3E%3Ccircle cx='34' cy='24' r='3.4'/%3E%3Ccircle cx='40' cy='28' r='3.4'/%3E%3Cellipse cx='70' cy='78' rx='7' ry='5.5'/%3E%3Ccircle cx='63' cy='70' r='2.6'/%3E%3Ccircle cx='68' cy='67' r='2.6'/%3E%3Ccircle cx='74' cy='67' r='2.6'/%3E%3Ccircle cx='78' cy='70' r='2.6'/%3E%3C/g%3E%3C/svg%3E");
@@ -329,6 +381,7 @@
 .tema-info small { color: var(--suave); font-size: .72rem; font-weight: 500; }
 
 /* Orbes dos temas novos */
+.orbe-tech      { background: linear-gradient(135deg, #04070a, #0e95b8 60%, #38d0f0); box-shadow: 0 0 8px rgba(56, 208, 240, .6); border-radius: 6px; }
 .orbe-gatinho   { background: radial-gradient(circle at 35% 30%, #ffd6e8, #ff7eb6); }
 .orbe-jardim    { background: radial-gradient(circle at 35% 30%, #fff3bf, #e64980 60%, #2f9e44); }
 .orbe-jurassico { background: radial-gradient(circle at 35% 30%, #ffe066, #82c91e 55%, #2b8a3e); }
@@ -381,3 +434,72 @@
 .bloco-wish .wish { scrollbar-width: thin; scrollbar-color: var(--linha) transparent; }
 .bloco-wish .wish::-webkit-scrollbar { width: 6px; }
 .bloco-wish .wish::-webkit-scrollbar-thumb { background: var(--linha); border-radius: 6px; }
+
+/* =========================================================
+   TEMA TECH: acabamento dos quadros (cantoneiras, titulos mono)
+   ========================================================= */
+
+[data-tema="tech"] .bloco {
+    border-color: color-mix(in srgb, var(--raro) 22%, var(--linha));
+    background: linear-gradient(160deg, rgba(17, 28, 39, .94), rgba(15, 23, 32, .94));
+}
+/* Cantoneiras ciano nos 4 cantos */
+[data-tema="tech"] .bloco::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: var(--raio);
+    --c: color-mix(in srgb, var(--raro) 80%, transparent);
+    background:
+        linear-gradient(var(--c), var(--c)) left top / 14px 2px,
+        linear-gradient(var(--c), var(--c)) left top / 2px 14px,
+        linear-gradient(var(--c), var(--c)) right top / 14px 2px,
+        linear-gradient(var(--c), var(--c)) right top / 2px 14px,
+        linear-gradient(var(--c), var(--c)) left bottom / 14px 2px,
+        linear-gradient(var(--c), var(--c)) left bottom / 2px 14px,
+        linear-gradient(var(--c), var(--c)) right bottom / 14px 2px,
+        linear-gradient(var(--c), var(--c)) right bottom / 2px 14px;
+    background-repeat: no-repeat;
+    pointer-events: none;
+}
+/* Filete do topo: ciano -> verde (em vez de ciano -> roxo) */
+[data-tema="tech"] .bloco::after {
+    background: linear-gradient(90deg, transparent, var(--raro), var(--tech-ok), transparent);
+}
+/* Titulos dos quadros com cara de terminal: "> JOGANDO AGORA" */
+[data-tema="tech"] .bloco-cab h2 {
+    color: var(--raro);
+    font-family: var(--fonte-titulo);
+    letter-spacing: 2px;
+}
+[data-tema="tech"] .bloco-cab h2::before { content: '> '; color: var(--tech-ok); }
+[data-tema="tech"] .bloco-cab a { font-family: var(--fonte-titulo); font-size: .72rem; }
+
+/* Titulo do site: cursor piscando no fim */
+[data-tema="tech"] .marca { letter-spacing: 3px; }
+[data-tema="tech"] .marca span::after {
+    content: '_';
+    color: var(--tech-ok);
+    -webkit-text-fill-color: var(--tech-ok);
+    animation: tech-cursor 1s steps(1) infinite;
+}
+@keyframes tech-cursor { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { [data-tema="tech"] .marca span::after { animation: none; } }
+
+/* Menu e seletor com cantos retos */
+[data-tema="tech"] .menu,
+[data-tema="tech"] .seletor-botao { border-radius: 6px; }
+[data-tema="tech"] .menu a { border-radius: 4px; font-family: var(--fonte-titulo); font-size: .82em; }
+[data-tema="tech"] .menu a[aria-current="page"] {
+    background: linear-gradient(135deg, #0e95b8, #38d0f0);
+    color: #04070a;
+    box-shadow: 0 0 16px rgba(56, 208, 240, .35);
+}
+
+/* Rodape em fonte mono, "online" em verde */
+[data-tema="tech"] .rodape-site { font-family: var(--fonte-titulo); }
+[data-tema="tech"] .rodape-site .versao { color: var(--raro); }
+[data-tema="tech"] .marca::after {
+    background: linear-gradient(90deg, transparent, var(--raro), var(--tech-ok), transparent);
+    box-shadow: 0 0 12px var(--raro);
+}
