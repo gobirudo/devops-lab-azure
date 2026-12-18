@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DevOps Blueprint v13.8</title>
+<title>DevOps Blueprint v13.9</title>
 <meta name="claude:search" content="Interactive study guide to build a DevOps lab on Azure from scratch: portal networking, Git and GitHub, Ansible, multibranch Jenkins, Nginx with HTTPS, Entra ID login, backup and security. Each step collapses, can be marked done and has a troubleshooting panel. Searchable index, back button and progress bar, in the style of a technical manual.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@400;600&display=swap">
@@ -379,7 +379,7 @@ details.est>summary::before{content:"Study";background:var(--ok)}
 </head>
 <body>
 <div id="bar"><div class="in">
-<b>Blueprint v13.8</b>
+<b>Blueprint v13.9</b>
 <button class="bt" id="bHome" title="Home: status, Parts and guides">⌂ Home</button>
 <button class="bt" id="bVolta" disabled title="Back to where you were before the last jump">← Back <span id="nVolta"></span></button>
 <a class="bt" id="bLang" data-l="pt" href="../index.html" title="Versão em português">PT</a>
@@ -6309,9 +6309,25 @@ export default {
     const url = new URL(request.url);
     const dominio = url.hostname;          // dashgamer.gobirudo.online
     url.hostname = ORIGEM;                 // troca so o nome; caminho e ?busca ficam
-    const pedido = new Request(url, request);           // mesmo metodo, corpo e cabecalhos
-    pedido.headers.set('X-Forwarded-Host', dominio);
-    const resp = await fetch(pedido, { redirect: 'manual' });
+    // URL limpa (/colecao): nas VMs o Apache entregava colecao.php e mandava 301
+    // de /colecao.php para /colecao. O nginx do App Service nao faz isso (404) e
+    // o navegador guardou aquele 301. Aqui: caminho sem ponto e sem / no fim,
+    // em GET/HEAD, tenta primeiro o .php; se nao existir, segue o caminho original.
+    let resp = null;
+    const ultimo = url.pathname.split('/').pop();
+    if ((request.method === 'GET' || request.method === 'HEAD') && ultimo && !ultimo.includes('.')) {
+      const comPhp = new URL(url);
+      comPhp.pathname += '.php';
+      const tentativa = new Request(comPhp, request);
+      tentativa.headers.set('X-Forwarded-Host', dominio);
+      const r = await fetch(tentativa, { redirect: 'manual' });
+      if (r.status !== 404) resp = r;
+    }
+    if (!resp) {
+      const pedido = new Request(url, request);         // mesmo metodo, corpo e cabecalhos
+      pedido.headers.set('X-Forwarded-Host', dominio);
+      resp = await fetch(pedido, { redirect: 'manual' });
+    }
     // Se o app mandar redirecionar PARA o azurewebsites, devolve para o seu dominio.
     // So troca quando o DESTINO e o Azure: um redirect para a Microsoft (login)
     // leva o endereco de volta dentro do texto e nao pode ser mexido.
@@ -6348,6 +6364,7 @@ curl -sI https://dashgamer.gobirudo.online/admin/ | head -5</code></pre>
 <div class="t real"><p class="s">I used "Routes" (Add route) and the domain does not open</p><p><b>Cause:</b> it happened (12/18). A <b>route</b> only works if there is already an orange-cloud DNS record for that name; without a record the browser never reaches Cloudflare. <b>Fix:</b> delete the route and use <b>+ Add → Custom domain</b> (step 4): it creates the DNS record and the certificate by itself.</p></div>
 <div class="t real"><p class="s">Opens on the phone, the PC says "can't find the address"</p><p><b>Cause:</b> it happened (12/18). The PC asked for the name <b>before</b> it existed and cached the "does not exist" answer (negative cache). <b>Fix:</b> PC PowerShell:</p><pre><code>ipconfig /flushdns
 nslookup dashgamer.gobirudo.online 1.1.1.1</code></pre><p><code>nslookup</code> asks Cloudflare directly: if it answers with IPs and the browser still fails, close and reopen the browser (it has its own cache) or try a private window.</p></div>
+<div class="t real"><p class="s">/colecao (or /wishlist, /dropados) gives "404 Not Found nginx", but from the menu it sometimes opens</p><p><b>Cause:</b> it happened (12/18). On the VMs, Apache had clean URLs: it served <code>colecao.php</code> at <code>/colecao</code> and sent a <b>permanent 301</b> from <code>/colecao.php</code> to <code>/colecao</code>. The browser stored that 301 for the domain. App Service's nginx does not read Apache rules, so <code>/colecao</code> without <code>.php</code> does not exist there. That is why it is intermittent: a private tab or another browser opens it, the browser with the stored 301 lands on the 404. <b>Fix:</b> use the current Worker code (step 3, with the "clean URL" block) and click <b>Deploy</b>. Test: <code>curl -sI https://dashgamer.gobirudo.online/colecao | head -1</code> must return 200.</p></div>
 <div class="t"><p class="s">Error 1027</p><p>The free Worker's 100,000 requests for the day ran out. It comes back by itself at midnight UTC (9 pm in Brasília).</p></div>
 </div>
 </article>
@@ -7858,6 +7875,6 @@ else if(saved&&document.getElementById(saved))openE(saved,{scroll:false});
 {const L=document.documentElement.lang==='en'?{'':'Default',light:'Light',dark:'Dark',tech:'Tech'}:{'':'Padrão',light:'Claro',dark:'Escuro',tech:'Tech'};const O=['','light','dark','tech'],b=document.getElementById('bTema'),n=document.getElementById('nTema');const show=()=>{n.textContent=L[document.documentElement.dataset.theme||'']};show();b&&b.addEventListener('click',()=>{const c=document.documentElement.dataset.theme||'',v=O[(O.indexOf(c)+1)%O.length];if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme;try{v?localStorage.setItem('bp13.tema',v):localStorage.removeItem('bp13.tema')}catch(e){}show()})}
 </script>
 <script>{const b=document.getElementById('bLang');b&&b.addEventListener('click',ev=>{ev.preventDefault();try{localStorage.setItem('bp13.lang',b.dataset.l)}catch(e){}location.href=b.getAttribute('href')+location.hash})}</script>
-<script>{const d=document.getElementById('bDown');d&&d.addEventListener('click',async()=>{let t;try{const r=await fetch(location.href.split('#')[0],{cache:'no-store'});if(!r.ok)throw 0;t=await r.text()}catch(e){t='<!DOCTYPE html>\n'+document.documentElement.outerHTML}t=t.replace(/<script id="lxRedir">[\s\S]*?<\/script>\n?/,'').replace('href="en/index.html"','href="https://blueprint.gobirudo.online/en/index.html"').replace('href="../index.html"','href="https://blueprint.gobirudo.online/index.html"');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/html'}));a.download='blueprint-v13.8-en.html';document.body.appendChild(a);a.click();a.remove()})}</script>
+<script>{const d=document.getElementById('bDown');d&&d.addEventListener('click',async()=>{let t;try{const r=await fetch(location.href.split('#')[0],{cache:'no-store'});if(!r.ok)throw 0;t=await r.text()}catch(e){t='<!DOCTYPE html>\n'+document.documentElement.outerHTML}t=t.replace(/<script id="lxRedir">[\s\S]*?<\/script>\n?/,'').replace('href="en/index.html"','href="https://blueprint.gobirudo.online/en/index.html"').replace('href="../index.html"','href="https://blueprint.gobirudo.online/index.html"');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/html'}));a.download='blueprint-v13.9-en.html';document.body.appendChild(a);a.click();a.remove()})}</script>
 </body>
 </html>

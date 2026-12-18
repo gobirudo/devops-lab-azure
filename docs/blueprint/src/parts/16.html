@@ -333,9 +333,25 @@ export default {
     const url = new URL(request.url);
     const dominio = url.hostname;          // dashgamer.gobirudo.online
     url.hostname = ORIGEM;                 // troca so o nome; caminho e ?busca ficam
-    const pedido = new Request(url, request);           // mesmo metodo, corpo e cabecalhos
-    pedido.headers.set('X-Forwarded-Host', dominio);
-    const resp = await fetch(pedido, { redirect: 'manual' });
+    // URL limpa (/colecao): nas VMs o Apache entregava colecao.php e mandava 301
+    // de /colecao.php para /colecao. O nginx do App Service nao faz isso (404) e
+    // o navegador guardou aquele 301. Aqui: caminho sem ponto e sem / no fim,
+    // em GET/HEAD, tenta primeiro o .php; se nao existir, segue o caminho original.
+    let resp = null;
+    const ultimo = url.pathname.split('/').pop();
+    if ((request.method === 'GET' || request.method === 'HEAD') && ultimo && !ultimo.includes('.')) {
+      const comPhp = new URL(url);
+      comPhp.pathname += '.php';
+      const tentativa = new Request(comPhp, request);
+      tentativa.headers.set('X-Forwarded-Host', dominio);
+      const r = await fetch(tentativa, { redirect: 'manual' });
+      if (r.status !== 404) resp = r;
+    }
+    if (!resp) {
+      const pedido = new Request(url, request);         // mesmo metodo, corpo e cabecalhos
+      pedido.headers.set('X-Forwarded-Host', dominio);
+      resp = await fetch(pedido, { redirect: 'manual' });
+    }
     // Se o app mandar redirecionar PARA o azurewebsites, devolve para o seu dominio.
     // So troca quando o DESTINO e o Azure: um redirect para a Microsoft (login)
     // leva o endereco de volta dentro do texto e nao pode ser mexido.
@@ -372,6 +388,7 @@ curl -sI https://dashgamer.gobirudo.online/admin/ | head -5</code></pre>
 <div class="t real"><p class="s">Pus em "Rotas" (Adicionar rota) e o domínio não abre</p><p><b>Causa:</b> já aconteceu (18/12). Uma <b>rota</b> só funciona se já existir um registro DNS com nuvem laranja para aquele nome; sem registro, o navegador nem chega ao Cloudflare. <b>Correção:</b> apague a rota e use <b>+ Add → Custom domain</b> (passo 4): ele cria o registro DNS e o certificado sozinho.</p></div>
 <div class="t real"><p class="s">No celular abre, no PC dá "não foi possível encontrar o endereço"</p><p><b>Causa:</b> já aconteceu (18/12). O PC perguntou o nome <b>antes</b> dele existir e guardou a resposta "não existe" (cache negativo). <b>Correção:</b> PowerShell do PC:</p><pre><code>ipconfig /flushdns
 nslookup dashgamer.gobirudo.online 1.1.1.1</code></pre><p>O <code>nslookup</code> pergunta direto ao Cloudflare: se ele responde com IPs e o navegador não abre, feche e abra o navegador (ele tem cache próprio) ou teste numa aba anônima.</p></div>
+<div class="t real"><p class="s">/colecao (ou /wishlist, /dropados) dá "404 Not Found nginx", mas pelo menu às vezes abre</p><p><b>Causa:</b> já aconteceu (18/12). Nas VMs o Apache tinha URL limpa: entregava <code>colecao.php</code> em <code>/colecao</code> e mandava <b>301 permanente</b> de <code>/colecao.php</code> para <code>/colecao</code>. O navegador guardou esse 301 para o domínio. O nginx do App Service não lê regra do Apache, então <code>/colecao</code> sem <code>.php</code> não existe lá. Por isso é intermitente: aba anônima ou outro navegador abre, o navegador com o 301 guardado cai no 404. <b>Correção:</b> use o código atual do Worker (passo 3, com o bloco "URL limpa") e dê <b>Deploy</b>. Teste: <code>curl -sI https://dashgamer.gobirudo.online/colecao | head -1</code> tem que dar 200.</p></div>
 <div class="t"><p class="s">Error 1027</p><p>Acabaram os 100.000 pedidos do dia do Worker grátis. Volta sozinho à meia-noite UTC (21h em Brasília).</p></div>
 </div>
 </article>
