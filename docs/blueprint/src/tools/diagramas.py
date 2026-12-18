@@ -2,13 +2,13 @@
 import sys
 EN = sys.argv[1]=='en'
 def T(pt,en): return en if EN else pt
-A='#ff4f00'
+A='var(--or)'
 def style(k):
     return ('<style>.b%s{fill:var(--pn2);stroke:var(--ink);stroke-width:1.5}.bo%s{fill:var(--pn2);stroke:%s;stroke-width:2.5}'
             '.z%s{fill:none;stroke:var(--mut);stroke-width:1.2;stroke-dasharray:6 5}.t%s{fill:var(--ink);font:600 14px Geist,sans-serif}'
             '.s%s{fill:var(--mut);font:12px "Geist Mono",monospace}.zl%s{fill:var(--mut);font:600 12px "Geist Mono",monospace}'
             '.a%s{stroke:%s;stroke-width:2.2;fill:none;marker-end:url(#m%s)}.d%s{stroke:var(--mut);stroke-width:1.6;fill:none;stroke-dasharray:5 4;marker-end:url(#n%s)}</style>'
-            '<defs><marker id="m%s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="%s"/></marker>'
+            '<defs><marker id="m%s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:%s"/></marker>'
             '<marker id="n%s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#888"/></marker></defs>'
            ) % (k,k,A,k,k,k,k,k,A,k,k,k,k,A,k)
 def box(k,x,y,w,h,t,subs=(),hot=False):
@@ -81,7 +81,7 @@ b+=zone(k,10,95,940,300,T('Seu PC · Windows + Hyper-V','Your PC · Windows + Hy
 b+=box(k,25,125,230,75,'Windows 192.168.50.1',['WinNAT LAB-NAT',T('navegador e MobaXterm','browser and MobaXterm')],hot=True)
 b+=box(k,285,125,230,75,'C:\\backup-lab',[T('Tarefa Agendada 23h30','Scheduled Task 23:30'),T('scp do SRV-DB e do SRV-APP','scp from SRV-DB and SRV-APP')])
 b+=box(k,545,125,390,75,T('VM modelo TPL-UBUNTU','Template VM TPL-UBUNTU'),[T('Ubuntu 24.04 generalizado','generalized Ubuntu 24.04'),T('clonado 6 vezes (L.4)','cloned 6 times (L.4)')])
-b+='<line x1="25" y1="235" x2="935" y2="235" stroke="#ff4f00" stroke-width="4"/>'
+b+='<line x1="25" y1="235" x2="935" y2="235" style="stroke:var(--or)" stroke-width="4"/>'
 b+='<text class="zl%s" x="935" y="226" text-anchor="end">%s</text>'%(k,T('switch LAB-INT (Internal) · 192.168.50.0/24','LAB-INT switch (Internal) · 192.168.50.0/24'))
 b+='<line x1="140" y1="200" x2="140" y2="235" stroke="var(--ink)" stroke-width="1.5"/>'
 vms=[('SRV-MGMT','.10','Ansible · Jenkins'),('SRV-EDGE','.11','Nginx · 443'),('SRV-APP','.20','Apache + PHP'),('SRV-DB','.21','MariaDB'),('SRV-DEV-APP','.40','Apache (DEV)'),('SRV-DEV-DB','.41','MariaDB (DEV)')]
@@ -94,13 +94,13 @@ b+=ar(k,'M535 265 L420 204','scp',470,226,dash=True)
 d3=svg(k,960,400,T('Lab local no Hyper-V','Local lab on Hyper-V'),b)
 
 if EN:
-    head='<section class="parte" id="pdg" data-n="Diagram" data-ab="◇" data-s="Architecture" data-ct="3 drawings">\n<h2>Diagrams: the 3 ways to run this lab</h2>\n<p class="lead">The same app in three places. Open this when you lose track of where each piece lives. The names follow your ⚙ My lab.</p>\n'
+    head='<section class="parte opt" id="pdg" data-n="Diagram" data-ab="◇" data-s="Architecture" data-ct="3 drawings">\n<h2>Diagrams: the 3 ways to run this lab</h2>\n<p class="lead">The same app in three places. Open this when you lose track of where each piece lives. The names follow your ⚙ My lab.</p>\n'
     t1='<h3 class="dgt">1 · IaaS on Azure (the core: Parts 1 to 13)</h3>\n<p>Everything is a VM you manage: Linux, Nginx, PHP, MariaDB, Jenkins. More work, more control, and it costs while it is on.</p>\n'
     t2='<h3 class="dgt">2 · Free PaaS (Extra 3)</h3>\n<p>No VM: Azure runs PHP and the database for you. Cloudflare gives the custom domain (Worker) and hosts the blueprint (Pages).</p>\n'
     t3='<h3 class="dgt">3 · Local on Hyper-V (Track L)</h3>\n<p>The same 6 VMs on your PC, on a private network with Windows NAT. ufw replaces the NSG and DNS-01 gives a real certificate without a public IP.</p>\n'
     tbl='<table class="stack"><thead><tr><th></th><th>IaaS (VMs)</th><th>PaaS</th><th>Local</th></tr></thead><tbody><tr><td>Who patches the OS</td><td>You (Ansible)</td><td>Azure</td><td>You (Ansible)</td></tr><tr><td>Cost</td><td>Trial credit</td><td>US$ 0 (F1 + SQL Free)</td><td>Electricity</td></tr><tr><td>Firewall</td><td>NSG</td><td>Platform + Cloudflare</td><td>ufw</td></tr><tr><td>Certificate</td><td>Let\'s Encrypt HTTP-01</td><td>Cloudflare / Azure</td><td>Let\'s Encrypt DNS-01</td></tr><tr><td>Backup</td><td>Blob (cron 23:00)</td><td>bacpac + covers zip</td><td>C:\\backup-lab</td></tr></tbody></table>\n'
 else:
-    head='<section class="parte" id="pdg" data-n="Diagrama" data-ab="◇" data-s="Arquitetura" data-ct="3 desenhos">\n<h2>Diagramas: os 3 jeitos de rodar este lab</h2>\n<p class="lead">O mesmo app em três lugares. Abra quando se perder sobre onde mora cada peça. Os nomes seguem o seu ⚙ Meu lab.</p>\n'
+    head='<section class="parte opt" id="pdg" data-n="Diagrama" data-ab="◇" data-s="Arquitetura" data-ct="3 desenhos">\n<h2>Diagramas: os 3 jeitos de rodar este lab</h2>\n<p class="lead">O mesmo app em três lugares. Abra quando se perder sobre onde mora cada peça. Os nomes seguem o seu ⚙ Meu lab.</p>\n'
     t1='<h3 class="dgt">1 · IaaS no Azure (o núcleo: Partes 1 a 13)</h3>\n<p>Tudo é VM que você cuida: Linux, Nginx, PHP, MariaDB, Jenkins. Mais trabalho, mais controle, e custa enquanto está ligado.</p>\n'
     t2='<h3 class="dgt">2 · PaaS gratuito (Extra 3)</h3>\n<p>Sem VM: o Azure roda o PHP e o banco por você. O Cloudflare dá o domínio próprio (Worker) e hospeda o blueprint (Pages).</p>\n'
     t3='<h3 class="dgt">3 · Local no Hyper-V (Trilha L)</h3>\n<p>As mesmas 6 VMs no seu PC, numa rede privada com NAT do Windows. O ufw faz o papel do NSG e o DNS-01 dá certificado de verdade sem IP público.</p>\n'
