@@ -47,7 +47,9 @@ h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 10px;font-weight:7
 #read .n{font-size:clamp(40px,7vw,64px);font-weight:700;line-height:1}
 #read .n small{font-size:.4em;color:var(--mut);font-weight:500}
 #read .nx{font-size:17px}
-#scale{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-top:2px solid var(--ink);margin:18px 0 6px;padding-top:0}
+#scale{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));border-top:2px solid var(--ink);margin:18px 0 6px;padding-top:0}
+#scale button{min-width:0;padding-right:6px}
+#scale button span,#scale button em{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #scale button{background:none;border:0;padding:10px 2px 6px;text-align:left;position:relative;min-height:64px;display:flex;flex-direction:column;gap:4px}
 #scale button::before{content:"";position:absolute;top:0;left:0;width:2px;height:14px;background:var(--ink)}
 #scale button .f{height:6px;background:var(--ln);margin-top:10px;border-radius:3px;overflow:hidden}
