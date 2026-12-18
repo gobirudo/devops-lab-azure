@@ -1,0 +1,113 @@
+<section class="parte" id="p1" data-n="Part 1" data-s="Network">
+<h2>Networking in the portal: RGs, VNets, NSGs, peering and NAT</h2>
+<p class="lead">The building's floor plan. Everything by clicks in <code>portal.azure.com</code>. Always use the same region for everything (in this guide: "your region").</p>
+
+<article class="etapa" id="e1-1" data-m="Portal">
+<h3>Step 1.1 · Resource groups</h3>
+<details class="aula"><summary>The pieces of Azure networking, in apartment-building language</summary><div>
+<table class="stack"><thead><tr><th>Azure</th><th>What it is</th><th>In the building</th><th>On-premises equivalent</th></tr></thead><tbody>
+<tr><td>Resource group (RG)</td><td>Folder grouping resources with the same lifecycle</td><td>One block of the building</td><td>An OU in AD, but for resources</td></tr>
+<tr><td>VNet</td><td>Isolated private network with an IP range</td><td>The block's walled plot</td><td>A VLAN / a site</td></tr>
+<tr><td>Subnet</td><td>Piece of the VNet where the VMs live</td><td>A floor</td><td>A VLAN segment</td></tr>
+<tr><td>NSG</td><td>Firewall with inbound and outbound rules, per VM or subnet</td><td>The badge: who enters which room</td><td>ACL / firewall rule</td></tr>
+<tr><td>Peering</td><td>Connects two VNets over Microsoft's network</td><td>A walkway between two blocks</td><td>Link between sites</td></tr>
+<tr><td>NAT Gateway</td><td>Outbound internet without allowing inbound</td><td>The gate that only lets you out (ordering pizza)</td><td>Firewall NAT/PAT</td></tr>
+<tr><td>Public IP</td><td>Address reachable from the internet</td><td>The street gate</td><td>The link's public IP</td></tr>
+</tbody></table>
+<p><b>Why one RG per layer:</b> deleting RG-004 (DEV) takes all of DEV at once and never touches production. And the backup lives in its own RG (RG-006): deleting the VMs never deletes the backups.</p>
+</div></details>
+<p>Portal → <b>Resource groups</b> → <b>+ Create</b> → <i>Resource group</i> = <code>RG-001</code> → <i>Region</i> = your region → <b>Review + create</b> → <b>Create</b>.</p>
+<p>Repeat for <code>RG-002</code>, <code>RG-004</code> and <code>RG-006</code>. (RG-003 and RG-005 belong to the extras.)</p>
+<div class="ler"><b>You should see:</b> in Resource groups, the 4 names in the same region.</div>
+<div class="pau">
+<div class="t"><p class="s">I created an RG in a different region</p><p><b>Cause:</b> the portal remembers the last region used.</p><p><b>Fix:</b> an empty RG can be deleted and recreated. An RG's region cannot change later. Resources in different regions work, but cross-region peering is billed and confusing: keep everything the same.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e1-2" data-m="Portal">
+<h3>Step 1.2 · VNets and subnets</h3>
+<p>Portal → <b>Virtual networks</b> → <b>+ Create</b>:</p>
+<ol><li><b>Basics:</b> <i>Resource group</i> = <code>RG-001</code> · <i>Name</i> = <code>VNET-001</code> · region.</li>
+<li><b>IP addresses:</b> <i>IPv4 address space</i> = <code>10.10.0.0/16</code>. Click the <code>default</code> subnet → <i>Name</i> = <code>SUBNET-001</code> · <i>Starting address</i> = <code>10.10.1.0</code> · <i>Size</i> = <code>/24</code> → <b>Save</b>.</li>
+<li><b>Review + create</b> → <b>Create</b>.</li></ol>
+<p>Repeat: <code>VNET-002</code> in RG-002 with <code>10.20.0.0/16</code> and <code>SUBNET-002</code> <code>10.20.1.0/24</code>; <code>VNET-004</code> in RG-004 with <code>10.40.0.0/16</code> and <code>SUBNET-004</code> <code>10.40.1.0/24</code>.</p>
+<details class="aula"><summary>CIDR: what /16 and /24 mean</summary><div>
+<p>The number after the slash says how many bits of the address are "fixed" (the network). <code>/16</code> fixes the first 2 numbers: <code>10.10.x.x</code>, about 65 thousand addresses. <code>/24</code> fixes 3: <code>10.10.1.x</code>, 256 addresses. Azure reserves 5 in every subnet (.0, .1, .2, .3 and .255), which is why the first VM gets <code>.4</code>.</p>
+<p><b>Rule that saves pain:</b> ranges of peered VNets cannot overlap. That is why each RG has its own tens: 10.10, 10.20, 10.40.</p>
+<p><b>Interview:</b> "How many usable IPs in a /24 on Azure?" 251 (256 minus 5 reserved).</p>
+</div></details>
+<div class="pau">
+<div class="t"><p class="s">"Address space overlaps" on peering</p><p><b>Cause:</b> two VNets with overlapping ranges (e.g. you left the default 10.0.0.0/16 on two of them).</p><p><b>Fix:</b> VNet → <b>Address space</b>: change it to the range in the table before creating VMs in it.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e1-3" data-m="Portal">
+<h3>Step 1.3 · Production NAT Gateway</h3>
+<p>Portal → <b>NAT gateways</b> → <b>+ Create</b>:</p>
+<ol><li><b>Basics:</b> RG-002 · <i>Name</i> = <code>NAT-002</code> · region · <i>TCP idle timeout</i> = 4.</li>
+<li><b>Outbound IP:</b> <b>Create a new public IP address</b> → <code>PIP-NAT-002</code> → OK.</li>
+<li><b>Networking:</b> <i>Virtual network</i> = <code>VNET-002</code> → tick <code>SUBNET-002</code>.</li>
+<li><b>Review + create</b> → <b>Create</b>.</li></ol>
+<div class="porque"><b>Why:</b> new VNets come with a <b>private</b> subnet (no default outbound internet). SRV-APP and SRV-DB have no public IP, so without NAT not even <code>apt update</code> works. NAT only lets traffic <b>out</b>: nobody outside can start a connection through it. VNET-001 does not need it (MGMT and EDGE have public IPs). DEV decides this in <a href="#p7">Part 7</a>, because NAT is billed by the hour.</div>
+<div class="pau">
+<div class="t real"><p class="s">VM without public IP cannot apt update (timeout)</p><p><b>Cause:</b> subnet with no NAT associated.</p><pre><code>curl -s -m 5 https://ifconfig.me; echo " codigo=$?"</code></pre><p><b>How to read:</b> run on the private VM, it should print the <code>PIP-NAT-002</code> IP. <code>codigo=28</code> = timeout (no way out). <b>Fix:</b> NAT gateway → <b>Subnets</b> → associate the subnet.</p></div>
+<div class="t real"><p class="s">The trial credit is draining fast</p><p><b>Cause:</b> NAT Gateway bills by the hour even when idle.</p><p><b>Fix:</b> keep only NAT-002. In a lab, deleting and recreating the NAT when you need <code>apt</code> is acceptable (the site stays up without it, it just cannot update packages).</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e1-4" data-m="Portal">
+<h3>Step 1.4 · Peerings: everyone only with VNET-001</h3>
+<p>Portal → <b>Virtual networks</b> → <code>VNET-001</code> → <b>Peerings</b> → <b>+ Add</b>:</p>
+<ol><li><i>Remote virtual network</i> = <code>VNET-002</code>.</li>
+<li><i>Remote peering link name</i> = <code>VNET-002-para-VNET-001</code>; <i>Local peering link name</i> = <code>VNET-001-para-VNET-002</code>. Leave the <i>Allow ... to access ...</i> boxes ticked.</li>
+<li><b>Add</b>. Repeat for <code>VNET-004</code>.</li></ol>
+<div class="ler"><b>You should see:</b> in VNET-001 → Peerings, 2 lines with <i>Peering status</i> = <b>Connected</b>. Do <b>not</b> create peering between 002 and 004.</div>
+<details class="aula"><summary>Peering is not transitive (and that is an advantage)</summary><div>
+<p>If A talks to B and B talks to C, A does <b>not</b> talk to C. So production (002) and DEV (004) only see each other through MGMT/EDGE (001), never directly. A compromised DEV cannot reach the production database.</p>
+<p>This design is called <b>hub-and-spoke</b>: VNET-001 is the hub (management and edge), the others are spokes. It is Microsoft's reference pattern for landing zones.</p>
+<p><b>Interview:</b> "How did you isolate DEV from PRD?" Separate VNets as spokes, peering only with the hub, and NSGs with an explicit deny.</p>
+</div></details>
+<div class="pau">
+<div class="t"><p class="s">Peering stays "Initiated" instead of "Connected"</p><p><b>Cause:</b> only one side was created (happens when you create it from the wrong VNet or untick the remote link).</p><p><b>Fix:</b> delete the peering and recreate it from VNET-001 with both names filled in.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e1-5" data-m="Portal">
+<h3>Step 1.5 · NSGs: one badge per VM</h3>
+<p><b>Create:</b> Portal → <b>Network security groups</b> → <b>+ Create</b> → the VM's RG · <i>Name</i> = <code>NSG-</code> + VM → <b>Create</b>. There are 6: <code>NSG-SRV-MGMT</code>, <code>NSG-SRV-EDGE</code> (RG-001), <code>NSG-SRV-APP</code>, <code>NSG-SRV-DB</code> (RG-002), <code>NSG-SRV-DEV-APP</code>, <code>NSG-SRV-DEV-DB</code> (RG-004).</p>
+<p><b>Rules:</b> NSG → <b>Inbound security rules</b> → <b>+ Add</b>. <i>Source</i> = IP Addresses (or Service Tag), <i>Destination</i> = IP Addresses with the VM's own IP (Destination column), <i>Service</i> = Custom, <i>Protocol</i> = TCP, <i>Action</i> = Allow.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>NSG</th><th>Prior.</th><th>Name</th><th>Source</th><th>Destination</th><th>Port</th></tr></thead><tbody>
+<tr><td>SRV-MGMT</td><td>100</td><td>SSH-do-meu-IP</td><td>your home IP (see ifconfig.me)</td><td>10.10.1.4</td><td>22</td></tr>
+<tr><td>SRV-EDGE</td><td>100</td><td>Web-da-Internet</td><td>Service Tag Internet</td><td>10.10.1.5</td><td>80,443</td></tr>
+<tr><td>SRV-EDGE</td><td>110</td><td>SSH-do-MGMT</td><td>10.10.1.4</td><td>10.10.1.5</td><td>22</td></tr>
+<tr><td>SRV-APP</td><td>100</td><td>HTTP-do-EDGE-e-MGMT</td><td>10.10.1.5,10.10.1.4</td><td>10.20.1.4</td><td>80</td></tr>
+<tr><td>SRV-APP</td><td>110</td><td>SSH-do-MGMT</td><td>10.10.1.4</td><td>10.20.1.4</td><td>22</td></tr>
+<tr><td>SRV-DB</td><td>100</td><td>MySQL-do-APP</td><td>10.20.1.4</td><td>10.20.1.5</td><td>3306</td></tr>
+<tr><td>SRV-DB</td><td>110</td><td>SSH-do-MGMT</td><td>10.10.1.4</td><td>10.20.1.5</td><td>22</td></tr>
+<tr><td>SRV-DEV-APP</td><td>100</td><td>HTTP-do-EDGE-e-MGMT</td><td>10.10.1.5,10.10.1.4</td><td>10.40.1.4</td><td>80</td></tr>
+<tr><td>SRV-DEV-APP</td><td>110</td><td>SSH-do-MGMT</td><td>10.10.1.4</td><td>10.40.1.4</td><td>22</td></tr>
+<tr><td>SRV-DEV-DB</td><td>100</td><td>MySQL-do-DEV-APP</td><td>10.40.1.4</td><td>10.40.1.5</td><td>3306</td></tr>
+<tr><td>SRV-DEV-DB</td><td>110</td><td>SSH-do-MGMT</td><td>10.10.1.4</td><td>10.40.1.5</td><td>22</td></tr>
+</tbody></table></div>
+<p><b>On ALL 6</b>, the final rule: <i>Source</i> = Service Tag <b>VirtualNetwork</b> · <i>Destination</i> = <b>Any</b> (applies to any destination inside the network) · port <code>*</code> · Protocol <b>Any</b> · <b>Deny</b> · Priority <b>4000</b> · <code>Negar-Resto-VNet</code>.</p>
+<div class="porque"><b>Why the 4000 deny:</b> every NSG is born with the default rule <code>AllowVnetInBound</code> (65000), which allows everything from peered VNets. Without the deny, DEV-APP could open port 3306 on the production database. Lower number = higher priority: the allows (100, 110) pass first, the rest dies at 4000. Jenkins' 8080 opens to nobody: you use an SSH tunnel.</div>
+<details class="aula"><summary>How the NSG decides (and how to read it in the portal)</summary><div>
+<p>The NSG reads rules from lowest priority number to highest and stops at the <b>first</b> match. It is <b>stateful</b>: if inbound was allowed, the reply goes out by itself, no outbound rule needed.</p>
+<p>Portal diagnostic tools: VM → <b>Networking</b> → <b>Effective security rules</b> (all rules actually in force) and <b>Network Watcher → IP flow verify</b> (you give source, destination and port and it says which rule allows or blocks).</p>
+</div></details>
+<div class="pau">
+<div class="t real"><p class="s">SSH to MGMT times out from home (or from work)</p><p><b>Cause:</b> your IP changed (the ISP rotates it) or you are on another network.</p><p><b>Diagnosis:</b> open <code>ifconfig.me</code> and compare with the source of rule 100. In PowerShell: <code>Test-NetConnection IP_PUBLICO_DO_MGMT -Port 22</code> (<code>TcpTestSucceeded : False</code> = blocked). <b>Fix:</b> update the rule's source. Lab: it is acceptable to add your work IP too; the fail2ban in Part 5 helps.</p></div>
+<div class="t"><p class="s">The site answers 504 on the EDGE</p><p><b>Cause:</b> EDGE cannot reach APP port 80 (rule 100 of NSG-SRV-APP missing or with the wrong IP).</p><pre><code>nc -zv -w3 SRV-APP 80</code></pre><p><b>How to read:</b> run on the EDGE, <code>succeeded</code> = port open; <code>timed out</code> = NSG blocking; <code>refused</code> = got there but Apache is not listening.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e1-r" data-m="Review">
+<h3>Part 1 review · Interview</h3>
+<details class="q"><summary>Is an NSG stateful or stateless?</summary><p>Stateful: the reply to an allowed connection comes back without needing an outbound rule.</p></details>
+<details class="q"><summary>Why the explicit deny with VirtualNetwork?</summary><p>Because the default AllowVnetInBound rule would allow all traffic coming from peered VNets.</p></details>
+<details class="q"><summary>What is hub-and-spoke?</summary><p>A central VNet with shared services peered to workload VNets, which do not talk to each other.</p></details>
+<details class="q"><summary>What is the NAT Gateway for?</summary><p>Gives VMs without a public IP outbound internet access, without allowing inbound connections.</p></details>
+<details class="q"><summary>How do you diagnose blocked traffic on Azure?</summary><p>Effective security rules on the NIC and Network Watcher's IP flow verify.</p></details>
+<ul class="apr"><li>RG per layer and per lifecycle</li><li>CIDR and the 5 reserved IPs</li><li>Non-transitive peering</li><li>Outbound-only NAT</li><li>NSG by priority, stateful</li><li>Explicit deny between VNets</li></ul>
+</article>
+</section>

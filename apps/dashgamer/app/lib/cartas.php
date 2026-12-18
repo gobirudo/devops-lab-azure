@@ -105,7 +105,8 @@ function listarJogos(PDO $pdo, ?array $status = null): array
     if ($status) {
         $sql .= ' WHERE status IN (' . implode(',', array_fill(0, count($status), '?')) . ')';
     }
-    $sql .= ' ORDER BY nota IS NULL, nota DESC, hype IS NULL, hype DESC, nome';
+    // CASE no lugar de "nota IS NULL": funciona no MariaDB e no SQL Server (sem nota vai pro fim)
+    $sql .= ' ORDER BY CASE WHEN nota IS NULL THEN 1 ELSE 0 END, nota DESC, CASE WHEN hype IS NULL THEN 1 ELSE 0 END, hype DESC, nome';
 
     $stmt = $pdo->prepare($sql);
     $stmt->execute($status ? array_values($status) : []);

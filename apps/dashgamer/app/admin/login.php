@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($conta && password_verify($senha, $conta['senha_hash'])) {
             limparFalhas($pdo, $ip);
-            $pdo->prepare('UPDATE usuarios SET ultimo_login = NOW() WHERE id = ?')->execute([$conta['id']]);
+            $pdo->prepare('UPDATE usuarios SET ultimo_login = CURRENT_TIMESTAMP WHERE id = ?')->execute([$conta['id']]);
             entrar($conta['usuario']);
             header('Location: /admin/');
             exit;

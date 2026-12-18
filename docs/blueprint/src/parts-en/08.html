@@ -1,0 +1,220 @@
+<section class="parte" id="p8" data-n="Part 8" data-s="Jenkins">
+<h2>Jenkins: the pipeline develop → DEV, main → PRD</h2>
+<p class="lead">Jenkins is the worker who reads Git and carries out the work order (Jenkinsfile) by itself, always the same way. Here you learn the concepts, install it, connect it to GitHub with a deploy key, store the credentials, understand the Jenkinsfile line by line and build the develop → DEV, main → PRD flow.</p>
+
+<article class="etapa" id="e8-1" data-m="Reading">
+<h3>Step 8.1 · How Jenkins thinks (read before installing)</h3>
+<div class="diag"><svg viewBox="0 0 900 190" width="900" role="img" aria-label="Jenkins pipeline"><style>.jb{fill:var(--pn2);stroke:var(--ink);stroke-width:1.5}.jo{fill:#ff4f00}.jt{fill:var(--ink);font:600 14px Geist,sans-serif}.jw{fill:#fff;font:600 13px Geist,sans-serif}.js{fill:var(--mut);font:12px "Geist Mono",monospace}.ja{stroke:var(--ink);stroke-width:2;marker-end:url(#ja)}</style><defs><marker id="ja" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect class="jb" x="5" y="60" width="110" height="60" rx="8"/><text class="jt" x="18" y="88">git push</text><text class="js" x="18" y="106">develop/main</text>
+<line class="ja" x1="115" y1="90" x2="150" y2="90"/>
+<rect class="jb" x="150" y="20" width="590" height="140" rx="10"/><text class="js" x="162" y="40">Jenkins · multibranch "gobirudo" · 1 pipeline per branch</text>
+<rect class="jo" x="165" y="60" width="100" height="60" rx="6"/><text class="jw" x="175" y="88">1 Validate</text><text class="jw" x="175" y="106">PHP</text>
+<rect class="jo" x="280" y="60" width="100" height="60" rx="6"/><text class="jw" x="290" y="88">2 Validate</text><text class="jw" x="290" y="106">Ansible</text>
+<rect class="jo" x="395" y="60" width="100" height="60" rx="6"/><text class="jw" x="405" y="88">3 Simulate</text><text class="jw" x="405" y="106">--check</text>
+<rect class="jo" x="510" y="60" width="100" height="60" rx="6"/><text class="jw" x="520" y="88">4 Deploy</text><text class="jw" x="520" y="106">ansible</text>
+<rect class="jo" x="625" y="60" width="100" height="60" rx="6"/><text class="jw" x="635" y="88">5 Smoke</text><text class="jw" x="635" y="106">curl 200</text>
+<text class="js" x="165" y="145">a stage failed? the next ones do not run and the site stays as it was</text>
+<line class="ja" x1="740" y1="70" x2="775" y2="55"/><line class="ja" x1="740" y1="110" x2="775" y2="125"/>
+<rect class="jb" x="778" y="30" width="115" height="50" rx="8"/><text class="jt" x="790" y="60">DEV</text>
+<rect class="jb" x="778" y="100" width="115" height="50" rx="8"/><text class="jt" x="790" y="130">PRD</text>
+</svg></div>
+<table class="stack"><thead><tr><th>Term</th><th>What it is</th><th>In the building</th></tr></thead><tbody>
+<tr><td>Controller</td><td>Jenkins itself: interface, schedule, history</td><td>The property management company</td></tr>
+<tr><td>Agent / executor</td><td>Where the commands run. Here MGMT itself (<code>agent any</code>); in companies, separate machines or containers</td><td>The worker who does the job</td></tr>
+<tr><td>Job / Pipeline</td><td>A configured task. Pipeline = a task described in code (Jenkinsfile)</td><td>The work order</td></tr>
+<tr><td>Stage / step</td><td>Visible stages of the pipeline / commands inside them</td><td>Items on the work order</td></tr>
+<tr><td>Multibranch</td><td>Jenkins discovers the branches and creates a pipeline for each one (develop, main)</td><td>One order per building block</td></tr>
+<tr><td>Credentials</td><td>Jenkins' safe: keys and passwords the pipeline uses without showing them in the log</td><td>The key cabinet at the front desk</td></tr>
+<tr><td>Trigger</td><td>What starts the build: poll (Jenkins asks GitHub every X min) or webhook (GitHub tells it right away)</td><td>Hourly patrol vs intercom</td></tr>
+<tr><td>post</td><td>What runs at the end: always, only on success or only on failure</td><td>The final report</td></tr>
+</tbody></table>
+<details class="aula"><summary>CI vs CD, quality gate and why poll instead of webhook</summary><div>
+<p><b>CI (continuous integration):</b> every change is validated automatically as soon as it arrives (PHP syntax, Ansible syntax, simulation). <b>CD (continuous delivery/deployment):</b> if it passed, it publishes by itself to the right environment. Here: develop publishes to DEV automatically; main publishes to PRD when you merge the PR. <b>Merging the PR is the approval</b>.</p>
+<p>A <b>quality gate</b> is a gate: a stage that, if it fails, blocks the next ones. <code>php -l</code> and <code>--syntax-check</code> are cheap gates; <code>--check --diff</code> is a dress rehearsal; the <code>curl -f</code> at the end checks that the site answers 200.</p>
+<p><b>Webhook vs poll:</b> a webhook is more elegant (GitHub calls Jenkins right away), but it requires GitHub to reach Jenkins over the internet. Our Jenkins is <b>closed</b> (SSH tunnel only). That is why we use poll every 5 minutes: Jenkins goes out to ask, nobody comes in. <b>Interview line:</b> "I chose poll because Jenkins is not exposed; in production I would use a webhook behind a proxy with GitHub's IP allowlist, or an agent inside the network."</p>
+</div></details>
+</article>
+
+<article class="etapa" id="e8-2" data-m="SRV-MGMT">
+<h3>Step 8.2 · Java 21 and Jenkins LTS</h3>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>sudo DEBIAN_FRONTEND=noninteractive apt -y install fontconfig openjdk-21-jre
+java -version
+sudo wget -O /etc/apt/keyrings/jenkins-keyring.asc https://pkg.jenkins.io/debian-stable/jenkins.io-2026.key
+echo "deb [signed-by=/etc/apt/keyrings/jenkins-keyring.asc] https://pkg.jenkins.io/debian-stable binary/" | sudo tee /etc/apt/sources.list.d/jenkins.list
+sudo apt update
+sudo DEBIAN_FRONTEND=noninteractive apt -y install jenkins
+systemctl is-active jenkins
+sudo ss -tlnp | grep 8080</code></pre>
+<div class="ler"><b>What it did:</b> installed Java (Jenkins is a Java program), downloaded the key that signs the Jenkins packages, registered the official <i>stable</i> (LTS) repository and installed it. <b>How to read:</b> <code>java -version</code> shows <code>openjdk version "21...</code>; <code>is-active</code> answers <code>active</code>; in <code>ss -tlnp</code> look for <code>LISTEN ... *:8080 ... users:(("java",...))</code>: <b>L</b>istening, <b>T</b>CP, <b>N</b>umeric, with the <b>P</b>rocess that owns the port.</div></div>
+<div class="porque"><b>Why LTS and the official repository:</b> LTS only gets tested fixes (fewer surprises); the signed official repository guarantees the package came from Jenkins and not from some random site. <code>signed-by</code> ties that repository to that key only.</div>
+<div class="pau">
+<div class="t"><p class="s">apt update: NO_PUBKEY / The repository is not signed</p><p><b>Cause:</b> the key file name changed (they change it every year).</p><p><b>Diagnosis:</b> open <code>https://pkg.jenkins.io/debian-stable/</code> and see the current <code>.key</code> name. Change it in the <code>wget</code> line and run again.</p></div>
+<div class="t"><p class="s">Jenkins does not start (failed) or dies after a while</p><p><b>Likely cause:</b> low memory (small VM without swap) or the wrong Java.</p><pre><code>systemctl status jenkins --no-pager
+journalctl -u jenkins -o cat --since "15 min ago" | grep -iE "error|exception|memory" | tail -20
+free -h</code></pre><p><b>How to read:</b> <code>OutOfMemoryError</code> or <code>Killed</code> = not enough RAM: check the 2 GB swap (Part 3). <code>Unsupported class file</code> = old Java: check <code>java -version</code>.</p></div>
+<div class="t"><p class="s">Port 8080 is already in use</p><pre><code>sudo ss -tlnp | grep 8080</code></pre><p><b>How to read:</b> <code>users:((...))</code> shows who is using it. If it is not java, stop that service or change the Jenkins port with <code>sudo systemctl edit jenkins</code> (variable <code>JENKINS_PORT</code>).</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e8-3" data-m="PC (PowerShell)">
+<h3>Step 8.3 · SSH tunnel to Jenkins</h3>
+<div class="cmd"><div class="lab">PC PowerShell (leave the window open)</div><pre><code>ssh -i $env:USERPROFILE\.ssh\juan_azure -L 8080:localhost:8080 labadmin@IP_PUBLICO_DO_MGMT</code></pre>
+<div class="ler"><b>What it did:</b> <code>-L 8080:localhost:8080</code> = "port 8080 on my PC goes into the tunnel and comes out on MGMT's 8080". Open <code>http://localhost:8080</code> in your PC's browser. Nobody on the internet sees Jenkins: the NSG does not even open 8080. <code>IP_PUBLICO_DO_MGMT</code> = MGMT's public IP.</div></div>
+<p>MobaXterm: <b>Tunneling → New SSH tunnel</b> → Local port 8080 → Remote server <code>localhost</code> 8080 → SSH server = SRV-MGMT IP, user labadmin.</p>
+<div class="analog"><div><b>Analogy</b>It is an internal extension: from outside there is no number for the Jenkins room; you call the front desk (SSH, port 22) and ask to be transferred.</div></div>
+<div class="pau">
+<div class="t real"><p class="s">At work the tunnel does not get through</p><p><b>Cause:</b> your PC is outside Azure and the company network or the NSG does not allow it. Peering does not help: it connects VNets, not your PC.</p><p><b>Fix:</b> use the path you built (Guacamole → WIN → MobaXterm → tunnel) or allow port 22 on <code>NSG-SRV-MGMT</code> only for your work's outbound IP.</p></div>
+<div class="t"><p class="s">bind [127.0.0.1]:8080: Address already in use</p><p><b>Cause:</b> something on your PC already uses 8080 (another open tunnel, a local app).</p><p><b>Fix:</b> use another local port: <code>-L 18080:localhost:8080</code> and open <code>http://localhost:18080</code>.</p></div>
+<div class="t"><p class="s">The tunnel connects but the browser says "connection refused"</p><p><b>Cause:</b> Jenkins is not running on MGMT.</p><pre><code>systemctl is-active jenkins</code></pre><p>Run it <b>inside</b> the tunnel session itself (it is a normal MGMT terminal).</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e8-4" data-m="Browser">
+<h3>Step 8.4 · First login and plugins</h3>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>sudo cat /var/lib/jenkins/secrets/initialAdminPassword</code></pre>
+<div class="ler"><b>How to read:</b> one line of 32 characters. It is the one-time password for the first login.</div></div>
+<ol><li>Paste it in the browser → <b>Install suggested plugins</b> (wait for all of them to turn green).</li>
+<li>Create the admin user (strong password, keep it in your password manager) → Save and Finish.</li>
+<li>Manage Jenkins → Plugins → Available: check <b>Pipeline: Multibranch</b>, <b>Git</b> and <b>SSH Credentials</b>.</li></ol>
+<div class="pau">
+<div class="t"><p class="s">Plugins fail to install (red)</p><p><b>Cause:</b> MGMT without internet access at that moment, or the plugin server is unstable.</p><p><b>Fix:</b> click <b>Retry</b>. If it persists: <code>curl -I https://updates.jenkins.io</code> on MGMT must answer <code>HTTP/2 200</code> or 302.</p></div>
+</div>
+</article>
+<article class="etapa" id="e8-5" data-m="SRV-MGMT + GitHub">
+<h3>Step 8.5 · Deploy key: Jenkins only reads the repo</h3>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>ssh-keygen -t ed25519 -C "jenkins@SRV-MGMT" -N "" -f ~/.ssh/jenkins_github
+cat ~/.ssh/jenkins_github.pub</code></pre>
+<div class="ler"><b>What it did:</b> a key just for Jenkins, separate from yours. Copy the <code>.pub</code> line.</div></div>
+<p>GitHub → repo <code>devops-lab-azure</code> → <b>Settings → Deploy keys → Add deploy key</b> → title <code>jenkins</code> → paste → <b>without</b> <i>Allow write access</i> → Add key.</p>
+<div class="porque"><b>Why a deploy key and not your key:</b> it is valid for <b>one</b> repository and read only. If Jenkins is hacked, the attacker reads this repo, but cannot delete, cannot push code and cannot reach your other repos. It is least privilege applied to CI.</div>
+</article>
+
+<article class="etapa" id="e8-6" data-m="Browser (Jenkins)">
+<h3>Step 8.6 · Credentials in the Jenkins safe</h3>
+<p>Manage Jenkins → <b>Credentials</b> → System → Global credentials → <b>Add Credentials</b>, 3 times:</p>
+<div class="scroll"><table class="stack"><thead><tr><th>ID (exact)</th><th>Kind</th><th>Content</th></tr></thead><tbody>
+<tr><td><code>github-deploy</code></td><td>SSH Username with private key</td><td>Username <code>git</code> · Private key = <i>Enter directly</i> → output of <code>cat ~/.ssh/jenkins_github</code></td></tr>
+<tr><td><code>ansible-ssh</code></td><td>SSH Username with private key</td><td>Username <code>labadmin</code> · key = output of <code>cat ~/.ssh/id_ed25519</code></td></tr>
+<tr><td><code>ansible-vault-pass</code></td><td>Secret file</td><td>A <code>.txt</code> on the PC with only the vault password. Delete the .txt after the upload.</td></tr>
+</tbody></table></div>
+<p>Then: Manage Jenkins → <b>Security</b> → <i>Git Host Key Verification Configuration</i> → <b>Accept first connection</b> → Save.</p>
+<details class="aula"><summary>Why Jenkins has its own safe</summary><div>
+<p>The Jenkinsfile is in Git, so it cannot have passwords. It asks for the credential by <b>ID</b> (<code>withCredentials</code>), Jenkins hands over a temporary file during the stage and deletes it at the end; if the password shows up in the log, it replaces it with <code>****</code>.</p>
+<div class="analog"><div><b>Building</b>The key cabinet at the front desk: the worker takes the key by its number, uses it and gives it back. The number is on the work order; the key never is.</div></div>
+</div></details>
+<div class="pau">
+<div class="t real"><p class="s">In multibranch the credential shows as "git" and not "github-deploy"</p><p><b>Cause:</b> the <b>ID</b> field was left empty and Jenkins generated a random one, showing the username.</p><p><b>Fix:</b> delete and recreate it filling the <b>ID</b> with exactly <code>github-deploy</code>. The Jenkinsfile looks it up by ID.</p></div>
+<div class="t"><p class="s">Build fails with "Host key verification failed" on checkout</p><p>The <b>Accept first connection</b> is missing (or it was saved as an empty "Known hosts file").</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e8-7" data-m="SRV-MGMT">
+<h3>Step 8.7 · The Jenkinsfile, line by line</h3>
+<p>It is already at the <b>root</b> of the repo. Open it to read along with the table:</p>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>cd ~/devops-lab-azure
+git switch develop
+ls Jenkinsfile
+grep -c ALVO Jenkinsfile</code></pre>
+<div class="ler"><b>You should see:</b> <code>Jenkinsfile</code> (at the root, not inside <code>ansible/</code>) and a number greater than 0.</div></div>
+<!--FILE:Jenkinsfile-->
+<div class="scroll"><table class="stack"><thead><tr><th>Block</th><th>What it does</th><th>Why this way</th></tr></thead><tbody>
+<tr><td><code>pipeline { agent any }</code></td><td><b>Declarative</b> pipeline, runs on any agent (here, MGMT itself)</td><td>Declarative is structured and validated before running; "scripted" is free Groovy, more powerful and easier to mess up</td></tr>
+<tr><td><code>triggers { pollSCM('H/5 * * * *') }</code></td><td>Asks GitHub every ~5 min whether there is a new commit</td><td>Jenkins closed to the internet; <code>H</code> spreads the minute so jobs do not collide</td></tr>
+<tr><td><code>options</code></td><td>Timestamp on each line, one build at a time, keeps the last 20</td><td>Two simultaneous deploys on the same server = unpredictable state</td></tr>
+<tr><td><code>environment { ALVO = ... }</code></td><td>main → <code>prd:!mgmt</code>; any other → <code>dev</code></td><td>One variable (ALVO = target) decides the destination: the same recipe serves both environments</td></tr>
+<tr><td>stage 1 <code>php -l</code></td><td>Checks the syntax of all PHP</td><td>Cheap gate: a typo never reaches a server</td></tr>
+<tr><td>stage 2 <code>--syntax-check</code></td><td>Checks the Ansible YAML</td><td>Same idea for the infrastructure</td></tr>
+<tr><td>stage 3/4 <code>--check --diff</code> and deploy</td><td>Rehearsal, then the real run, only on the ALVO</td><td>The rehearsal log shows exactly what changed: free audit trail</td></tr>
+<tr><td>stage 5 smoke</td><td><code>curl -f</code>: fails if the site answers 4xx/5xx</td><td>A "green" deploy with the site down is not a success</td></tr>
+<tr><td><code>withCredentials</code></td><td>Hands over the SSH key and vault password only inside the stage</td><td>Secrets never in Git nor on the workspace disk</td></tr>
+<tr><td><code>post</code></td><td>Message at the end, on success or failure</td><td>Email, Teams or Slack would go here</td></tr>
+</tbody></table></div>
+<div class="pau">
+<div class="t real"><p class="s">I changed the Jenkinsfile and Jenkins ran the old version</p><p><b>Cause:</b> the new file was created inside <code>ansible/</code> (you were in that folder when you pasted).</p><pre><code>cd ~/devops-lab-azure
+git ls-files | grep -i jenkinsfile</code></pre><p><b>How to read:</b> only <code>Jenkinsfile</code> may show up. <code>ansible/Jenkinsfile</code> showed up? <code>git rm ansible/Jenkinsfile</code>, edit the one at the root, commit and push.</p></div>
+<div class="t real"><p class="s">The smoke test shows "HTTP 301"</p><p><b>Cause:</b> with clean URLs, <code>/health.php</code> redirects to <code>/health</code>. <code>curl -f</code> does not fail on 301, but it does not really test the page.</p><p><b>Fix:</b> in the Jenkinsfile, change <code>health.php</code> to <code>health</code> and <code>login.php</code> to <code>login</code> (on a feature branch, with a PR). It should then show 200.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e8-8" data-m="Browser (Jenkins)">
+<h3>Step 8.8 · Multibranch Pipeline</h3>
+<p>Jenkins → <b>New Item</b> → name <code>gobirudo</code> → <b>Multibranch Pipeline</b> → OK.</p>
+<ol><li><b>Branch Sources</b> → Add source → <b>Git</b> → <code>git@github.com:gobirudo/devops-lab-azure.git</code> → Credentials <code>github-deploy</code>.</li>
+<li>Behaviours → Add → <b>Filter by name (with wildcards)</b> → Include: <code>main develop</code> (separated by a space).</li>
+<li><b>Build Configuration:</b> by Jenkinsfile · Script Path <code>Jenkinsfile</code>.</li>
+<li><b>Scan Multibranch Pipeline Triggers:</b> Periodically if not otherwise run → <b>5 minutes</b>.</li>
+<li>Save. Start the DEV VMs first.</li></ol>
+<div class="ler"><b>You should see:</b> the "Scan" finds <code>develop</code> and <code>main</code> and starts a build of each. Click develop → the build → <b>Console Output</b>: it ends with <code>DEPLOY OK em dev</code>. On main: <code>DEPLOY OK em prd:!mgmt</code>.</div>
+<details class="aula"><summary>How to read a build (and find the error in 30 seconds)</summary><div>
+<p>On the branch screen, each column is a stage; red shows where it stopped. Click the build → <b>Console Output</b> → scroll to the end and go up to the first line with <code>ERROR</code>, <code>fatal:</code> or <code>FAILED</code>. What comes right above it is the cause.</p>
+<p><b>Why multibranch:</b> each branch becomes a pipeline with its own history. A new feature with a Jenkinsfile would show up by itself (here the filter limits it to main and develop, so no feature publishes to an environment).</p>
+</div></details>
+<div class="pau">
+<div class="t real"><p class="s">The scan does not find any branch</p><p><b>Cause:</b> filter typed with a comma, or wrong credential.</p><p><b>Diagnosis:</b> in the <code>gobirudo</code> job → <b>Scan Multibranch Pipeline Log</b>. <code>Permission denied (publickey)</code> = deploy key; <code>Skipped</code> = filter. Include must be <code>main develop</code>.</p></div>
+<div class="t real"><p class="s">The develop build fails with UNREACHABLE on DEV</p><p><b>Cause:</b> DEV VMs turned off (auto-shutdown) or without the MGMT key.</p><p>Start the VMs and see <a href="#e7-3">7.3</a>.</p></div>
+<div class="t real"><p class="s">An old job keeps running late builds</p><p><b>Cause:</b> a previous test job (e.g. <code>gobirudo-deploy</code>) still active with poll.</p><p><b>Fix:</b> open the old job → <b>Disable Project</b> as soon as multibranch works.</p></div>
+<div class="t"><p class="s">ansible-playbook: command not found in the build</p><p><b>Cause:</b> Jenkins runs as the <code>jenkins</code> user, with another PATH.</p><pre><code>sudo -u jenkins which ansible-playbook</code></pre><p>It must answer <code>/usr/bin/ansible-playbook</code>. Ansible should come from <code>apt</code> (Part 3), not from <code>pip --user</code>.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e8-9" data-m="SRV-MGMT + GitHub">
+<h3>Step 8.9 · The daily flow, end to end</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>#</th><th>Who</th><th>Does</th><th>Where to see</th></tr></thead><tbody>
+<tr><td>1</td><td>You</td><td><code>git switch develop &amp;&amp; git pull &amp;&amp; git switch -c feature/x</code>, change, commit, push</td><td>MGMT</td></tr>
+<tr><td>2</td><td>You</td><td>PR <code>feature/x → develop</code>, review, Squash and merge</td><td>GitHub</td></tr>
+<tr><td>3</td><td>Jenkins</td><td>develop build → DEV deploy → DEV smoke test (up to 5 min)</td><td>Jenkins → gobirudo → develop</td></tr>
+<tr><td>4</td><td>You</td><td>Open <code>https://dev-gamepage.gobirudo.online</code> and check</td><td>Browser</td></tr>
+<tr><td>5</td><td>You</td><td>Approved: PR <code>develop → main</code>, Create a merge commit</td><td>GitHub</td></tr>
+<tr><td>6</td><td>Jenkins</td><td>main build → PRD deploy → PRD smoke test</td><td>Jenkins → gobirudo → main</td></tr>
+<tr><td>7</td><td>You</td><td><code>git switch develop &amp;&amp; git pull</code></td><td>MGMT</td></tr>
+</tbody></table></div>
+<p>Do a full round now with a small change (e.g. a sentence in an app's README). Not approved at step 4? Fix it on develop and go back to 1. <b>Production does not change.</b></p>
+<div class="porque"><b>Where the approval is:</b> in merging the <code>develop → main</code> PR. In a large company this becomes an <code>input</code> in the pipeline ("Approve deploy to PRD?") with a list of approvers, or a protected <i>environment</i>. Here, main's protection (Part 4) plays that role.</div>
+<div class="pau">
+<div class="t"><p class="s">I merged the PR and the main build did not start</p><p><b>Cause:</b> the 5-min poll has not passed yet, or the scan is turned off.</p><p><b>Fix:</b> wait 5 min or click <b>Build Now</b> on the main branch. Check that the PR is <b>Merged</b> on GitHub.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e8-10" data-m="SRV-MGMT">
+<h3>Step 8.10 · Failure test: the gate holding</h3>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>cd ~/devops-lab-azure
+git switch develop
+git pull
+echo '&lt;?php echo "quebrado" ' &gt; apps/dashgamer/app/teste_erro.php
+git add apps/dashgamer/app/teste_erro.php
+git commit -m "teste: PHP quebrado de proposito"
+git push</code></pre>
+<div class="ler"><b>You should see (Jenkins, up to 5 min):</b> the develop build <b>red</b> at stage <code>1. Validar PHP</code>, with <code>PHP Parse error</code> in the console. DEV was not touched.</div></div>
+<div class="cmd"><div class="lab">Undo it</div><pre><code>git rm apps/dashgamer/app/teste_erro.php
+git commit -m "remove teste de falha"
+git push</code></pre>
+<div class="ler"><b>You should see:</b> the next build goes back to green. (Here it went straight to develop because it is a test; the right way day to day is feature + PR.)</div></div>
+</article>
+
+<article class="etapa" id="e8-11" data-m="Reading">
+<h3>Step 8.11 · Going further (what a mid-level engineer can explain)</h3>
+<table class="stack"><thead><tr><th>Topic</th><th>What it is</th><th>When to use</th></tr></thead><tbody>
+<tr><td>Webhook</td><td>GitHub tells Jenkins at push time</td><td>Jenkins reachable (proxy with GitHub's IP allowlist)</td></tr>
+<tr><td>Agents</td><td>Builds run on machines/containers separate from the controller</td><td>Always in production: the controller should not run builds</td></tr>
+<tr><td><code>agent { docker { image '...' } }</code></td><td>Each build in a clean container, with the right tools</td><td>Avoids "works on my Jenkins"</td></tr>
+<tr><td><code>input</code></td><td>Pauses the pipeline waiting for an approval click</td><td>Approving a PRD deploy inside Jenkins</td></tr>
+<tr><td>Shared libraries</td><td>Pipeline code reused by many repos</td><td>Many projects with the same pipeline</td></tr>
+<tr><td>Status check on GitHub</td><td>The PR shows whether the build passed and protection requires green</td><td>Together with main's protection</td></tr>
+<tr><td>Jenkins vs GitHub Actions</td><td>Actions runs on GitHub itself, YAML, managed runners</td><td>Know how to compare: Jenkins is self-hosted and extensible; Actions is simple and integrated</td></tr>
+</tbody></table>
+</article>
+
+<article class="etapa" id="e8-r" data-m="Review">
+<h3>Part 8 review · Interview</h3>
+<details class="q"><summary>CI vs CD?</summary><p>CI automatically validates each change; CD automatically delivers or deploys what passed.</p></details>
+<details class="q"><summary>Declarative vs scripted pipeline?</summary><p>Declarative has a fixed, validated structure; scripted is free Groovy and more flexible.</p></details>
+<details class="q"><summary>What is multibranch for?</summary><p>It creates and maintains one pipeline per branch from each branch's Jenkinsfile.</p></details>
+<details class="q"><summary>How do you keep secrets in Jenkins?</summary><p>In the Credentials store, used by ID with withCredentials, masked in the log.</p></details>
+<details class="q"><summary>Poll vs webhook?</summary><p>With poll Jenkins asks periodically; with a webhook GitHub tells it right away, but Jenkins must be reachable.</p></details>
+<details class="q"><summary>What is a quality gate?</summary><p>A stage that blocks the next ones if validation fails.</p></details>
+<details class="q"><summary>How does approval for production work in your lab?</summary><p>Merging the develop to main PR is the approval; Jenkins publishes main to PRD.</p></details>
+<details class="q"><summary>Why a deploy key and not your personal key?</summary><p>It is valid for one repo and read only, reducing the damage if Jenkins is compromised.</p></details>
+<ul class="apr"><li>Controller, agent, job, stage, step, post</li><li>Multibranch and branch filter</li><li>Read-only deploy key</li><li>Credentials by ID</li><li>Jenkinsfile at the root</li><li>Gates: php -l, syntax-check, check/diff, smoke</li><li>Approval = merging the PR</li><li>Webhook, agents, input, Actions</li></ul>
+</article>
+
+</section>

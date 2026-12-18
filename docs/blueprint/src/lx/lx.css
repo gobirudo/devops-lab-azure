@@ -1,0 +1,218 @@
+/* ===== Entender (gaveta lateral) + guias Linux / Ansible / Docker ===== */
+.cmd .lxb{float:right;margin:-2px 0 4px 8px;min-height:36px;padding:0 12px;font-size:14px;border-color:var(--ok);color:var(--ok)}
+.cmd.lxsel pre{outline:3px solid var(--ok);outline-offset:2px}
+#lx{position:fixed;top:0;right:0;bottom:0;z-index:45;width:min(470px,100%);background:var(--pn);border-left:2px solid var(--ok);box-shadow:-8px 0 30px #0004;display:flex;flex-direction:column;transform:translateX(105%);transition:transform .22s}
+#lx.show{transform:none}
+#lx .lh{display:flex;gap:8px;align-items:center;padding:10px 12px 10px 16px;border-bottom:1px solid var(--ln)}
+#lx .lh b{flex:1;font-size:17px}
+#lx .lh small{display:block;font:500 13px "Geist Mono",monospace;color:var(--mut)}
+#lx .lbd{overflow-y:auto;padding:8px 16px 30px;flex:1}
+#lx .ll{border-top:1px solid var(--ln);padding:12px 0}
+#lx .ll:first-child{border-top:0}
+#lx .ll>pre{font-size:13px;padding:8px 10px;white-space:pre-wrap;word-break:break-word}
+#lx .ll>pre.rem{border-left:4px solid var(--or)}
+#lx .ll .rm{font:600 12px "Geist Mono",monospace;color:var(--or2);margin:8px 0 0}
+#lx .it{margin:8px 0 0;font-size:15px;line-height:1.5}
+#lx .it>a{font:600 14px "Geist Mono",monospace;color:var(--bg);background:var(--ok);border-radius:5px;padding:1px 7px;text-decoration:none;margin-right:6px;white-space:nowrap}
+#lx .it>a:hover{filter:brightness(1.15)}
+#lx .it.op>a{background:var(--mut)}
+#lx .it.ans>a{background:#d83a3a}
+#lx .it.dok>a{background:#1d6fd1}
+#lx .it.gitc>a{background:#c2410c}
+#lx .an{display:block;color:var(--mut);font-size:14px;margin-top:2px}
+#lx .an::before{content:"Analogia: ";font-weight:600}
+#lx dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:6px 0 0 4px;font-size:14px}
+#lx dt{font:600 13px "Geist Mono",monospace;color:var(--or2);white-space:nowrap}
+#lx dd{margin:0}
+#lx .cm{color:var(--mut);font-size:14px;margin:6px 0 0}
+#lx .lf{padding:10px 16px;border-top:1px solid var(--ln);display:flex;gap:8px;flex-wrap:wrap}
+@media(min-width:1180px){body.lxon main,body.lxon header.top{margin-right:480px;margin-left:max(16px,calc(50vw - 860px))}}
+/* guias */
+.guia .lead b{color:var(--ink)}
+.lxtemas{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
+.lxtemas a{border:1px solid var(--ln);border-radius:20px;padding:3px 12px;font-size:14px;text-decoration:none;color:var(--ink)}
+.lxtemas a:hover{border-color:var(--ink)}
+.guia h3.tm{margin:26px 0 8px;font-size:19px;border-bottom:2px solid var(--ink);padding-bottom:4px}
+.lxcard{border:1px solid var(--ln);border-radius:10px;padding:12px 14px;margin:10px 0;background:var(--pn)}
+.lxcard.hl{border-color:var(--ok);box-shadow:0 0 0 3px var(--ok)}
+.lxcard h4{margin:0 0 4px;font:700 17px "Geist Mono",monospace;color:var(--ok)}
+.lxcard p{margin:4px 0;max-width:80ch}
+.lxcard .an{color:var(--mut)}
+.lxcard .an::before{content:"Analogia: ";font-weight:600}
+.lxcard .er{border-left:3px solid var(--bad);padding:4px 10px;background:var(--pn2);border-radius:0 6px 6px 0}
+.lxcard .er::before{content:"Erro comum: ";font-weight:700;color:var(--bad)}
+.lxcard dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:6px 0;font-size:15px}
+.lxcard dt{font:600 14px "Geist Mono",monospace;color:var(--or2);white-space:nowrap}
+.lxcard dd{margin:0}
+.lxcard .ap{font-size:14px;color:var(--mut)}
+.lxcard .ap a{margin-right:6px}
+.lxcard pre{margin:6px 0}
+#lx .lf a{text-decoration:none;font-size:14px;min-height:38px}
+a.bt{text-decoration:none}
+/* aviso importante (fica sempre aberto) */
+.aviso{border:2px solid var(--or);padding:8px 14px;background:var(--pn2);border-radius:8px;margin:12px 0}
+.aviso>b:first-child{color:var(--or2)}
+/* "Por que assim" recolhido (enxuga a etapa; abre com 1 clique) */
+details.porque{padding:0;border-left:3px solid var(--or);background:var(--pn2);border-radius:0 8px 8px 0;margin:12px 0}
+details.porque>summary{padding:8px 14px;cursor:pointer;font-weight:600;color:var(--or2);min-height:40px;display:flex;align-items:center;gap:6px}
+details.porque>summary::before{content:"＋";font-weight:700}
+details.porque[open]>summary::before{content:"－"}
+details.porque>div{padding:0 14px 10px}
+/* Revisar: etapa marcada em amarelo */
+.rv{flex:none;min-height:36px;padding:0 10px;border:1px solid var(--ln);background:none;border-radius:8px;font-size:13px;font-weight:600;color:var(--mut)}
+.rv:hover{border-color:#e0a800;color:#a77a00}
+.etapa.rev{border-color:#e0a800;background:light-dark(#fff8d6,#2e2810)}
+.etapa.rev .rv{background:#ffc928;border-color:#e0a800;color:#3a2c00}
+.etapa.rev.open{box-shadow:0 2px 0 #e0a800}
+#rRev{margin:4px 0 0;font-size:15px}
+#rRev b{color:light-dark(#8a6500,#ffc928)}
+#rRev a{margin-right:6px}
+@media(max-width:520px){.rv{padding:0 7px;font-size:12px}}
+/* Meu lab */
+.ml{text-decoration:underline dotted #e0a800 2px;text-underline-offset:3px}
+.mlc{background:#ffc928;color:#3a2c00;border-radius:10px;padding:0 7px;font-size:13px;font-weight:700}
+#ml{position:fixed;top:0;right:0;bottom:0;z-index:46;width:min(470px,100%);background:var(--pn);border-left:2px solid #e0a800;box-shadow:-8px 0 30px #0004;display:flex;flex-direction:column;transform:translateX(105%);transition:transform .22s}
+#ml.show{transform:none}
+#ml .lh{display:flex;gap:8px;align-items:center;padding:10px 12px 10px 16px;border-bottom:1px solid var(--ln)}
+#ml .lh b{flex:1;font-size:17px}
+#ml .lh small{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+#ml .lbd{overflow-y:auto;padding:8px 16px 24px;flex:1}
+#ml h4{margin:16px 0 6px;font-size:15px}
+#ml label{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:8px;align-items:center;margin:5px 0;font-size:14px}
+#ml input{min-height:40px;font:16px "Geist Mono",monospace;padding:0 10px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink)}
+#ml input:not(:placeholder-shown){border-color:#e0a800;background:light-dark(#fff8d6,#2e2810)}
+#ml .cm{color:var(--mut);font-size:14px}
+#ml .lf{padding:10px 16px;border-top:1px solid var(--ln);display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:520px){#ml label{grid-template-columns:1fr}}
+#ml .dica{margin:0 0 6px;font-size:13px;color:light-dark(#8a6500,#ffc928)}
+/* ===== HOME (status, busca, Partes, guias) ===== */
+#rRev{display:none}
+#home{display:grid;grid-template-columns:1.45fr 1fr;gap:14px;margin-top:14px}
+.hc{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:16px 18px}
+.hside{display:grid;gap:14px;align-content:start}
+.hbig{display:flex;gap:20px;align-items:center}
+#hRing{width:132px;height:132px;flex:none}
+#hRing circle{fill:none;stroke-width:13}
+#hRing .r0{stroke:var(--pn2)}#hRing .r1{stroke:var(--or);stroke-linecap:round;stroke-dasharray:314.16;stroke-dashoffset:314.16;transform:rotate(-90deg);transform-origin:60px 60px;transition:stroke-dashoffset .5s}
+#hRing text{text-anchor:middle;fill:var(--ink);font:700 25px Geist,sans-serif}
+#hRing text.rs{font:11px "Geist Mono",monospace;fill:var(--mut)}
+#home #read{display:block;margin:0}
+#home #read .nx{font-size:15px;margin-top:4px}
+.hlast{color:var(--mut);font-size:14px;margin-top:2px}
+.hgo{margin-top:10px;min-height:48px;font-size:16px;max-width:100%;white-space:normal;text-align:left}
+.hsrch{display:flex;align-items:center;gap:10px;border:2px solid var(--ink);border-radius:10px;padding:0 14px;min-height:52px;background:var(--pn2);margin-top:16px;cursor:text}
+.hsrch input{flex:1;border:0;background:none;font:16px Geist,sans-serif;color:var(--ink);outline:none;min-width:0}
+.hsrch kbd{font:12px "Geist Mono",monospace;border:1px solid var(--ln);border-radius:4px;padding:1px 6px;color:var(--mut)}
+.hhint{color:var(--mut);font-size:13px;margin-top:6px}
+.hhint button{background:none;border:0;padding:0 4px;color:var(--or2);font:600 13px "Geist Mono",monospace;text-decoration:underline;cursor:pointer}
+.hc h3{margin:0 0 6px;font:600 13px Geist,sans-serif;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+#hRev ul{margin:0;padding:0;list-style:none;font-size:14px;max-height:180px;overflow:auto}
+#hRev li{border-top:1px dashed var(--ln)}#hRev li:first-child{border-top:0}
+#hRev a{display:block;padding:5px 0;color:var(--ink);text-decoration:none}#hRev a:hover{color:var(--or2)}
+#hRev a::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#f5c400;margin-right:8px}
+#hRev .vz{color:var(--mut);font-size:14px}
+.hst{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hst .v{font:700 30px/1.1 Geist,sans-serif}.hst .v small{font-size:15px;color:var(--mut);font-weight:500}
+.hst p{margin:2px 0 0;color:var(--mut);font-size:13px}
+.hst:empty{display:none}
+.hsec{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin:28px 0 4px}
+.hsec h2{margin:0;font-size:22px}.hsec>span{color:var(--mut);font-size:14px}
+#hTr{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;align-items:center}
+#hTr em{font-style:normal;color:var(--mut);font-size:13px;margin-right:2px}
+#hTr button{padding:5px 12px;border-radius:999px;border:1px solid var(--ln);background:var(--pn);color:var(--ink);font:14px Geist,sans-serif;cursor:pointer}
+#hTr button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#hParts,#hGuias,#hChal{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:12px}
+.hp{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+.hp:hover{border-color:var(--ink)}
+.hp.cur{border:2px solid var(--or);padding:13px}
+.hp.fora{opacity:.42}
+.hp .hh{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.hp .num{font:600 12px "Geist Mono",monospace;color:var(--or2);text-transform:uppercase}
+.hp .ht{font-weight:700;font-size:16px;line-height:1.25}
+.hmini{background:var(--pn2);border-radius:6px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px;padding:7px 6px;min-height:38px}
+.hmini i{font:600 10.5px "Geist Mono",monospace;font-style:normal;background:var(--pn);border:1px solid var(--ln);border-radius:4px;padding:2px 5px}
+.hmini i.on{background:var(--or);border-color:var(--or);color:#fff}
+.hmini b{color:var(--or);font-size:11px}
+.hbar{height:6px;background:var(--pn2);border-radius:3px;overflow:hidden}.hbar i{display:block;height:100%;background:var(--or)}
+.hp.feita .hbar i{background:var(--ok)}
+.hft{display:flex;gap:6px;flex-wrap:wrap}
+.hchip{font:600 11px "Geist Mono",monospace;padding:2px 6px;border-radius:4px;background:var(--pn2);color:var(--mut)}
+.hchip.ok{color:var(--ok)}.hchip.rv{color:#a77a00}.hchip.q{color:var(--or2)}
+.hg .ic{font-size:26px;line-height:1}.hg small{color:var(--mut);font-size:13px}
+.hdown{margin-top:26px;border-top:2px dashed var(--ln);padding-top:10px;color:var(--mut);font-size:14px;text-align:center}
+.parte.fora{opacity:.55}
+#scale button.fora{opacity:.35}
+@media(max-width:860px){#home{grid-template-columns:1fr}#hTr{margin-left:0}}
+@media(max-width:520px){.hbig{gap:12px}#hRing{width:96px;height:96px}}
+#il .tg.tc{color:var(--ok);border-color:var(--ok)}
+/* ===== MAPA DA PARTE, QUIZ E DESAFIOS (qz.js) ===== */
+.pmap{border:1px solid var(--ln);border-radius:10px;background:var(--pn);padding:12px 14px;margin:12px 0 16px}
+.pmap .pml{display:block;font:600 11px "Geist Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:8px}
+.pmn{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pmn i{font:600 14px "Geist Mono",monospace;font-style:normal;padding:8px 12px;border:1px solid var(--ln);border-radius:8px;background:var(--pn2);color:var(--ink)}
+.pmn i.on{background:var(--or);border-color:var(--or);color:#fff}
+.pmn b{color:var(--or);font-weight:700}
+.qz{border:1px solid var(--or);border-radius:10px;margin:16px 0 8px;background:var(--pn);overflow:hidden}
+.qzh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--ln);font-weight:700}
+.qzh .qzs{font:600 12px "Geist Mono",monospace;color:var(--or2);margin-right:auto}
+.qzh .qzr{min-height:34px;padding:4px 12px;font-size:13px}
+.qzq{padding:10px 14px 4px;border-bottom:1px dashed var(--ln)}
+.qzq:last-child{border-bottom:0;padding-bottom:12px}
+.qzt{margin:0 0 8px;font-weight:600}
+.qzo{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.qzo button{display:flex;gap:8px;align-items:flex-start;text-align:left;font:inherit;font-size:14px;color:var(--ink);background:var(--pn2);border:1px solid var(--ln);border-radius:8px;padding:8px 10px;min-height:44px;cursor:pointer}
+.qzo button span{font:700 12px "Geist Mono",monospace;color:var(--mut);padding-top:2px}
+.qzo button:not(:disabled):hover{border-color:var(--or)}
+.qzo button:disabled{cursor:default;opacity:.6}
+.qzo button.ok{opacity:1;border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--pn2))}
+.qzo button.no{opacity:1;border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--pn2))}
+.qzw{margin:8px 0 6px;font-size:14px;color:var(--mut)}
+.qzw:empty{display:none}
+.qzw b{color:var(--ink)}
+.dsq{border-left:3px solid var(--bad);background:var(--pn2);border-radius:0 8px 8px 0;padding:6px 12px;margin:8px 0}
+.dsq .dsk{margin:4px 0;font-weight:700;color:var(--bad)}
+details.dsd{border:1px solid var(--ln);border-radius:8px;margin:8px 0;background:var(--pn)}
+details.dsd>summary{padding:8px 12px;cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+details.dsd>p,details.dsd>.cmd,details.dsd>pre{margin:4px 12px 10px}
+details.dso{border-color:var(--ok)}
+details.dso>summary{color:var(--ok)}
+.dsl{font-size:14px}.dsl b{color:var(--or2)}
+.dsr{font-size:13px;color:var(--mut)}
+@media (max-width:640px){.qzo{grid-template-columns:1fr}}
+/* ===== GLOSSARIO, CRIANCA E "COMO PENSAR" DOS GUIAS (gl.js) ===== */
+.gl{text-decoration:underline dotted var(--or);text-decoration-thickness:1.5px;text-underline-offset:3px;cursor:help}
+.gl:focus-visible{outline:2px solid var(--or);outline-offset:2px;border-radius:2px}
+#glb{position:fixed;z-index:80;display:none;background:var(--pn);color:var(--ink);border:1px solid var(--or);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.45;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#glb.on{display:block}
+#glb b{display:block;font:700 13px "Geist Mono",monospace;color:var(--or2);margin-bottom:4px}
+#glb a{display:block;margin-top:6px;font-size:12px;color:var(--or2)}
+details.kid{border:1px solid var(--ln);border-left:3px solid #e6a700;border-radius:0 8px 8px 0;background:var(--pn2);margin:4px 0 12px}
+details.kid>summary{padding:8px 12px;cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
+details.kid>p{margin:0 12px 10px;font-size:16px;line-height:1.6}
+details.gi{border:1px solid var(--or);border-radius:10px;background:var(--pn);margin:12px 0 18px}
+details.gi>summary{padding:12px 14px;font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}
+details.gi>div{padding:0 16px 14px}
+details.gi h4{margin:16px 0 6px;color:var(--or2)}
+details.gi .er{color:var(--bad);font-weight:600}
+.gflow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 10px}
+.gflow i{font-style:normal;font:600 13px "Geist Mono",monospace;padding:8px 10px;border:1px solid var(--ln);border-radius:8px;background:var(--pn2)}
+.gflow i.on{background:var(--or);border-color:var(--or);color:#fff}
+.gflow b{font:600 12px "Geist Mono",monospace;color:var(--or)}
+.glg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-top:12px}
+.glg .lxcard{margin:0}
+.glg .lxcard:target{outline:2px solid var(--or)}
+.hzr{margin:10px 0 0 8px;min-height:48px;font-size:14px;color:var(--mut)}
+.hzr:hover{color:var(--bad);border-color:var(--bad)}
+/* ===== MODO ESTUDO: caixa irma do "Arquivo completo" ===== */
+details.est{border-color:var(--ok)}
+details.est>summary::before{content:"Estudo";background:var(--ok)}
+
+.hxp:hover{color:var(--ink);border-color:var(--ink)}
+
+/* Parei aqui: botao 📍 na etapa e marcador verde-azulado */
+.pa{flex:none;min-height:36px;padding:0 8px;border:1px solid var(--ln);background:none;border-radius:8px;font-size:15px;opacity:.55}
+.pa:hover{opacity:1;border-color:#1593b8}
+.etapa.parei{border-color:#1593b8;box-shadow:inset 4px 0 0 #1593b8}
+.etapa.parei .pa{opacity:1;background:#d6f3fb;border-color:#1593b8}
+.hpa{margin-top:6px;border-color:#1593b8}
+.hpa[hidden]{display:none}

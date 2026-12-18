@@ -1,0 +1,123 @@
+<section class="parte" id="p6" data-n="Part 6" data-s="EDGE">
+<h2>EDGE: Nginx, DNS and HTTPS</h2>
+<p class="lead">The waiter goes out to the dining room. First the name (DNS) points to it, then it gets the padlock (Let's Encrypt) and starts taking orders to the right kitchen.</p>
+
+<article class="etapa" id="e6-1" data-m="Reading">
+<h3>Step 6.1 · How a request reaches the site</h3>
+<div class="diag"><svg viewBox="0 0 920 200" width="920" role="img" aria-label="Request path"><style>.eb6{fill:var(--pn2);stroke:var(--ink);stroke-width:1.5}.et6{fill:var(--ink);font:600 14px Geist,sans-serif}.es6{fill:var(--mut);font:12px "Geist Mono",monospace}.ea6{stroke:#ff4f00;stroke-width:2.5;marker-end:url(#ea6)}</style><defs><marker id="ea6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff4f00"/></marker></defs>
+<rect class="eb6" x="5" y="70" width="130" height="70" rx="8"/><text class="et6" x="18" y="100">Browser</text><text class="es6" x="18" y="120">gamepage...</text>
+<rect class="eb6" x="150" y="5" width="200" height="58" rx="8"/><text class="et6" x="164" y="29">1 DNS</text><text class="es6" x="164" y="48">name → EDGE IP</text>
+<rect class="eb6" x="270" y="70" width="230" height="95" rx="8"/><text class="et6" x="284" y="98">2 SRV-EDGE · Nginx</text><text class="es6" x="284" y="120">TLS (padlock) · headers</text><text class="es6" x="284" y="140">Entra on marked routes</text>
+<rect class="eb6" x="580" y="70" width="140" height="70" rx="8"/><text class="et6" x="594" y="100">3 Apache</text><text class="es6" x="594" y="120">ServerName</text>
+<rect class="eb6" x="770" y="70" width="140" height="70" rx="8"/><text class="et6" x="784" y="100">4 MariaDB</text><text class="es6" x="784" y="120">3306</text>
+<line class="ea6" x1="80" y1="68" x2="146" y2="48"/><line class="ea6" x1="135" y1="105" x2="266" y2="105"/><line class="ea6" x1="500" y1="105" x2="576" y2="105"/><line class="ea6" x1="720" y1="105" x2="766" y2="105"/>
+<text class="es6" x="150" y="98">443 HTTPS</text><text class="es6" x="538" y="188" text-anchor="middle">80 internal HTTP</text>
+</svg></div>
+<details class="aula"><summary>DNS, TLS and reverse proxy in plain language</summary><div>
+<p><b>DNS</b> is the phone book: the <b>A</b> record says "gamepage.gobirudo.online lives at IP X". The <b>TTL</b> is how long others may keep the answer in cache (300 = 5 min; low helps while you are changing things).</p>
+<p><b>TLS</b> (the "S" in HTTPS) does two things: it <b>proves the identity</b> of the site (the certificate, signed by an authority the browser trusts) and it <b>encrypts</b> the conversation. <b>Let's Encrypt</b> issues free 90-day certificates. To prove the domain is yours, it asks for a file at <code>http://your-domain/.well-known/acme-challenge/...</code> (the <b>HTTP-01</b> challenge). That is why DNS must point to EDGE <b>first</b>, and port 80 must be open.</p>
+<p>A <b>reverse proxy</b> is the waiter: the customer only talks to it; it talks to the kitchen. Advantages: one single place for HTTPS, security headers, rate limiting and login; the kitchen never shows up on the internet.</p>
+</div></details>
+</article>
+
+<article class="etapa" id="e6-2" data-m="Domain panel">
+<h3>Step 6.2 · DNS: the 4 names pointing to EDGE</h3>
+<p>In the registrar panel for <code>gobirudo.online</code>, create (or change) 4 <b>A</b> records with the <b>public IP of SRV-EDGE</b> and TTL 300: <code>gamepage</code>, <code>financeiro</code>, <code>dev-gamepage</code>, <code>dev-financeiro</code>.</p>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>for n in gamepage financeiro dev-gamepage dev-financeiro; do echo -n "$n -&gt; "; dig +short $n.gobirudo.online; done
+dig +short @1.1.1.1 gamepage.gobirudo.online</code></pre>
+<div class="ler"><b>How to read:</b> each name should show the EDGE IP. The second command asks a public server directly (Cloudflare) and ignores your network's cache. Empty = record not created or still propagating. <b>Only move on when all 4 show up</b>: the certbot in the next step asks for a certificate for all of them.</div></div>
+<div class="porque"><b>Why the DEV ones already now:</b> the <code>sites</code> list has all 4, and the nginx role asks for a certificate for all of them. In the previous lab the DEV DNS was left for later and curl came back empty.</div>
+<div class="pau">
+<div class="t real"><p class="s">curl comes back empty / "Could not resolve host"</p><p><b>Cause:</b> the record does not exist (it was skipped) or there is a typo in the name.</p><pre><code>dig dev-gamepage.gobirudo.online</code></pre><p><b>How to read:</b> in the <code>ANSWER SECTION</code> there must be an <code>A IP</code> line. <code>status: NXDOMAIN</code> = the name does not exist in DNS.</p></div>
+<div class="t"><p class="s">dig shows the old IP (from the destroyed lab)</p><p><b>Cause:</b> the EDGE public IP changed when you recreated the VM, and the cache still holds the old one.</p><p><b>Fix:</b> check the record in the panel and wait for the TTL. To avoid depending on this: in the portal, create <code>PIP-SRV-EDGE</code> as <b>Static</b> (it only goes away if you delete the resource).</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e6-3" data-m="SRV-MGMT">
+<h3>Step 6.3 · The nginx role</h3>
+<p>For each site in the <code>sites</code> list (in <code>group_vars/all/vars.yml</code>): creates port 80 (only the certbot challenge and a redirect to HTTPS), requests the certificate if it does not exist yet, creates port 443 with security headers, Entra login on the marked routes and forwarding to the environment's backend.</p>
+<!--FILE:ansible/roles/nginx/tasks/main.yml-->
+<!--FILE:ansible/roles/nginx/handlers/main.yml-->
+<table class="stack"><thead><tr><th>Config line</th><th>What it protects</th></tr></thead><tbody>
+<tr><td><code>Strict-Transport-Security</code> (HSTS)</td><td>The browser uses only HTTPS on this domain for 1 year, even if someone types http.</td></tr>
+<tr><td><code>X-Content-Type-Options nosniff</code></td><td>The browser does not "guess" the file type (avoids running a script disguised as an image).</td></tr>
+<tr><td><code>X-Frame-Options SAMEORIGIN</code></td><td>Another site cannot open yours inside an iframe (clickjacking).</td></tr>
+<tr><td><code>Referrer-Policy</code></td><td>An external link does not carry the page's full path.</td></tr>
+<tr><td><code>proxy_hide_header X-Powered-By</code> and <code>server_tokens off</code></td><td>Does not announce PHP and Nginx versions to bots.</td></tr>
+<tr><td><code>limit_req</code> on login pages</td><td>At most 10 attempts per minute per IP: slows down brute force.</td></tr>
+<tr><td>handler <code>nginx -t &amp;&amp; systemctl reload</code></td><td>A broken config is never applied; reload swaps it without dropping connections.</td></tr>
+</tbody></table>
+</article>
+
+<article class="etapa" id="e6-4" data-m="SRV-MGMT">
+<h3>Step 6.4 · Entra: you can skip it for now</h3>
+<p>The Microsoft login (the <code>oauth2proxy</code> role) is only created in <a href="#e9-6">Step 9.6</a>. <b>If you have not done Part 9 yet, skip this step</b>: the EDGE play you just created has only the <code>nginx</code> role, and the sites open normally over HTTPS. The routes behind the "Sign in with Microsoft" button (<code>/entra</code>, <code>/admin/entra</code>) only start working after Part 9; the username and password login already works.</p>
+<p>Already have the Entra app and the <code>oauth2proxy</code> role (rebuilding the lab)? Then check the IDs and secrets before plugging the role into the play (Step 9.6):</p>
+<div class="cmd"><div class="lab">SRV-MGMT, in ~/devops-lab-azure/ansible</div><pre><code>grep -n "entra_" inventories/group_vars/all/vars.yml
+ansible-vault view inventories/group_vars/all/vault.yml | cut -d: -f1 | grep oauth2</code></pre>
+<div class="ler"><b>You should see:</b> <code>entra_tenant_id</code>, <code>entra_client_id</code> with values (not <code>COLE_O_...</code>) and the two <code>vault_oauth2_...</code> variables.</div></div>
+</article>
+
+<article class="etapa" id="e6-5" data-m="SRV-MGMT">
+<h3>Step 6.5 · Bring EDGE up with HTTPS</h3>
+<div class="cmd"><div class="lab">SRV-MGMT, in ~/devops-lab-azure/ansible</div><pre><code>ansible-playbook playbooks/site.yml --limit edge
+curl -sI https://gamepage.gobirudo.online | head -1
+curl -s https://gamepage.gobirudo.online/health
+curl -sI https://financeiro.gobirudo.online/login | head -1</code></pre>
+<div class="ler"><b>How to read:</b> RECAP with <code>failed=0</code>. Then <code>HTTP/2 200</code>, the health JSON and <code>HTTP/2 200</code>. In the browser, the 2 production sites with a padlock. The DEV ones answer <b>502</b> until Part 7 (the DEV kitchen does not exist yet): expected.</div></div>
+<div class="cmd"><div class="lab">Check the padlock and the headers</div><pre><code>curl -sI https://gamepage.gobirudo.online | grep -iE "strict|x-frame|x-content|referrer|server"
+ssh labadmin@SRV-EDGE "sudo certbot certificates" | grep -E "Domains|Expiry"
+ssh labadmin@SRV-EDGE "sudo certbot renew --dry-run" | tail -3</code></pre>
+<div class="ler"><b>How to read:</b> the 4 security headers show up and <code>server: nginx</code> without a version number. <code>certificates</code> lists each domain with its <code>Expiry Date</code> (90 days). <code>--dry-run</code> simulates the renewal: <code>Congratulations, all simulated renewals succeeded</code> = automatic renewal (the certbot timer) will work.</div></div>
+<div class="pau">
+<div class="t"><p class="s">certbot: "Timeout during connect" / "unauthorized"</p><p><b>Cause:</b> Let's Encrypt could not reach <code>http://domain/.well-known/...</code>: DNS pointing wrong or port 80 closed on NSG-SRV-EDGE.</p><pre><code>dig +short gamepage.gobirudo.online
+curl -sI http://gamepage.gobirudo.online/.well-known/acme-challenge/teste | head -1</code></pre><p><b>How to read:</b> curl should give <code>404</code> (it reached Nginx, the file does not exist: great). Timeout = NSG/wrong IP.</p></div>
+<div class="t"><p class="s">too many certificates already issued</p><p><b>Cause:</b> Let's Encrypt limit (5 identical certificates per week). It happens when you destroy and redo the lab many times.</p><p><b>Fix:</b> wait, or for tests use <code>--staging</code> on certbot (untrusted certificate, no limit). In real production, back up <code>/etc/letsencrypt</code>.</p></div>
+<div class="t real"><p class="s">504 Gateway Timeout</p><p><b>Cause:</b> EDGE cannot reach the backend's port 80 (APP NSG).</p><pre><code>ssh labadmin@SRV-EDGE "nc -zv -w3 SRV-APP 80"
+ssh labadmin@SRV-EDGE "sudo tail -5 /var/log/nginx/error.log"</code></pre><p><b>How to read:</b> <code>upstream timed out</code> in the log = network/NSG. <code>connect() failed (111: Connection refused)</code> = it arrived, but Apache is stopped.</p></div>
+<div class="t"><p class="s">502 Bad Gateway</p><p><b>Cause:</b> the backend refused or closed the connection: Apache stopped, or VM turned off (DEV with auto-shutdown).</p><p>Same diagnosis as the line above; on the backend, <code>systemctl status apache2</code>.</p></div>
+<div class="t"><p class="s">nginx: [emerg] host not found in upstream "SRV-DEV-APP"</p><p><b>Cause:</b> EDGE's <code>/etc/hosts</code> does not have the name (the common role has not run on it yet).</p><pre><code>ansible-playbook playbooks/site.yml --limit edge</code></pre><p>The common play comes first and writes <code>/etc/hosts</code>.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e6-6" data-m="SRV-MGMT">
+<h3>Step 6.6 · Run everything again and commit</h3>
+<div class="cmd"><div class="lab">SRV-MGMT, in ~/devops-lab-azure/ansible</div><pre><code>ansible-playbook playbooks/site.yml --limit prd
+cd ~/devops-lab-azure
+git status</code></pre>
+<div class="ler"><b>You should see:</b> <code>changed=0</code> (or close) on all PRD VMs: the whole production matches the code. If <code>git status</code> shows something you changed (keys in vars.yml), do the Part 4 cycle on a <code>feature/</code> branch with a PR.</div></div>
+</article>
+
+<article class="etapa" id="e6-7" data-m="SRV-MGMT">
+<h3>Step 6.7 · (Optional) Visits panel: stats.gobirudo.online</h3>
+<div class="porque"><b>Optional, you can skip it.</b> It is not part of the lab core. It is a panel (GoAccess) that counts each site's visits from the Nginx log and opens at <code>stats.gobirudo.online</code>, behind the Microsoft login. Do it <b>after Part 9</b> (it needs Entra), and only if you want the extra.</div>
+<p><b>6.7.1 DNS first.</b> Nginx asks for a certificate for <code>stats</code> as soon as the site joins the list: if the name does not exist in DNS, certbot fails with <code>NXDOMAIN</code>. In the registrar panel, create the <b>A</b> record <code>stats</code> with SRV-EDGE's public IP (TTL 300) and check:</p>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>dig +short stats.gobirudo.online</code></pre>
+<div class="ler"><b>You should see:</b> the EDGE IP. Empty = not propagated yet: wait.</div></div>
+<p><b>6.7.2 The role.</b> Create the 3 files below; the first box (tasks) also plugs the role into the EDGE play and adds the <code>stats</code> site to the <code>sites</code> list.</p>
+<!--FILE:ansible/roles/goaccess/tasks/main.yml-->
+<!--FILE:ansible/roles/goaccess/handlers/main.yml-->
+<!--FILE:ansible/roles/goaccess/defaults/main.yml-->
+<p><b>6.7.3 Redirect URI in Entra.</b> The <code>stats</code> site asks for login on the whole site (<code>entra: true</code> without <code>entra_rotas</code>). In <a href="#e9-2">Step 9.2</a>, also add <code>https://stats.gobirudo.online/oauth2/callback</code> to the Redirect URIs.</p>
+<p><b>6.7.4 Apply and test.</b></p>
+<div class="cmd"><div class="lab">SRV-MGMT, in ~/devops-lab-azure/ansible</div><pre><code>ansible-playbook playbooks/site.yml --limit edge
+ssh labadmin@SRV-EDGE "sudo /usr/local/bin/painel-visitas.sh; ls /var/www/stats"
+curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" https://stats.gobirudo.online/</code></pre>
+<div class="ler"><b>You should see:</b> <code>failed=0</code>; in the <code>ls</code>, <code>index.html</code> and one HTML per site; and the curl giving <code>302</code> to <code>login.microsoftonline.com</code> (the panel is protected). Visits show up after someone opens the sites; the panel refreshes every 10 min.</div></div>
+<div class="pau">
+<div class="t real"><p class="s">certbot: NXDOMAIN for stats.gobirudo.online</p><p><b>Cause:</b> the <code>stats</code> A record does not exist (6.7.1 was skipped).</p><pre><code>dig stats.gobirudo.online</code></pre><p>Create the A record at the registrar, wait for it to answer and run the EDGE deploy again.</p></div>
+<div class="t"><p class="s">stats opens without asking for login</p><p><b>Cause:</b> the <code>stats</code> line has no <code>entra: true</code>. The panel shows visitor IPs: do not leave it public.</p><pre><code>grep -n "nome: stats" inventories/group_vars/all/vars.yml</code></pre></div>
+<div class="t"><p class="s">502 on stats</p><p><b>Cause:</b> the panel's local server (127.0.0.1:8090) does not exist: the goaccess role did not run, or the login (Part 9) has not been done yet.</p><pre><code>ssh labadmin@SRV-EDGE "ss -tlnp | grep 8090"</code></pre></div>
+</div>
+</article>
+
+<article class="etapa" id="e6-r" data-m="Review">
+<h3>Part 6 review · Interview</h3>
+<details class="q"><summary>How does Let's Encrypt validate the domain?</summary><p>In the HTTP-01 challenge it fetches a file at /.well-known/acme-challenge on the domain, proving you control the server the DNS points to.</p></details>
+<details class="q"><summary>Difference between 502 and 504?</summary><p>502 is an invalid or refused response from the backend; 504 is a backend that did not answer in time.</p></details>
+<details class="q"><summary>What is HSTS?</summary><p>A header that forces the browser to use only HTTPS on that domain for a period of time.</p></details>
+<details class="q"><summary>Why a reverse proxy in front of the application?</summary><p>It centralizes TLS, security and authentication and hides the application servers from the internet.</p></details>
+<details class="q"><summary>reload vs restart in Nginx?</summary><p>Reload applies the new config without dropping connections; restart stops and starts the process.</p></details>
+<ul class="apr"><li>A record and TTL</li><li>TLS: identity + encryption</li><li>HTTP-01 requires DNS and port 80</li><li>Security headers and what each one is for</li><li>limit_req against brute force</li><li>nginx -t before reload</li><li>502 vs 504 and where to look</li></ul>
+</article>
+</section>

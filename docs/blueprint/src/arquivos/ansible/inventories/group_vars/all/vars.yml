@@ -1,0 +1,44 @@
+# =====================================================
+# all/vars.yml - variaveis SEM segredo, valem para todos
+# Senhas NAO ficam aqui: ficam no vault.yml (criptografado)
+# =====================================================
+
+# Storage Account e container do backup (Parte 2)
+storage_account: gobirudobackupprd
+backup_container: backups
+
+# Sites que o EDGE publica (role nginx)
+# backend     = VM que atende
+# entra       = true liga o login Entra ID neste site
+# entra_rotas = ONDE o Entra pede login (lista de regex do Nginx).
+#               O resto do site fica publico e o app decide sozinho.
+#               Sem entra_rotas (ou lista vazia) = o site INTEIRO pede Entra.
+#   Hoje: so a rota do botao "Entrar com conta Microsoft" de cada app.
+#   O login normal (usuario e senha) continua aberto = plano B se o Entra cair.
+#   gamepage : '^/admin/entra(\.php)?$' = botao no /admin/login (login secreto)
+#   financeiro: '^/entra(\.php)?$'       = botao na tela de login do app
+#   O Nginx entrega ao PHP o e-mail confirmado (X-Entra-Email) e o app
+#   casa com a coluna email_entra da tabela usuarios (Admin do app).
+# PRD igual ao DEV (testado no DEV em 11/12). Cada dominio precisa do seu
+# Redirect URI no app Entra: https://<dominio>/oauth2/callback
+# "nome" e so um apelido interno (nome dos arquivos do Nginx): neutro de
+# proposito, para nao depender do subdominio que voce escolheu.
+# Painel de visitas (stats): OPCIONAL, nao entra na lista do guia. Veja a
+# Etapa 6.7 (precisa de DNS proprio antes do certbot).
+sites:
+  - { nome: games, dominio: gamepage.gobirudo.online, backend: SRV-APP, entra: true, entra_rotas: ['^/admin/entra(\.php)?$'] }
+  - { nome: finops, dominio: financeiro.gobirudo.online, backend: SRV-APP, entra: true, entra_rotas: ['^/entra(\.php)?$'] }
+  - { nome: dev-games, dominio: dev-gamepage.gobirudo.online, backend: SRV-DEV-APP, entra: true, entra_rotas: ['^/admin/entra(\.php)?$'] }
+  - { nome: dev-finops, dominio: dev-financeiro.gobirudo.online, backend: SRV-DEV-APP, entra: true, entra_rotas: ['^/entra(\.php)?$'] }
+
+# Chave do MGMT (Ansible e Jenkins)
+chave_mgmt: "ssh-ed25519 AAAAC3NzaFALSOtroquePelaSuaChaveDoMGMT ansible@SRV-MGMT"
+
+# Chave do PC do Juan (login de admin)
+chave_pc: "ssh-ed25519 AAAAC3NzaFALSOtroquePelaSuaChaveDoPC juan-casa"
+
+# Login Entra ID (oauth2-proxy no EDGE) - IDs nao sao segredo
+entra_tenant_id: "00000000-FALSO-0000-0000-000000000000"
+entra_client_id: "11111111-FALSO-1111-1111-111111111111"
+# Versao do oauth2-proxy (github.com/oauth2-proxy/oauth2-proxy/releases)
+oauth2_versao: "v7.15.6"

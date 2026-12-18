@@ -1,0 +1,74 @@
+<section class="parte" id="p0" data-n="Part 0" data-s="Prep">
+<h2>Before you start</h2>
+<p class="lead">Three short steps: how to use this guide, the map of what you will build and your SSH key. Without them, nothing else moves.</p>
+
+<article class="etapa" id="e0-1" data-m="Browser">
+<h3>Step 0.1 · How to use this guide</h3>
+<table class="stack"><thead><tr><th>You see</th><th>It means</th></tr></thead><tbody>
+<tr><td><span class="mq">SRV-MGMT</span></td><td>Which machine to run it on. Before pasting, check the name in the prompt: <code>labadmin@SRV-MGMT:~$</code>. Wrong tab is the most common mistake in the lab.</td></tr>
+<tr><td><span class="mq pc">Portal</span></td><td>Clicks in <code>portal.azure.com</code>. Azure is <b>portal only</b>, no az CLI.</td></tr>
+<tr><td>Lesson (dashed box)</td><td>Deep study: what it is, why this way, analogy, interview line. Optional on the 1st pass, mandatory on the 2nd.</td></tr>
+<tr><td>Broke?</td><td>Errors for that step: <b>it happened</b> (you lived it) or <b>likely</b>. Each has cause, diagnostic command and fix.</td></tr>
+<tr><td>← Back</td><td>Jumped through the index or a link? It takes you back to where you were.</td></tr>
+</tbody></table>
+<div class="porque"><b>House rules.</b> Editor <code>micro</code>: <b>Ctrl+S</b> saves, <b>Ctrl+Q</b> quits, paste = <b>Shift+Insert</b> (Ctrl+V duplicates in the browser terminal). Every secret in this guide is <b>FAKE</b> and marked that way: swap in yours, never paste the real one in chat or on GitHub. Ansible always runs from inside <code>~/devops-lab-azure/ansible</code>.</div>
+<div class="porque"><b>Pace.</b> 1st pass: make it work. 2nd pass: open the Lessons and answer each Part's interview questions without looking.</div>
+</article>
+
+<article class="etapa" id="e0-2" data-m="Reading">
+<h3>Step 0.2 · The map: what you will build</h3>
+<div class="diag"><svg viewBox="0 0 900 300" width="900" role="img" aria-label="Lab map">
+<style>.bx{fill:var(--pn2);stroke:var(--ink);stroke-width:1.5}.vn{fill:none;stroke:var(--mut);stroke-dasharray:5 4}.tx{fill:var(--ink);font:600 14px Geist,sans-serif}.sm{fill:var(--mut);font:12px "Geist Mono",monospace}.ar{stroke:var(--or);stroke-width:2.5;fill:none;marker-end:url(#ah)}</style>
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff4f00"/></marker></defs>
+<text class="tx" x="12" y="150">Internet</text>
+<path class="ar" d="M80 145 H150"/>
+<rect class="vn" x="150" y="20" width="230" height="260" rx="10"/><text class="sm" x="160" y="40">RG-001 · VNET-001 10.10</text>
+<rect class="bx" x="170" y="60" width="190" height="80" rx="8"/><text class="tx" x="182" y="88">SRV-EDGE .5</text><text class="sm" x="182" y="108">Nginx · HTTPS</text><text class="sm" x="182" y="126">oauth2-proxy (Entra)</text>
+<rect class="bx" x="170" y="170" width="190" height="90" rx="8"/><text class="tx" x="182" y="198">SRV-MGMT .4</text><text class="sm" x="182" y="218">Ansible · Git</text><text class="sm" x="182" y="236">Jenkins (tunnel 8080)</text>
+<rect class="vn" x="440" y="20" width="210" height="125" rx="10"/><text class="sm" x="450" y="40">RG-002 · VNET-002 10.20 · PRD</text>
+<rect class="bx" x="455" y="55" width="85" height="75" rx="8"/><text class="tx" x="464" y="85">SRV-APP</text><text class="sm" x="464" y="105">.4 PHP</text>
+<rect class="bx" x="552" y="55" width="85" height="75" rx="8"/><text class="tx" x="561" y="85">SRV-DB</text><text class="sm" x="561" y="105">.5 MariaDB</text>
+<rect class="vn" x="440" y="160" width="210" height="120" rx="10"/><text class="sm" x="450" y="180">RG-004 · VNET-004 10.40 · DEV</text>
+<rect class="bx" x="455" y="192" width="85" height="75" rx="8"/><text class="tx" x="462" y="222">DEV-APP</text><text class="sm" x="462" y="242">.4</text>
+<rect class="bx" x="552" y="192" width="85" height="75" rx="8"/><text class="tx" x="561" y="222">DEV-DB</text><text class="sm" x="561" y="242">.5</text>
+<path class="ar" d="M360 100 H452"/><path class="ar" d="M360 115 C400 140 410 220 452 228"/>
+<rect class="bx" x="710" y="55" width="175" height="75" rx="8"/><text class="tx" x="722" y="85">RG-006 Storage</text><text class="sm" x="722" y="105">Blob · backups</text>
+<path class="ar" d="M640 92 H706"/>
+<rect class="bx" x="710" y="192" width="175" height="75" rx="8"/><text class="tx" x="722" y="222">GitHub</text><text class="sm" x="722" y="242">devops-lab-azure</text>
+<path class="ar" d="M708 228 C600 300 420 300 362 238"/>
+</svg></div>
+<table class="stack"><thead><tr><th>RG</th><th>VNet / Subnet</th><th>VMs</th><th>Role</th></tr></thead><tbody>
+<tr><td>RG-001</td><td>VNET-001 10.10.0.0/16 · SUBNET-001 10.10.1.0/24</td><td>SRV-MGMT .4 · SRV-EDGE .5</td><td>Storeroom and waiter (the only ones with a public IP)</td></tr>
+<tr><td>RG-002</td><td>VNET-002 10.20.0.0/16 · SUBNET-002 10.20.1.0/24</td><td>SRV-APP .4 · SRV-DB .5</td><td>Production</td></tr>
+<tr><td>RG-004</td><td>VNET-004 10.40.0.0/16 · SUBNET-004 10.40.1.0/24</td><td>SRV-DEV-APP .4 · SRV-DEV-DB .5</td><td>Development</td></tr>
+<tr><td>RG-006</td><td>no network</td><td>Storage <code>gobirudobackupprd</code></td><td>Backups (Blob)</td></tr>
+<tr><td>RG-003 / RG-005</td><td>10.30 / 10.50</td><td>Guacamole, Windows, SecOps</td><td>Optional (end of the guide)</td></tr>
+</tbody></table>
+<p>NSG: one per VM, named <code>NSG-</code> + VM (e.g. <code>NSG-SRV-APP</code>). Domains: <code>gamepage</code> and <code>financeiro</code> in PRD, <code>dev-gamepage</code> and <code>dev-financeiro</code> in DEV, all under <code>gobirudo.online</code>.</p>
+<details class="aula"><summary>Why this architecture (and how to tell it in an interview)</summary><div>
+<div class="analog"><div><b>EDGE = waiter</b>The only one who talks to the customer (internet). The kitchen never shows up in the dining room.</div><div><b>MGMT = storeroom</b>Keeps the recipes (Git), the building manager (Ansible) and the conveyor belt (Jenkins). Only it enters the other rooms.</div><div><b>APP/DB without public IP</b>Kitchen and pantry at the back: nobody from outside gets there directly.</div><div><b>Separate DEV</b>Test kitchen. A new dish is tasted there before reaching the dining room.</div></div>
+<p><b>Interview line:</b> "I split edge, management, production and development into different networks; only the edge and the bastion have public IPs, and every change goes through Git, Jenkins and Ansible before reaching production."</p>
+</div></details>
+</article>
+
+<article class="etapa" id="e0-3" data-m="PC (PowerShell)">
+<h3>Step 0.3 · Your PC's SSH key (you logging into the VMs)</h3>
+<div class="aviso"><b>There are TWO keys in the lab, do not mix them up:</b> this one, the <b>PC</b> key (<code>juan_azure</code>), is <b>you</b> logging into the VMs. The <b>MGMT</b> key (<code>id_ed25519</code>, <a href="#e2-4">Step 2.4</a>) is <b>Ansible and Jenkins</b> logging into the other VMs. You can log in with a password in MobaXterm for now, but create this one now: the common role (Part 5) <b>turns password login off on every VM, including MGMT</b>. Without this key set up in Moba, you get locked out.</div>
+<p><b>What it is:</b> a pair. The <b>lock</b> (<code>juan_azure.pub</code>, fine to show anyone) goes on the servers. The <b>key</b> (<code>juan_azure</code>, no extension) never leaves your PC.</p>
+<div class="cmd"><div class="lab">PC PowerShell</div><pre><code>ssh-keygen -t ed25519 -f $env:USERPROFILE\.ssh\juan_azure -C "juan-casa"
+Get-Content $env:USERPROFILE\.ssh\juan_azure.pub</code></pre>
+<div class="ler"><b>How to read the output:</b> at the passphrase, just Enter twice. The <code>SHA256:...</code> and the character drawing are the <i>fingerprint</i>, not the key. <code>Get-Content</code> must show <b>one line</b>: <code>ssh-ed25519 AAAA... juan-casa</code>. Copy it to a notepad: it goes into Ansible (Part 5).</div></div>
+<p><b>Already exists?</b> If you see <code>Overwrite (y/n)?</code>, answer <b>n</b> and only run the <code>Get-Content</code> line.</p>
+<p><b>In MobaXterm:</b> in the MGMT SSH session → <i>Advanced SSH settings</i> → tick <i>Use private key</i> → point to <code>C:\Users\YOUR_USER\.ssh\juan_azure</code>. Do this before Part 5.</p>
+<p><b>Work PC:</b> repeat there with <code>-C "juan-trampo"</code>. Each PC has its own key; in Ansible both go one below the other.</p>
+<details class="aula"><summary>Public vs private key in 1 minute</summary><div>
+<p>Think of the building badge: the <b>public</b> key is your badge registration at the front desk (the server keeps it in <code>~/.ssh/authorized_keys</code>); the <b>private</b> key is the physical badge in your pocket. On connect, the server throws a challenge only the badge holder can answer. That is why the private key never travels.</p>
+<p><b>Interview:</b> "Why ed25519?" Short, fast key, safer than RSA 2048; the current OpenSSH default.</p>
+</div></details>
+<div class="pau">
+<div class="t"><p class="s">"ssh-keygen is not recognized"</p><p><b>Cause:</b> Windows OpenSSH client not installed.</p><p><b>Fix:</b> Settings → System → Optional features → OpenSSH Client → Install. Or use MobaXterm (Tools → MobaKeyGen, type Ed25519).</p></div>
+<div class="t"><p class="s">"Permission denied (publickey)" when logging into a VM</p><p><b>Cause:</b> the lock is not on the server, or you pointed to the wrong key.</p><pre><code>ssh -v -i $env:USERPROFILE\.ssh\juan_azure labadmin@IP_PUBLICO_DO_MGMT</code></pre><p><b>How to read:</b> look for <code>Offering public key</code> (which key was offered) and <code>Authentications that can continue</code>. <b>Fix:</b> locked out? Portal → VM → Help → <b>Reset password</b> (or Reset SSH public key).</p></div>
+<div class="t"><p class="s">"UNPROTECTED PRIVATE KEY FILE" / "bad permissions"</p><p><b>Cause:</b> the private key file is readable by other Windows users.</p><pre><code>icacls $env:USERPROFILE\.ssh\juan_azure /inheritance:r /grant:r "$($env:USERNAME):(R)"</code></pre></div>
+</div>
+</article>
+</section>

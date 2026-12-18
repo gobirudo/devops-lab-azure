@@ -1,0 +1,93 @@
+<section class="parte" id="p10" data-n="Parte 10" data-s="Backup">
+<h2>Backup, restore e o teste de desastre</h2>
+<p class="lead">Backup que nunca foi restaurado é só uma esperança. Aqui você dispara, confere, restaura num banco de teste, mede RTO e RPO destruindo o SRV-DB de propósito e documenta.</p>
+
+<article class="etapa" id="e10-1" data-m="Leitura">
+<h3>Etapa 10.1 · A estratégia em uma tela</h3>
+<!--FILE:ansible/roles/backup/tasks/main.yml-->
+<table class="stack"><thead><tr><th>Peça</th><th>Como está no lab</th></tr></thead><tbody>
+<tr><td>O quê</td><td><code>db_games</code>, <code>db_financas</code> (dump consistente) e a pasta de capas</td></tr>
+<tr><td>Quando</td><td>Cron todo dia às 23h (SRV-DB e SRV-APP); log em <code>/var/log/backup-gobirudo.log</code></td></tr>
+<tr><td>Para onde</td><td>Blob <code>backups/</code> com pasta por máquina; 7 dias também no disco local</td></tr>
+<tr><td>Como autentica</td><td>Managed Identity, sem senha nem chave no disco</td></tr>
+<tr><td>Proteção</td><td>Versionamento + soft delete de 14 dias + lifecycle de 30 dias</td></tr>
+</tbody></table>
+<details class="aula"><summary>RPO, RTO e a regra 3-2-1</summary><div>
+<p><b>RPO</b> (Recovery Point Objective): quanto dado você aceita perder. Backup diário às 23h = no pior caso, perde até 24 h. <b>RTO</b> (Recovery Time Objective): quanto tempo para voltar ao ar. Você vai medir o seu na 10.5.</p>
+<p><b>3-2-1:</b> 3 cópias, em 2 mídias, 1 fora do lugar. Aqui: produção, Blob com versionamento, e uma cópia no seu PC (fora da assinatura do trial).</p>
+<p><b><code>--single-transaction</code></b>: o dump lê uma "foto" consistente do banco sem travar as tabelas, para quem está usando o site não perceber.</p>
+<p><b>Analogia que você usa:</b> o Ansible reconstrói a máquina (como reinstalar e aplicar as políticas); o backup devolve os dados (como o Veeam).</p>
+</div></details>
+</article>
+
+<article class="etapa" id="e10-2" data-m="SRV-MGMT">
+<h3>Etapa 10.2 · Disparar e conferir</h3>
+<div class="cmd"><div class="lab">SRV-MGMT, em ~/devops-lab-azure/ansible</div><pre><code>ansible prd_db,prd_web -b -m shell -a "/usr/local/bin/backup-gobirudo.sh"
+ansible prd_db -b -m shell -a "az login --identity --only-show-errors &gt;/dev/null &amp;&amp; az storage blob list --account-name {{ storage_account }} --container-name backups --prefix SRV-DB/ --auth-mode login --query '[].name' -o tsv | tail -4"
+ansible prd_db,prd_web -b -m shell -a "crontab -l | grep backup"</code></pre>
+<div class="ler"><b>O que fez:</b> comandos <b>ad-hoc</b> (sem playbook) em vários servidores de uma vez; <code>-b</code> = become (root). <b>Como ler:</b> o script imprime <code>[OK] DB -&gt;</code> com o tamanho de cada dump e termina em <code>BACKUP FINALIZADO</code>. A lista mostra arquivos <code>SRV-DB/db_games_AAAA-MM-DD_HH-MM.sql.gz</code>. O cron mostra <code>0 23 * * *</code> (minuto 0, hora 23, todo dia).</div></div>
+<div class="pau">
+<div class="t"><p class="s">AuthorizationPermissionMismatch no upload</p><p>A VM perdeu o papel no storage (VM recriada = identidade nova). Refaça o IAM da <a href="#e2-5">2.5</a>.</p></div>
+<div class="t"><p class="s">O cron não roda (nenhum arquivo novo de manhã)</p><pre><code>ssh labadmin@SRV-DB "sudo tail -20 /var/log/backup-gobirudo.log"
+ssh labadmin@SRV-DB "grep CRON /var/log/syslog | tail -5"</code></pre><p><b>Como ler:</b> sem linha de CRON às 23h = a VM estava desligada (auto-shutdown antes das 23h?). Com linha mas erro no log = leia a mensagem do script.</p></div>
+<div class="t"><p class="s">Disco cheio no SRV-DB</p><pre><code>df -h /
+sudo du -sh /var/backups/gobirudo</code></pre><p>A retenção local é de 7 dias. Se o banco cresceu, baixe para 3 no script (variável <code>DIAS_LOCAL</code>) pela role.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e10-3" data-m="SRV-DB">
+<h3>Etapa 10.3 · Restore de teste (sem tocar em produção)</h3>
+<p>Do MGMT: <code>ssh labadmin@SRV-DB</code>. Confira o prompt.</p>
+<div class="cmd"><div class="lab">SRV-DB</div><pre><code>sudo az login --identity --only-show-errors &gt;/dev/null
+ULTIMO=$(sudo az storage blob list --account-name gobirudobackupprd --container-name backups --prefix SRV-DB/db_games_ --auth-mode login --query "sort_by([], &amp;properties.lastModified)[-1].name" -o tsv)
+echo $ULTIMO
+sudo az storage blob download --account-name gobirudobackupprd --container-name backups --auth-mode login --name "$ULTIMO" --file /tmp/restore.sql.gz --only-show-errors
+sudo mariadb -e "CREATE DATABASE IF NOT EXISTS db_games_restore"
+gunzip -c /tmp/restore.sql.gz | sudo mariadb db_games_restore
+sudo mariadb -e "SELECT (SELECT COUNT(*) FROM db_games.jogos) AS prod, (SELECT COUNT(*) FROM db_games_restore.jogos) AS restore"
+sudo mariadb -e "DROP DATABASE db_games_restore"
+sudo rm -f /tmp/restore.sql.gz
+exit</code></pre>
+<div class="ler"><b>O que fez:</b> achou o arquivo mais novo (a consulta <code>--query</code> ordena por data e pega o último), baixou, restaurou num banco <b>separado</b> e comparou. <b>Deve aparecer:</b> <code>prod</code> e <code>restore</code> com o mesmo número. Repita trocando <code>db_games</code> por <code>db_financas</code> e a tabela por <code>lancamentos</code> se quiser conferir o finops.</div></div>
+<div class="pau">
+<div class="t"><p class="s">echo $ULTIMO volta vazio</p><p><b>Causa:</b> prefixo errado ou nenhum backup ainda.</p><p>Rode a 10.2 primeiro e confira o nome do storage.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e10-4" data-m="Portal + PC">
+<h3>Etapa 10.4 · Lifecycle e a cópia fora da nuvem</h3>
+<p><b>Lifecycle:</b> Storage → <b>Data management → Lifecycle management</b> → Add a rule → <code>limpa-backups</code> → Base blobs: <i>More than 30 days since created</i> → <b>Delete the blob</b> → filtro de prefixo <code>backups/</code> → Add.</p>
+<p><b>Cópia no PC (semanal):</b> Storage → <b>Storage browser</b> → Blob containers → <code>backups</code> → <code>SRV-DB</code> → marque os mais novos → <b>Download</b>. Repita em <code>SRV-APP</code>. Guarde em <code>C:\backup-azure\</code>.</p>
+<div class="porque"><b>Por que a cópia no PC importa:</b> se o trial acabar ou a assinatura for bloqueada (aconteceu com a AWS), o Blob vai junto. A cópia fora da assinatura é o "1" do 3-2-1.</div>
+</article>
+
+<article class="etapa" id="e10-5" data-m="Portal + SRV-MGMT">
+<h3>Etapa 10.5 · Teste de desastre: destruir o SRV-DB e medir o RTO</h3>
+<ol>
+<li><b>Backup fresco:</b> rode a 10.2 e anote a hora (<code>date</code>). Confira que o arquivo de agora está no Blob.</li>
+<li><b>O desastre:</b> Portal → Virtual machines → <code>SRV-DB</code> → <b>Delete</b> → marque OS disk e NIC. O site passa a dar erro.</li>
+<li><b>Recriar a VM</b> como na <a href="#e2-5">2.5</a> (IP 10.20.1.5 Static, managed identity On) e dar de novo o papel no storage.</li>
+<li><b>No MGMT:</b> <code>ssh-keygen -R 10.20.1.5</code> (impressão digital nova) e depois:</li>
+</ol>
+<div class="cmd"><div class="lab">SRV-MGMT, em ~/devops-lab-azure/ansible</div><pre><code>ansible-playbook playbooks/site.yml --limit 'SRV-DB,SRV-APP'</code></pre></div>
+<ol start="5"><li>Restaure o último dump de <b>cada banco</b> como na 10.3, mas importando direto em <code>db_games</code> e <code>db_financas</code>.</li>
+<li><code>curl -s https://gamepage.gobirudo.online/health</code> → <code>"status":"ok"</code>. Anote a hora.</li></ol>
+<div class="cmd"><div class="lab">Documente (SRV-MGMT)</div><pre><code>cd ~/devops-lab-azure
+printf '# Teste de DR\n\n- Data: %s\n- Cenario: SRV-DB destruido\n- RTO medido: XX min\n- RPO: 24h (cron 23h)\n- Licoes:\n' "$(date +%F)" &gt; docs/dr.md
+micro docs/dr.md</code></pre>
+<div class="ler"><b>RTO</b> = hora do passo 6 menos a hora do passo 1. Preencha, salve e leve por PR. <b>Frase de entrevista:</b> "destruí o banco de produção de propósito e voltei em XX minutos com Ansible e backup no Blob, sem nenhuma senha em disco".</div></div>
+<div class="pau">
+<div class="t"><p class="s">O dump restaurou, mas o app dá Access denied</p><p><b>Causa:</b> o dump não leva usuários do MariaDB; a role mariadb recria. Rode o playbook (passo 4) <b>antes</b> do restore.</p></div>
+<div class="t"><p class="s">As cartas voltaram duplicadas</p><p><b>Causa:</b> a role importou os SQL de exemplo e depois você importou o dump por cima de tabelas que não foram recriadas.</p><p>Os dumps do <code>mariadb-dump</code> trazem <code>DROP TABLE</code>: confira se o arquivo é o dump e não um SQL do repo.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e10-r" data-m="Revisão">
+<h3>Revisão da Parte 10 · Entrevista</h3>
+<details class="q"><summary>RPO x RTO?</summary><p>RPO é quanto dado se pode perder; RTO é quanto tempo leva para voltar ao ar.</p></details>
+<details class="q"><summary>O que é a regra 3-2-1?</summary><p>Três cópias, em duas mídias diferentes, uma fora do local principal.</p></details>
+<details class="q"><summary>Como você sabe que o backup funciona?</summary><p>Restauro periodicamente num banco separado e comparo, e já fiz um teste de desastre medindo o RTO.</p></details>
+<details class="q"><summary>Como proteger backup contra ransomware?</summary><p>Versionamento, soft delete e, em produção, imutabilidade no storage e uma cópia isolada.</p></details>
+<ul class="apr"><li>Dump consistente com single-transaction</li><li>Cron, log e retenção local</li><li>Managed Identity no backup</li><li>Restore em banco separado</li><li>Lifecycle no Blob</li><li>RTO medido e documentado</li></ul>
+</article>
+</section>

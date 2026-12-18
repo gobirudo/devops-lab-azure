@@ -1,0 +1,352 @@
+</main>
+<button id="topo" aria-label="Voltar ao topo" title="Voltar ao topo">↑</button>
+<div id="idx" role="dialog" aria-label="Ir para o tópico"><div class="sh" id="idxSh"></div><div class="dr">
+<div class="dh"><input id="q" type="search" placeholder="Buscar: rebase, 502, vault, ssh-copy-id..." autocomplete="off"><button class="bt" id="idxX">Fechar</button></div>
+<div id="il"></div></div></div>
+<script>
+{
+const LS='bp13.done',LO='bp13.open',LR='bp13.rev';
+let done=new Set();
+try{done=new Set(JSON.parse(localStorage.getItem(LS)||'[]'))}catch(e){}
+let rev=new Set();
+try{rev=new Set(JSON.parse(localStorage.getItem(LR)||'[]'))}catch(e){}
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify([...done]));localStorage.setItem(LR,JSON.stringify([...rev]))}catch(e){}};
+const $=s=>document.querySelector(s);
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const partes=[...document.querySelectorAll('.parte')];
+const etapas=[...document.querySelectorAll('.etapa')];
+const core=etapas.filter(e=>!e.closest('.opt'));
+const stack=[];
+let cur=null;
+
+/* monta cada Parte */
+partes.forEach(p=>{
+  const h=p.querySelector(':scope>h2');
+  const lab=p.dataset.n;
+  const b=document.createElement('button');
+  b.className='ph';b.setAttribute('aria-expanded','false');
+  b.innerHTML='<span class="no">'+esc(lab)+'</span><span class="tt">'+esc(h.textContent)+'</span><span class="ct"></span><span class="ch">›</span>';
+  const body=document.createElement('div');body.className='pb';
+  h.remove();
+  while(p.firstChild)body.appendChild(p.firstChild);
+  p.append(b,body);
+  b.addEventListener('click',()=>{const o=!p.classList.contains('open');p.classList.toggle('open',o);b.setAttribute('aria-expanded',o)});
+});
+
+/* monta cada Etapa */
+etapas.forEach(e=>{
+  const h=e.querySelector(':scope>h3');
+  const eh=document.createElement('div');eh.className='eh';
+  const ck=document.createElement('button');ck.className='ck';ck.title='Marcar como feita';ck.innerHTML='<i></i>';
+  const et=document.createElement('button');et.className='et';
+  const m=e.dataset.m;
+  et.append(h);
+  if(m)et.insertAdjacentHTML('beforeend','<span class="mq'+(/PC|Portal|Navegador|GitHub/.test(m)?' pc':'')+'">'+esc(m)+'</span>');
+  const rv=document.createElement('button');rv.className='rv';rv.title='Marcar para revisar depois (fica amarela)';rv.textContent='Revisar';
+  /* Parei aqui: marca UMA etapa exata (bp13.parei) para voltar direto nela pela Home */
+  const pa=document.createElement('button');pa.className='pa';pa.textContent='📍';
+  pa.title=window.LXL==='en'?'I stopped here (one marker only)':'Parei aqui (um marcador só)';
+  pa.addEventListener('click',()=>{let v=null;try{v=localStorage.getItem('bp13.parei')}catch(x){}
+    try{v===e.id?localStorage.removeItem('bp13.parei'):localStorage.setItem('bp13.parei',e.id)}catch(x){}paint()});
+  eh.append(ck,et,rv,pa);
+  rv.addEventListener('click',()=>{rev.has(e.id)?rev.delete(e.id):rev.add(e.id);save();paint()});
+  const eb=document.createElement('div');eb.className='eb';
+  const pau=e.querySelector(':scope>.pau');
+  if(pau)pau.remove();
+  while(e.firstChild)eb.appendChild(e.firstChild);
+  const ef=document.createElement('div');ef.className='ef';
+  if(pau){
+    const pb=document.createElement('button');pb.className='bt pau-b';pb.textContent='Deu pau? ('+pau.querySelectorAll('.t').length+')';
+    pb.addEventListener('click',()=>{const s=pau.classList.toggle('show');pb.setAttribute('aria-expanded',s);if(s)pau.scrollIntoView({block:'nearest',behavior:'smooth'})});
+    ef.append(pb);
+    pau.insertAdjacentHTML('afterbegin','<h4>Troubleshoot da '+esc(h.textContent.split('·')[0].trim())+'</h4>');
+  }
+  const nx=document.createElement('button');nx.className='bt or';nx.textContent='Feita, próxima →';
+  ef.append(nx);
+  eb.append(ef);if(pau)eb.append(pau);
+  e.append(eh,eb);
+  ck.addEventListener('click',()=>{done.has(e.id)?done.delete(e.id):done.add(e.id);save();paint()});
+  et.addEventListener('click',()=>{e.classList.contains('open')?closeE(e):openE(e.id)});
+  nx.addEventListener('click',()=>{done.add(e.id);save();const i=etapas.indexOf(e);const n=etapas[i+1];paint();n?openE(n.id):closeE(e)});
+});
+
+/* botao copiar em todo bloco de codigo */
+document.querySelectorAll('main pre').forEach(pr=>{
+  let w=pr.parentElement;
+  if(!w.classList.contains('cmd')){w=document.createElement('div');w.className='cmd';pr.before(w);w.append(pr)}
+  const c=document.createElement('button');c.className='bt cp';c.textContent='Copiar';
+  c.addEventListener('click',async()=>{
+    try{await navigator.clipboard.writeText(pr.textContent);c.textContent='Copiado'}
+    catch(err){const r=document.createRange();r.selectNodeContents(pr);const s=getSelection();s.removeAllRanges();s.addRange(r);c.textContent='Selecionado: Ctrl+C'}
+    setTimeout(()=>c.textContent='Copiar',1600)});
+  w.insertBefore(c,w.firstChild);
+});
+
+function closeE(e){e.classList.remove('open');if(cur===e.id)cur=null;try{localStorage.removeItem(LO)}catch(x){}}
+function openE(id,o={}){
+  const e=document.getElementById(id);if(!e||!e.classList.contains('etapa'))return;
+  if(o.push)pushBack();
+  etapas.forEach(x=>x!==e&&x.classList.remove('open'));
+  const p=e.closest('.parte');
+  partes.forEach(x=>{const on=x===p||(x.classList.contains('open')&&x.contains(e));x.classList.toggle('open',on);x.querySelector('.ph').setAttribute('aria-expanded',on)});
+  e.classList.add('open');cur=id;
+  try{localStorage.setItem(LO,id);localStorage.setItem('bp13.last',JSON.stringify({id,t:Date.now()}))}catch(x){}
+  history.replaceState(null,'','#'+id);
+  if(o.scroll!==false)requestAnimationFrame(()=>e.scrollIntoView({block:'start'}));
+}
+function openP(id,o={}){
+  const p=document.getElementById(id);if(!p)return;
+  if(o.push)pushBack();
+  partes.forEach(x=>{x.classList.toggle('open',x===p)});
+  history.replaceState(null,'','#'+id);
+  requestAnimationFrame(()=>p.scrollIntoView({block:'start'}));
+}
+function pushBack(){stack.push({id:cur,y:scrollY});if(stack.length>40)stack.shift();paintBack()}
+function paintBack(){$('#bVolta').disabled=!stack.length;$('#nVolta').textContent=stack.length?'('+stack.length+')':''}
+$('#bVolta').addEventListener('click',()=>{
+  const s=stack.pop();paintBack();if(!s)return;
+  if(s.id)openE(s.id,{scroll:false});
+  requestAnimationFrame(()=>scrollTo(0,s.y));
+});
+const nextE=()=>(typeof alvo==='function'?alvo():core).find(e=>!done.has(e.id));
+$('#bCont').addEventListener('click',()=>{const n=nextE();if(n)openE(n.id,{push:true})});
+
+/* links internos (#e4-2, #p8) guardam a posicao para o Voltar */
+document.addEventListener('click',ev=>{
+  const a=ev.target.closest('a[href^="#"]');if(!a)return;
+  const id=a.getAttribute('href').slice(1);const t=document.getElementById(id);if(!t)return;
+  ev.preventDefault();
+  if(t.classList.contains('etapa'))openE(id,{push:true});
+  else if(t.classList.contains('parte'))openP(id,{push:true});
+  else openIn(t);
+});
+/* abre a Parte que contem o alvo (cartao dos guias, faixa) e rola ate ele */
+function openIn(t){
+  pushBack();
+  const p=t.closest('.parte')||t.nextElementSibling;
+  if(p&&p.classList.contains('parte')){p.classList.add('open');p.querySelector('.ph').setAttribute('aria-expanded',true)}
+  history.replaceState(null,'','#'+t.id);
+  requestAnimationFrame(()=>{t.scrollIntoView({block:'start'});if(t.classList.contains('lxcard')){t.classList.add('hl');setTimeout(()=>t.classList.remove('hl'),1800)}});
+}
+
+/* regua de Partes */
+const sc=$('#scale');
+sc.innerHTML=partes.map(p=>'<button data-p="'+p.id+'" class="'+(p.classList.contains('opt')?'opt':'')+'" title="'+esc(p.querySelector('.tt').textContent)+'"><span>'+esc(p.dataset.ab||p.dataset.n.replace('Parte ','P').replace('Extra ','X'))+'</span><em>'+esc(p.dataset.s||'')+'</em><div class="f"><i></i></div></button>').join('');
+sc.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+  const p=document.getElementById(b.dataset.p);
+  const f=[...p.querySelectorAll('.etapa')].find(e=>!done.has(e.id));
+  f?openE(f.id,{push:true}):openP(p.id,{push:true});
+}));
+
+function paint(){
+  let pr=null;try{pr=localStorage.getItem('bp13.parei')}catch(x){}
+  etapas.forEach(e=>{const on=e.id===pr;e.classList.toggle('parei',on);e.querySelector('.pa').setAttribute('aria-pressed',on)});
+  etapas.forEach(e=>{e.classList.toggle('done',done.has(e.id));e.classList.toggle('rev',rev.has(e.id));const b=e.querySelector('.rv');b.setAttribute('aria-pressed',rev.has(e.id));b.textContent=rev.has(e.id)?'⚑ Revisar':'Revisar'});
+  const rl=etapas.filter(e=>rev.has(e.id));
+  $('#rRev').innerHTML=rl.length?'<b>⚑ '+rl.length+' para revisar:</b> '+rl.map(e=>'<a href="#'+e.id+'">'+esc(e.querySelector('h3').textContent.split('·')[0].replace('Etapa','').trim())+'</a>').join(' '):'';
+  const d=core.filter(e=>done.has(e.id)).length;
+  $('#rN').innerHTML=d+'<small> / '+core.length+' etapas do núcleo</small>';
+  $('#prog i').style.width=(core.length?d/core.length*100:0)+'%';
+  const n=nextE();
+  $('#rNx').innerHTML=n?'Próxima: <a href="#'+n.id+'">'+esc(n.querySelector('h3').textContent)+'</a>':'<span class="ok">Núcleo completo. Agora: destruir e refazer sem olhar.</span>';
+  const np=n&&n.closest('.parte');
+  partes.forEach((p,i)=>{
+    const es=[...p.querySelectorAll('.etapa')];const k=es.filter(e=>done.has(e.id)).length;
+    p.querySelector('.ct').textContent=es.length?k+'/'+es.length:(p.dataset.ct||'em breve');
+    p.classList.toggle('feita',es.length>0&&k===es.length);
+    p.classList.toggle('andando',k>0&&k<es.length);
+    const b=sc.children[i];b.querySelector('i').style.width=(es.length?k/es.length*100:0)+'%';
+    b.classList.toggle('cur',p===np);
+  });
+  if(typeof paintHome==='function')paintHome();
+}
+
+/* indice + busca */
+const idx=$('#idx'),q=$('#q'),il=$('#il');
+const txt=new Map(etapas.map(e=>[e,norm(e.querySelector('.eb').textContent)]));
+const ptxt=new Map(etapas.map(e=>{const p=e.querySelector('.pau');return[e,p?norm(p.textContent):'']}));
+const ctxt=new Map(etapas.map(e=>[e,norm([...e.querySelectorAll('pre')].map(x=>x.textContent).join(' '))]));
+function list(){
+  const t=norm(q.value.trim()).split(/\s+/).filter(Boolean);
+  let h='';
+  const rl=etapas.filter(e=>rev.has(e.id));
+  if(!t.length&&rl.length){h+='<div class="ip" style="color:#a77a00">⚑ Para revisar</div>';rl.forEach(e=>{h+='<button data-e="'+e.id+'"><span class="d">⚑</span><span>'+esc(e.querySelector('h3').textContent)+'</span></button>'})}
+  partes.forEach(p=>{
+    if(p.classList.contains('guia')){
+      if(!t.length){h+='<div class="ip">'+esc('Guia '+p.dataset.n)+'</div><button data-p="'+p.id+'"><span class="d"></span><span>Abrir o guia</span></button>';return}
+      const cs=[...p.querySelectorAll('.lxcard')].filter(c=>t.every(w=>norm(c.textContent).includes(w)));
+      if(!cs.length)return;
+      h+='<div class="ip">'+esc('Guia '+p.dataset.n)+'</div>';
+      cs.slice(0,15).forEach(c=>{h+='<button data-x="'+c.id+'"><span class="d">🐧</span><span>'+esc(c.querySelector('h4').textContent)+'<small>'+esc(c.querySelector('p').textContent.slice(0,110))+'</small></span></button>'});
+      return;
+    }
+    const es=[...p.querySelectorAll('.etapa')].filter(e=>!t.length||t.every(w=>(norm(e.querySelector('h3').textContent)+' '+txt.get(e)).includes(w)));
+    if(t.length&&!es.length)return;
+    h+='<div class="ip">'+esc(p.dataset.n+'. '+p.querySelector('.tt').textContent)+'</div>';
+    if(!es.length)h+='<button data-p="'+p.id+'"><span class="d"></span><span>Ver a Parte</span></button>';
+    es.forEach(e=>{
+      let sn='';
+      if(t.length){
+        const raw=e.querySelector('.eb').textContent.replace(/\s+/g,' ');const nr=norm(raw);const i=nr.indexOf(t[0]);
+        if(i>=0){let s=raw.slice(Math.max(0,i-50),i+90);s=esc(s);t.forEach(w=>{s=s.replace(new RegExp('('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi'),'<mark>$1</mark>')});sn='<small>…'+s+'…</small>'}
+      }
+      const tg=t.length&&t.every(w=>ptxt.get(e).includes(w))?'<span class="tg">troubleshoot</span>':'';
+      const tc=t.length&&t.every(w=>ctxt.get(e).includes(w))?'<span class="tg tc">'+(window.LXL==='en'?'command':'comando')+'</span>':'';
+      h+='<button data-e="'+e.id+'"><span class="d">'+(done.has(e.id)?'✓':'')+(rev.has(e.id)?'⚑':'')+'</span><span>'+esc(e.querySelector('h3').textContent)+tg+tc+sn+'</span></button>';
+    });
+  });
+  il.innerHTML=h||'<p style="padding:12px">Nada encontrado. Tente outra palavra (sem acento também vale).</p>';
+}
+function showIdx(){idx.classList.add('show');list();q.focus()}
+function hideIdx(){idx.classList.remove('show')}
+$('#bIdx').addEventListener('click',showIdx);
+$('#idxX').addEventListener('click',hideIdx);
+$('#idxSh').addEventListener('click',hideIdx);
+q.addEventListener('input',list);
+il.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;hideIdx();
+  if(b.dataset.e){openE(b.dataset.e,{push:true});
+    const w=norm(q.value.trim()).split(/\s+/)[0];const e=document.getElementById(b.dataset.e);
+    if(w&&ptxt.get(e).includes(w)&&!txt.get(e).replace(ptxt.get(e),'').includes(w)){const p=e.querySelector('.pau');p.classList.add('show')}}
+  else if(b.dataset.x)openIn(document.getElementById(b.dataset.x));
+  else openP(b.dataset.p,{push:true});
+});
+document.addEventListener('keydown',ev=>{
+  if(ev.key==='Escape')hideIdx();
+  if(ev.key==='/'&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){ev.preventDefault();showIdx()}
+});
+
+/* botao flutuante: sobe tudo (guarda a posicao para o Voltar) */
+const tp=$('#topo');
+addEventListener('scroll',()=>tp.classList.toggle('show',scrollY>600),{passive:true});
+tp.addEventListener('click',()=>{pushBack();scrollTo({top:0,behavior:'smooth'})});
+
+/* ===== HOME: status, busca global, trilhas, cartoes das Partes e guias ===== */
+const EN=window.LXL==='en';
+const H=EN?{pct:'of the core',pctT:'of the track',last:'Last activity: ',go:'▶ Continue: ',start:'▶ Start: Step 0.1',fim:'Core complete',
+  ph:'Search a command or an error everywhere: 502, rebase, vault...',hint:'Try:',rev:'To review',revN:'Nothing marked. Use the Review button on any step.',
+  pt:'The Parts',ps:'click to open the Part',tr:'Track:',trs:{tudo:'All',devops:'DevOps',sysadmin:'SysAdmin',cloud:'Cloud'},
+  feita:'✓ done',aqui:' · HERE',fora:'outside the track',quiz:'quiz',gt:'Guides',gs:'reference built for this lab',
+  down:'↓ below: every Part with its steps, Broke? and Explain ↓',open:'Open',hoje:'today',ontem:'yesterday',
+  qz:'Quiz',qzs:' correct',qzp:'weakest: ',ds:'Challenges',dss:' solved',dsp:'next: ',etT:' steps of the track'}
+ :{pct:'do núcleo',pctT:'da trilha',last:'Última atividade: ',go:'▶ Continuar: ',start:'▶ Começar: Etapa 0.1',fim:'Núcleo completo',
+  ph:'Buscar comando ou erro em tudo: 502, rebase, vault...',hint:'Tente:',rev:'Para revisar',revN:'Nada marcado. Use o botão Revisar em qualquer etapa.',
+  pt:'As Partes',ps:'clique para abrir a Parte',tr:'Trilha:',trs:{tudo:'Tudo',devops:'DevOps',sysadmin:'SysAdmin',cloud:'Cloud'},
+  feita:'✓ feita',aqui:' · AQUI',fora:'fora da trilha',quiz:'quiz',gt:'Guias',gs:'referência feita para este lab',
+  down:'↓ abaixo: todas as Partes com as etapas, Deu pau? e Entender ↓',open:'Abrir',hoje:'hoje',ontem:'ontem',
+  qz:'Quiz',qzs:' certas',qzp:'pior: ',ds:'Desafios',dss:' resolvidos',dsp:'próximo: ',etT:' etapas da trilha'};
+const LT='bp13.trilha',LL='bp13.last';
+let trilha='tudo';try{trilha=localStorage.getItem(LT)||'tudo'}catch(e){}
+if(!(window.LXTR||{})[trilha])trilha='tudo';
+const naTrilha=p=>trilha==='tudo'||p.classList.contains('guia')||(window.LXTR[trilha]||[]).includes(p.id);
+const alvo=()=>core.filter(e=>naTrilha(e.closest('.parte')));
+const tit=e=>e.querySelector('h3').textContent;
+const curto=e=>tit(e).split('·')[0].replace(/Etapa|Step/,'').trim();
+function mini(id){const m=(window.LXM||{})[id];if(!m)return'';return '<div class="hmini">'+m.map((x,i)=>(i?'<b>→</b>':'')+'<i'+(x.endsWith('*')?' class="on"':'')+'>'+esc(x.replace(/\*$/,''))+'</i>').join('')+'</div>'}
+function quando(t){const d=new Date(t),n=new Date();const hm=d.toLocaleTimeString(EN?'en':'pt-BR',{hour:'2-digit',minute:'2-digit'});
+  const dd=Math.round((new Date(n.toDateString())-new Date(d.toDateString()))/864e5);
+  return (dd===0?H.hoje:dd===1?H.ontem:d.toLocaleDateString(EN?'en':'pt-BR'))+', '+hm}
+const hParts=$('#hParts'),hGuias=$('#hGuias');
+const pcore=partes.filter(p=>!p.classList.contains('guia'));
+hParts.innerHTML=pcore.map(p=>'<button class="hp" data-p="'+p.id+'"><div class="hh"><span class="num"></span><span class="hchip st"></span></div><div class="ht">'+esc(p.querySelector('.tt').textContent)+'</div>'+mini(p.id)+'<div class="hbar"><i></i></div><div class="hft"></div></button>').join('');
+const GI={'g-linux':'🐧','g-ansible':'📜','g-docker':'🐳','g-git':'🌳','g-glos':'📖'};
+hGuias.innerHTML=partes.filter(p=>p.classList.contains('guia')).map(p=>'<button class="hp hg" data-p="'+p.id+'"><span class="ic">'+(GI[p.id]||'📘')+'</span><span class="ht">'+esc(p.dataset.n)+'</span><small>'+p.querySelectorAll('.lxcard').length+(EN?' cards':' cartões')+'</small></button>').join('');
+const abreParte=id=>{const p=document.getElementById(id);const f=[...p.querySelectorAll('.etapa')].find(e=>!done.has(e.id));f?openE(f.id,{push:true}):openP(id,{push:true})};
+[hParts,hGuias].forEach(w=>w.addEventListener('click',ev=>{const b=ev.target.closest('.hp');if(b)abreParte(b.dataset.p)}));
+$('#hPt').textContent=H.pt;$('#hPs').textContent=H.ps;$('#hGt').textContent=H.gt;$('#hGs').textContent=H.gs;$('#hDown').textContent=H.down;
+const hq=$('#hq');hq.placeholder=H.ph;
+hq.addEventListener('input',()=>{q.value=hq.value;hq.value='';showIdx()});
+hq.addEventListener('keydown',ev=>{if(ev.key==='Enter'){q.value=hq.value;hq.value='';showIdx()}});
+$('#hHint').innerHTML=H.hint+['502','rebase','vault','UNREACHABLE','ss -tlnp'].map(w=>'<button>'+esc(w)+'</button>').join('');
+$('#hHint').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b){q.value=b.textContent;showIdx()}});
+const hTr=$('#hTr');
+hTr.innerHTML='<em>'+H.tr+'</em>'+Object.keys(H.trs).map(k=>'<button data-t="'+k+'" aria-pressed="'+(k===trilha)+'">'+H.trs[k]+'</button>').join('');
+hTr.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;trilha=b.dataset.t;try{localStorage.setItem(LT,trilha)}catch(e){}
+  hTr.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));paint()});
+$('#hPa').addEventListener('click',()=>{let v=null;try{v=localStorage.getItem('bp13.parei')}catch(x){}if(v&&document.getElementById(v))openE(v,{push:true})});
+$('#hGo').addEventListener('click',()=>{const n=nextE();if(n)openE(n.id,{push:true})});
+$('#bHome').addEventListener('click',()=>{pushBack();history.replaceState(null,'',location.pathname+location.search);scrollTo({top:0,behavior:'smooth'})});
+function paintHome(){
+  const al=alvo(),d=al.filter(e=>done.has(e.id)).length,pc=al.length?Math.round(d/al.length*100):0;
+  $('#hArc').style.strokeDashoffset=314.16*(1-pc/100);$('#hPct').textContent=pc+'%';$('#hPctL').textContent=trilha==='tudo'?H.pct:H.pctT;
+  if(trilha!=='tudo')$('#rN').innerHTML=d+'<small> / '+al.length+H.etT+' '+esc(H.trs[trilha])+'</small>';
+  const n=nextE();
+  $('#hGo').textContent=n?(d?H.go+tit(n):H.start):H.fim;$('#hGo').disabled=!n;
+  let pv=null;try{pv=localStorage.getItem('bp13.parei')}catch(x){}
+  const pe=pv&&document.getElementById(pv);
+  $('#hPa').hidden=!pe;if(pe)$('#hPa').textContent=(EN?'📍 Back to where I stopped: ':'📍 Voltar de onde parei: ')+tit(pe);
+  let last=null;try{last=JSON.parse(localStorage.getItem(LL)||'null')}catch(e){}
+  const le=last&&document.getElementById(last.id);
+  $('#hLast').textContent=le?H.last+quando(last.t)+' · '+le.closest('.parte').dataset.n+' ('+(le.closest('.parte').dataset.s||'')+')':'';
+  const rl=etapas.filter(e=>rev.has(e.id));
+  $('#hRev').innerHTML='<h3>'+H.rev+' ('+rl.length+')</h3>'+(rl.length?'<ul>'+rl.map(e=>'<li><a href="#'+e.id+'">'+esc(curto(e)+' · '+tit(e).split('·').slice(1).join('·').trim())+'</a></li>').join('')+'</ul>':'<p class="vz">'+H.revN+'</p>');
+  const np=n&&n.closest('.parte');
+  pcore.forEach((p,i)=>{
+    const b=hParts.children[i],es=[...p.querySelectorAll('.etapa')],k=es.filter(e=>done.has(e.id)).length,fe=es.length>0&&k===es.length,dentro=naTrilha(p);
+    b.classList.toggle('cur',p===np);b.classList.toggle('feita',fe);b.classList.toggle('fora',!dentro);
+    b.querySelector('.num').textContent=p.dataset.n+(p===np?H.aqui:'');
+    const st=b.querySelector('.st');st.textContent=!dentro?H.fora:fe?H.feita:(k+'/'+es.length);st.classList.toggle('ok',fe);
+    b.querySelector('.hbar i').style.width=(es.length?k/es.length*100:0)+'%';
+    const r=es.filter(e=>rev.has(e.id)).length;
+    const qz=window.LXQS?window.LXQS(p.id):'';
+    b.querySelector('.hft').innerHTML=(qz?'<span class="hchip q">'+qz+'</span>':'')+(r?'<span class="hchip rv">⚑ '+r+'</span>':'');
+  });
+  partes.forEach((p,i)=>{const f=!naTrilha(p);p.classList.toggle('fora',f);sc.children[i].classList.toggle('fora',f)});
+  if(window.LXHS)$('#hSt').innerHTML=window.LXHS();
+}
+
+window.LXPH=paintHome;
+/* Zerar progresso: apaga etapas feitas, Revisar, quiz, etapa aberta e ultima atividade.
+   NAO apaga Meu lab (bp13.meulab), idioma (bp13.lang) nem a trilha escolhida. */
+$('#hZr').addEventListener('click',()=>{
+  if(!confirm(EN?'Reset all progress? Done steps, Review marks and quiz answers will be erased. My lab and language stay.':'Zerar todo o progresso? Etapas feitas, marcas de Revisar e respostas do quiz serão apagadas. Meu lab e idioma ficam.'))return;
+  try{['bp13.done','bp13.rev','bp13.quiz','bp13.open','bp13.last','bp13.parei'].forEach(k=>localStorage.removeItem(k))}catch(e){}
+  location.hash='';location.reload();
+});
+/* Exportar / Importar: leva progresso, Revisar, Meu lab, trilha, quiz e idioma (todas as chaves bp13.*) para outro computador */
+{
+  const eb=$('#hExp'),ib=$('#hImp'),fi=$('#hImpF');
+  eb.textContent=EN?'⬇ Export':'⬇ Exportar';ib.textContent=EN?'⬆ Import':'⬆ Importar';
+  eb.title=EN?'Download a .json with your progress, Review marks, My lab, track and language':'Baixa um .json com seu progresso, marcas de Revisar, Meu lab, trilha e idioma';
+  ib.title=EN?'Load that .json on another computer':'Carrega esse .json em outro computador';
+  eb.addEventListener('click',()=>{
+    const d={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('bp13.')===0)d[k]=localStorage.getItem(k)}}catch(e){}
+    const o={app:'blueprint-v13',versao:1,exportado:new Date().toISOString(),dados:d};
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,2)],{type:'application/json'}));
+    a.download='blueprint-progresso-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();
+  });
+  ib.addEventListener('click',()=>fi.click());
+  fi.addEventListener('change',()=>{
+    const f=fi.files&&fi.files[0];if(!f)return;
+    const r=new FileReader();
+    r.onload=()=>{
+      let o;try{o=JSON.parse(r.result)}catch(e){alert(EN?'This file is not a valid .json.':'Este arquivo não é um .json válido.');fi.value='';return}
+      const d=o&&o.app==='blueprint-v13'&&o.dados;
+      if(!d||typeof d!=='object'){alert(EN?'This is not a progress file exported by this blueprint.':'Este não é um arquivo de progresso exportado por este blueprint.');fi.value='';return}
+      const ks=Object.keys(d).filter(k=>k.indexOf('bp13.')===0&&typeof d[k]==='string');
+      if(!ks.length){alert(EN?'The file has no data.':'O arquivo está vazio.');fi.value='';return}
+      if(!confirm(EN?'Import will REPLACE the progress, Review marks, My lab and track in this browser with the file ('+ks.length+' items). Continue?':'Importar vai SUBSTITUIR o progresso, as marcas de Revisar, o Meu lab e a trilha deste navegador pelos do arquivo ('+ks.length+' itens). Continuar?')){fi.value='';return}
+      try{
+        const velhos=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('bp13.')===0)velhos.push(k)}
+        velhos.forEach(k=>localStorage.removeItem(k));
+        ks.forEach(k=>localStorage.setItem(k,d[k]));
+      }catch(e){alert(EN?'Could not save to this browser.':'Não consegui gravar neste navegador.');return}
+      const l=d['bp13.lang'];
+      /* idioma salvo no arquivo: abre a versao certa (en/ ou raiz) */
+      if(l==='en'&&!EN)location.href='en/index.html';else if(l==='pt'&&EN)location.href='../index.html';else{location.hash='';location.reload()}
+    };
+    r.readAsText(f);
+  });
+}
+/* inicio */
+paint();paintBack();
+const hid=location.hash.slice(1);
+let saved=null;try{saved=localStorage.getItem(LO)}catch(e){}
+const he=hid&&document.getElementById(hid);
+if(he){if(he.classList.contains('etapa'))openE(hid);else if(he.classList.contains('parte'))openP(hid);else{openIn(he);stack.length=0;paintBack()}}
+else if(saved&&document.getElementById(saved))openE(saved,{scroll:false});
+}
+</script>
+</body>
+</html>

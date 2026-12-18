@@ -1,0 +1,124 @@
+---
+# =====================================================
+# role goaccess - SRV-EDGE (o contador de visitas)
+# O Nginx anota cada visita em /var/log/nginx/visitas.log (com o dominio).
+# A cada 10 min o GoAccess le esse log e gera um painel HTML em /var/www/stats.
+# O painel abre em https://stats.gobirudo.online, atras do login Microsoft
+# (item "stats" na lista sites, group_vars/all/vars.yml).
+# Seus IPs ficam FORA da contagem: lista vault_meus_ips no cofre (vault.yml).
+# =====================================================
+
+# 1) Instala o GoAccess (vem no apt do Ubuntu)
+- name: Instalar GoAccess
+  ansible.builtin.apt:
+    name: goaccess
+    state: present
+    update_cache: true
+    cache_valid_time: 86400
+
+# 2) Log extra com o DOMINIO na frente (o access.log padrao nao diz qual site)
+#    Formato VCOMBINED do GoAccess: "dominio:porta ip - usuario [data] ..."
+#    O access.log normal continua igual; este e um 2o arquivo.
+#    O logrotate do Nginx (/var/log/nginx/*.log) ja gira este arquivo tambem.
+- name: Log de visitas no Nginx
+  ansible.builtin.copy:
+    dest: /etc/nginx/conf.d/visitas.conf
+    mode: "0644"
+    content: |
+      # Gerenciado pelo Ansible (role goaccess)
+      # Formato com o dominio ($host) na frente, para separar por site
+      log_format visitas '$host:$server_port $remote_addr - $remote_user [$time_local] '
+                         '"$request" $status $body_bytes_sent '
+                         '"$http_referer" "$http_user_agent"';
+      # Todo site grava aqui (alem do access.log normal)
+      access_log /var/log/nginx/visitas.log visitas;
+  notify: Recarregar Nginx
+
+# 3) Servidor interno (so 127.0.0.1) que entrega o painel.
+#    Quem fala com o mundo e o server 443 do stats (role nginx), que
+#    pede login Microsoft e repassa para ca.
+- name: Servidor local do painel
+  ansible.builtin.copy:
+    dest: /etc/nginx/sites-available/stats-local
+    mode: "0644"
+    content: |
+      # Gerenciado pelo Ansible (role goaccess)
+      server {
+          # So a propria maquina alcanca esta porta
+          listen 127.0.0.1:8090;
+          root /var/www/stats;
+          index index.html;
+          # Nao conta quem olha o painel (usa so o access.log normal)
+          access_log /var/log/nginx/access.log;
+      }
+  notify: Recarregar Nginx
+
+- name: Ativar servidor local do painel
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/stats-local
+    dest: /etc/nginx/sites-enabled/stats-local
+    state: link
+  notify: Recarregar Nginx
+
+# 4) Pasta do painel (HTML)
+- name: Pastas do painel e do historico
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - /var/www/stats
+
+# 5) Script que gera os paineis: 1 por site + 1 geral + pagina de entrada
+#    Le o log atual + os girados (.1, .gz): ~14 dias de historico (logrotate)
+#    grep "^dominio:" = so as linhas daquele site
+#    --exclude-ip      = ignora seus IPs (cofre)
+#    --ignore-crawlers = ignora robos conhecidos (Google, Bing...)
+- name: Script do painel
+  ansible.builtin.copy:
+    dest: /usr/local/bin/painel-visitas.sh
+    mode: "0750"
+    content: |
+      #!/bin/bash
+      # Gerenciado pelo Ansible (role goaccess)
+      # Gera /var/www/stats/*.html a partir do log de visitas
+      SAIDA=/var/www/stats
+      # Opcoes iguais para todos os paineis
+      OPCOES="--log-format=VCOMBINED --ignore-crawlers {% for ip in vault_meus_ips | default([]) %}--exclude-ip={{ ip }} {% endfor %}"
+      # Todas as linhas dos ultimos dias (zcat -f le .gz e texto normal)
+      todas() { zcat -f /var/log/nginx/visitas.log* 2>/dev/null; }
+
+      # Painel geral (todos os sites juntos)
+      todas | goaccess - $OPCOES --html-report-title="Visitas - todos os sites" -o $SAIDA/geral.html
+
+      # Um painel por site
+      {% for s in (sites | rejectattr('nome', 'equalto', 'stats') | list) + goaccess_extras %}
+      todas | grep "^{{ s.dominio }}:" | goaccess - $OPCOES --html-report-title="Visitas - {{ s.dominio }}" -o $SAIDA/{{ s.nome }}.html
+      {% endfor %}
+
+      # Pagina de entrada com os links
+      cat > $SAIDA/index.html <<'HTML'
+      <!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Visitas gobirudo.online</title>
+      <style>
+      body{background:#0d1117;color:#e6edf3;font-family:sans-serif;max-width:640px;margin:40px auto;padding:0 16px}
+      a{display:block;background:#161b22;border:1px solid #30363d;border-radius:8px;padding:14px 18px;margin:10px 0;color:#58a6ff;text-decoration:none;font-size:18px}
+      a:hover{border-color:#58a6ff}
+      </style></head><body>
+      <h1>📊 Visitas por site</h1>
+      <p>Ultimos ~14 dias, sem robos e sem os seus IPs. Atualiza a cada 10 min.</p>
+      <a href="geral.html">🌐 Todos os sites juntos</a>
+      {% for s in (sites | rejectattr('nome', 'equalto', 'stats') | list) + goaccess_extras %}
+      <a href="{{ s.nome }}.html">{{ s.dominio }}</a>
+      {% endfor %}
+      </body></html>
+      HTML
+  no_log: true
+
+# 6) Roda a cada 10 minutos
+- name: Cron do painel
+  ansible.builtin.cron:
+    name: painel-visitas
+    minute: "*/10"
+    job: /usr/local/bin/painel-visitas.sh >/dev/null 2>&1

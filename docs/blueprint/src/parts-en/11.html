@@ -1,0 +1,66 @@
+<section class="parte" id="p11" data-n="Part 11" data-s="Security">
+<h2>Security: the full review, layer by layer</h2>
+<p class="lead">Defense in depth: no single layer holds everything, and each one covers the other's failure. Here you check with commands that each control is on and close the open items.</p>
+
+<article class="etapa" id="e11-1" data-m="Reading">
+<h3>Step 11.1 · The map of defenses</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Layer</th><th>Control</th><th>Where it is</th></tr></thead><tbody>
+<tr><td>Network</td><td>Only MGMT and EDGE with a public IP; NSG per VM with deny between VNets; Jenkins without an open port</td><td>Portal (Parts 1 and 2)</td></tr>
+<tr><td>Access</td><td>SSH by key only, no root; fail2ban on MGMT and EDGE; keys enforced by Ansible</td><td>common role</td></tr>
+<tr><td>Edge</td><td>HTTPS + HSTS, headers, no server version, rate limit on login</td><td>nginx role</td></tr>
+<tr><td>Identity</td><td>Entra with MFA, Assignment required, email header written only by the edge, Secure/HttpOnly/SameSite cookie, 12 h session</td><td>Entra + oauth2proxy role</td></tr>
+<tr><td>Application</td><td>Code owned by root (www-data only reads), covers folder never runs PHP, no directory listing, TRACE off</td><td>web role</td></tr>
+<tr><td>Data</td><td>One user per app, only DML on its own database, only from the APP network; passwords in the vault; login with hash</td><td>mariadb role + vault</td></tr>
+<tr><td>Secrets</td><td>Vault in the repo, vault password outside; read-only deploy key; Jenkins credentials by ID</td><td>Parts 4, 5 and 8</td></tr>
+<tr><td>Recovery</td><td>Daily backup with MI, versioning, soft delete, off-site copy, tested DR</td><td>Part 10</td></tr>
+</tbody></table></div>
+<details class="aula"><summary>Least privilege: the idea that ties it all together</summary><div>
+<p>Each piece gets only what it needs to work: the app reads and writes data, but does not create tables; Jenkins reads the repo, but does not write; the VM writes to the backup storage, but to no other; oauth2-proxy runs with its own user without a shell. When something gets hacked (and one day something will), the damage stays small.</p>
+</div></details>
+</article>
+
+<article class="etapa" id="e11-2" data-m="SRV-MGMT">
+<h3>Step 11.2 · Guided audit (run and check)</h3>
+<div class="cmd"><div class="lab">SRV-MGMT, in ~/devops-lab-azure/ansible</div><pre><code>ansible prd -b -m shell -a "sshd -T | grep -E '^(passwordauthentication|permitrootlogin)'"
+ansible mgmt,edge -b -m shell -a "fail2ban-client status sshd | grep -E 'Currently|Total banned'"
+ansible prd_db -b -m shell -a "mariadb -e \"SHOW GRANTS FOR 'app_games'@'10.20.1.%'\""
+ssh labadmin@SRV-APP "ls -ld /var/www/dashgamer /var/www/uploads_loja"
+curl -sI https://gamepage.gobirudo.online | grep -iE "server|x-powered|strict"
+curl -s -o /dev/null -w "%{http_code}\n" -X TRACE https://gamepage.gobirudo.online/</code></pre>
+<div class="ler"><b>How to read, line by line:</b><br>1. All VMs: <code>passwordauthentication no</code> and <code>permitrootlogin no</code>.<br>2. <code>Currently banned</code> and <code>Total banned</code>: numbers above zero on EDGE are bots being blocked (normal and good).<br>3. The grant shows only <code>SELECT, INSERT, UPDATE, DELETE ON db_games.*</code>.<br>4. Code owned by <code>root</code>; covers owned by <code>www-data</code>.<br>5. <code>server: nginx</code> without a version, no <code>x-powered-by</code>, and HSTS present.<br>6. TRACE refused (<code>405</code> or <code>403</code>).</div></div>
+<div class="pau">
+<div class="t"><p class="s">sshd -T shows passwordauthentication yes</p><p><b>Cause:</b> another file in <code>/etc/ssh/sshd_config.d/</code> (e.g. <code>50-cloud-init.conf</code>) turning passwords on and loading before ours.</p><pre><code>grep -ri passwordauthentication /etc/ssh/sshd_config /etc/ssh/sshd_config.d/</code></pre><p>In OpenSSH the <b>first</b> value read wins. Delete the line from the competing file (or rename ours so it loads first, e.g. <code>00-hardening.conf</code>, through the role).</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e11-3" data-m="Portal + SRV-MGMT">
+<h3>Step 11.3 · Close the open items</h3>
+<table class="stack"><thead><tr><th>Open item</th><th>How to close it</th><th>Done?</th></tr></thead><tbody>
+<tr><td>MGMT SSH open to the world</td><td>NSG-SRV-MGMT rule 100: source only your IP (and your work's)</td><td></td></tr>
+<tr><td>Any tenant account gets into the app</td><td>Enterprise app → Assignment required = Yes (<a href="#e9-4">9.4</a>)</td><td></td></tr>
+<tr><td>Client secret already showed up in a chat</td><td>Rotation (<a href="#e9-8">9.8</a>)</td><td></td></tr>
+<tr><td><code>host_key_checking = False</code> in Ansible</td><td>Acceptable in a lab. In production: <code>True</code> and the fingerprints in the <code>known_hosts</code> of MGMT and Jenkins</td><td></td></tr>
+<tr><td>Security updates</td><td>Check <code>systemctl is-active unattended-upgrades</code> on the VMs (Ubuntu ships it on)</td><td></td></tr>
+</tbody></table>
+<div class="porque"><b>In the interview, own what is lab-only:</b> "I left host key checking off and the bastion SSH open to two IPs; in production I would use Azure Bastion or a VPN and host verification on". Showing you know the difference is worth more than pretending it is perfect.</div>
+</article>
+
+<article class="etapa" id="e11-4" data-m="SRV-EDGE">
+<h3>Step 11.4 · See the real attacks</h3>
+<p>From MGMT: <code>ssh labadmin@SRV-EDGE</code>. Check the prompt.</p>
+<div class="cmd"><div class="lab">SRV-EDGE</div><pre><code>sudo awk '$9==404 {print $7}' /var/log/nginx/access.log | sort | uniq -c | sort -rn | head -10
+sudo grep -c "Failed password\|Invalid user" /var/log/auth.log
+sudo awk '{print $1}' /var/log/nginx/access.log | sort | uniq -c | sort -rn | head -5</code></pre>
+<div class="ler"><b>What it did:</b> <code>awk</code> splits the log into columns (the 9th is the HTTP code, the 7th is the path, the 1st is the IP); <code>sort | uniq -c | sort -rn</code> counts and sorts from largest to smallest. <b>How to read:</b> paths like <code>/.env</code>, <code>/wp-login.php</code>, <code>/vendor/...</code> are bots looking for known flaws. The second command counts SSH password attempts (all fail: passwords are off). The third shows the most persistent IPs.</div></div>
+<div class="porque"><b>Why this matters:</b> in the previous lab, bots were already scanning <code>dev-gamepage</code> a few hours after the DNS existed. Anything published gets attacked within minutes. That is why DEV has Entra in front and everything else closed.</div>
+</article>
+
+<article class="etapa" id="e11-r" data-m="Review">
+<h3>Part 11 review · Interview</h3>
+<details class="q"><summary>What is defense in depth?</summary><p>Several independent layers of control, so that one failing does not expose the system.</p></details>
+<details class="q"><summary>How did you harden SSH?</summary><p>Key only, no root, config validated before applying, fail2ban on exposed machines and NSG limiting the source.</p></details>
+<details class="q"><summary>What are the Secure, HttpOnly and SameSite flags for?</summary><p>Cookie only over HTTPS, invisible to JavaScript and not sent on requests from other sites.</p></details>
+<details class="q"><summary>How do you stop a malicious upload from running?</summary><p>The uploads folder does not run scripts and the code belongs to root, with the web server only reading.</p></details>
+<ul class="apr"><li>Defense in depth</li><li>Least privilege everywhere</li><li>Audit with commands, not faith</li><li>Reading access.log and auth.log</li><li>Owning what is lab-only</li></ul>
+</article>
+</section>

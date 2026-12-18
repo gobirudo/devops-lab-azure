@@ -1,0 +1,14 @@
+# =====================================================
+# prd/vars.yml - valem SO para o grupo prd
+# O DEV tera um arquivo igual com os valores dele (Parte 8)
+# =====================================================
+# Banco que o PHP usa
+db_host: 10.20.1.5
+# De onde o banco aceita login dos sites (% = qualquer final)
+web_rede: "10.20.1.%"
+# Nomes dos sites neste ambiente (ServerName no Apache)
+dominio_games: gamepage.gobirudo.online
+dominio_financas: financeiro.gobirudo.online
+# Botao "Entrar com conta Microsoft" nos logins dos apps (Entra ID)
+# true so onde o site tem entra: true na lista sites (group_vars/all)
+entra_login: true

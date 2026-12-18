@@ -1,0 +1,63 @@
+<section class="parte" id="p3" data-n="Parte 3" data-s="MGMT">
+<h2>SRV-MGMT, o almoxarifado</h2>
+<p class="lead">O MGMT é a única máquina onde você trabalha de verdade. Daqui saem o Git, o Ansible e o Jenkins. Também é aqui que você aprende o kit de comandos de diagnóstico que vai usar em todo "Deu pau?".</p>
+
+<article class="etapa" id="e3-1" data-m="SRV-MGMT">
+<h3>Etapa 3.1 · Pacotes</h3>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>sudo apt update
+sudo DEBIAN_FRONTEND=noninteractive apt -y upgrade
+sudo DEBIAN_FRONTEND=noninteractive apt -y install ansible git micro php-cli unzip tree htop dnsutils netcat-openbsd ncdu
+ansible --version | head -1</code></pre>
+<div class="ler"><b>O que fez:</b> atualizou a lista de pacotes, aplicou atualizações e instalou as ferramentas. <code>DEBIAN_FRONTEND=noninteractive</code> impede telas de pergunta que travariam o terminal. <code>php-cli</code> é para o Jenkins validar PHP; <code>dnsutils</code> traz o <code>dig</code>; <code>netcat</code> traz o <code>nc</code>. <b>Deve aparecer:</b> <code>ansible [core 2.1x.x]</code>.</div></div>
+<div class="pau">
+<div class="t"><p class="s">Could not get lock /var/lib/dpkg/lock-frontend</p><p><b>Causa:</b> a VM recém-criada está rodando atualização automática em segundo plano.</p><pre><code>ps aux | grep -E "apt|unattended" | grep -v grep</code></pre><p>Espere 2 a 5 minutos e repita. Não apague o arquivo de lock.</p></div>
+<div class="t"><p class="s">Uma tela roxa pergunta sobre reiniciar serviços</p><p><b>Causa:</b> faltou o <code>DEBIAN_FRONTEND=noninteractive</code>. Aperte Enter para aceitar o padrão.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e3-2" data-m="SRV-MGMT">
+<h3>Etapa 3.2 · Swap de 2 GB (o Jenkins come memória)</h3>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+free -h</code></pre>
+<div class="ler"><b>O que fez:</b> criou um arquivo de 2 GB, deixou só o root ler, formatou como swap, ligou e registrou no <code>/etc/fstab</code> para religar no boot. <b>Como ler o <code>free -h</code>:</b> a linha <code>Swap:</code> deve mostrar <code>2.0Gi</code> no total. Na linha <code>Mem:</code>, olhe a coluna <b>available</b>, não a <i>free</i>: o Linux usa RAM livre como cache e devolve quando precisa.</div></div>
+<div class="porque"><b>Por que:</b> swap é a "mesa de apoio" quando a RAM enche. Lenta, mas evita que o kernel mate o Jenkins (o OOM killer) no meio de um deploy.</div>
+<div class="pau">
+<div class="t"><p class="s">swapon: /swapfile: insecure permissions</p><p>Faltou o <code>chmod 600</code>. Rode-o e repita o <code>swapon</code>.</p></div>
+<div class="t"><p class="s">Depois de reiniciar a swap sumiu</p><pre><code>grep swap /etc/fstab</code></pre><p>Tem que aparecer a linha <code>/swapfile none swap sw 0 0</code> uma única vez.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e3-3" data-m="SRV-MGMT">
+<h3>Etapa 3.3 · O kit de diagnóstico (leia uma vez, use sempre)</h3>
+<p>Estes comandos aparecem em quase todo painel "Deu pau?". Rode cada um agora no MGMT e compare com a explicação.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Pergunta</th><th>Comando</th><th>Como ler a saída</th></tr></thead><tbody>
+<tr><td>O serviço está rodando?</td><td><code>systemctl status ssh --no-pager</code></td><td><code>Active: active (running)</code> = ok. <code>failed</code> = caiu; as últimas linhas mostram o motivo.</td></tr>
+<tr><td>Por que o serviço caiu?</td><td><code>journalctl -u ssh -o cat --since "30 min ago" | tail -30</code></td><td>Log só daquele serviço, sem data na frente (<code>-o cat</code>). Procure <code>error</code>, <code>failed</code>, <code>denied</code>.</td></tr>
+<tr><td>Quem escuta em qual porta?</td><td><code>sudo ss -tlnp</code></td><td>Cada linha <code>LISTEN</code> é um "ramal atendendo". <code>0.0.0.0:22</code> = todas as interfaces; <code>127.0.0.1:3306</code> = só a própria máquina.</td></tr>
+<tr><td>A porta do outro servidor abre?</td><td><code>nc -zv -w3 10.20.1.4 22</code></td><td><code>succeeded</code> = abre. <code>timed out</code> = firewall/NSG. <code>refused</code> = chegou, mas nada escuta.</td></tr>
+<tr><td>O site responde?</td><td><code>curl -sI https://exemplo.com | head -1</code></td><td><code>200</code> ok, <code>301/302</code> redireciona, <code>401/403</code> sem permissão, <code>404</code> não existe, <code>500</code> erro do app, <code>502/504</code> o proxy não falou com o backend.</td></tr>
+<tr><td>Para onde aponta o nome?</td><td><code>dig +short gamepage.gobirudo.online</code></td><td>Um IP = ok. Vazio = registro não existe (ou ainda não propagou).</td></tr>
+<tr><td>Disco cheio?</td><td><code>df -h /</code> e <code>sudo ncdu /var</code></td><td>Coluna <code>Use%</code> acima de 90% é problema. O <code>ncdu</code> mostra quem ocupa.</td></tr>
+<tr><td>Memória e CPU?</td><td><code>free -h</code> e <code>htop</code></td><td>No htop, F6 ordena; q sai.</td></tr>
+<tr><td>Log ao vivo?</td><td><code>sudo tail -f /var/log/nginx/error.log</code></td><td>Mostra linhas novas na hora. Ctrl+C sai.</td></tr>
+</tbody></table></div>
+<details class="aula"><summary>O método: de fora para dentro</summary><div>
+<p>Quando algo não responde, siga a cadeia na ordem em que o pacote anda: <b>DNS</b> (o nome aponta certo?) → <b>rede</b> (a porta abre? <code>nc</code>) → <b>serviço</b> (está rodando? <code>systemctl</code>, <code>ss</code>) → <b>logs</b> (o que ele disse? <code>journalctl</code>, logs do Nginx/Apache) → <b>aplicação</b> (config, banco, permissões).</p>
+<p>Na entrevista, narrar esse método vale mais do que saber a resposta de cabeça: "primeiro confirmo resolução de nome, depois conectividade na porta, depois se o serviço está ativo e escutando, e só então vou aos logs".</p>
+</div></details>
+</article>
+
+<article class="etapa" id="e3-r" data-m="Revisão">
+<h3>Revisão das Partes 2 e 3 · Entrevista</h3>
+<details class="q"><summary>Por que só MGMT e EDGE têm IP público?</summary><p>Para reduzir a superfície de ataque: o resto só é alcançável por dentro, via bastion ou proxy reverso.</p></details>
+<details class="q"><summary>O que é Managed Identity?</summary><p>Uma identidade do Entra ID atribuída ao recurso, que obtém tokens sem segredo armazenado.</p></details>
+<details class="q"><summary>Para que serve swap?</summary><p>Memória de reserva em disco que evita que o kernel mate processos quando a RAM acaba.</p></details>
+<details class="q"><summary>Diferença entre timed out e connection refused?</summary><p>Timed out é bloqueio no caminho (firewall); refused é que chegou ao host mas nada escuta na porta.</p></details>
+<details class="q"><summary>Como você investiga um serviço que não sobe?</summary><p>systemctl status para ver o estado e journalctl -u do serviço para ler o erro.</p></details>
+<ul class="apr"><li>Storage em RG próprio com versionamento</li><li>IP privado fixo</li><li>Chave do síndico x chave do PC</li><li>Managed Identity com RBAC de dados</li><li>Swap e o OOM killer</li><li>Método DNS → rede → serviço → log → app</li></ul>
+</article>
+</section>

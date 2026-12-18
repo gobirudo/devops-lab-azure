@@ -1,0 +1,68 @@
+<section class="parte" id="p13" data-n="Part 13" data-s="Final">
+<h2>Final exam: check, destroy, rebuild and tell the story</h2>
+<p class="lead">The lab is only yours when you can tear it all down and bring it back up without looking at the chat. This Part closes the core and prepares the interview.</p>
+
+<article class="etapa" id="e13-1" data-m="SRV-MGMT + Portal">
+<h3>Step 13.1 · Final check of the core</h3>
+<div class="cmd"><div class="lab">SRV-MGMT, in ~/devops-lab-azure/ansible</div><pre><code>ansible prd,dev -m ping
+ansible-playbook playbooks/site.yml --limit 'prd,dev' --check
+for s in dashgamer financas dev-gamepage dev-financeiro; do curl -s -o /dev/null -w "$s %{http_code}\n" https://$s.gobirudo.online/; done</code></pre>
+<div class="ler"><b>You should see:</b> <code>pong</code> on all of them, the check with <code>changed=0</code> (or close) and <code>200</code> on the 4 sites.</div></div>
+<table class="stack"><thead><tr><th>Item</th><th>How to know it is ok</th><th>Ok?</th></tr></thead><tbody>
+<tr><td>Closed network</td><td>Portal → Virtual machines: only SRV-MGMT and SRV-EDGE with a public IP</td><td></td></tr>
+<tr><td>SSH</td><td>The audit from <a href="#e11-2">11.2</a> with no surprises</td><td></td></tr>
+<tr><td>Sites</td><td>4 with a padlock; the Microsoft button works; password login too</td><td></td></tr>
+<tr><td>Pipeline</td><td>Jenkins: develop and main green; failure test done</td><td></td></tr>
+<tr><td>Backup</td><td>Today's Blob in <code>SRV-DB/</code> and <code>SRV-APP/</code>; copy on the PC; <code>docs/dr.md</code> with the RTO</td><td></td></tr>
+<tr><td>Git</td><td>main protected; no secret in plain text (<code>head -1</code> on the vaults)</td><td></td></tr>
+</tbody></table>
+</article>
+
+<article class="etapa" id="e13-2" data-m="Portal + PC">
+<h3>Step 13.2 · Destroy safely (what stays and what goes)</h3>
+<table class="stack"><thead><tr><th>Resource</th><th>Fate</th><th>Why</th></tr></thead><tbody>
+<tr><td>Fresh backup + copy on the PC</td><td><b>Do it before anything</b></td><td>Without it, destroying means losing</td></tr>
+<tr><td>RG-006 (storage)</td><td><b>Stays</b></td><td>It is where the backups live</td></tr>
+<tr><td>Repo on GitHub</td><td><b>Stays</b></td><td>It is the source of truth</td></tr>
+<tr><td>The <code>gobirudo-login</code> app in Entra and the admin user</td><td><b>Stay</b></td><td>The tenant does not go away with the RGs</td></tr>
+<tr><td>DNS records</td><td>Stay (update the EDGE IP if it changes)</td><td>Use a Static PIP so it does not change</td></tr>
+<tr><td>Vault password</td><td><b>In the password manager</b></td><td>Without it the vault never opens again</td></tr>
+<tr><td>RG-001, RG-002, RG-004 (and 003/005 if you have them)</td><td>Delete</td><td>Resource groups → RG → <b>Delete resource group</b> → type the name</td></tr>
+</tbody></table>
+<div class="porque"><b>Before deleting, check three things:</b> (1) today's file is in Blob and on the PC; (2) <code>git status</code> clean on MGMT and everything pushed; (3) you know the vault password. Only then delete.</div>
+</article>
+
+<article class="etapa" id="e13-3" data-m="Everything">
+<h3>Step 13.3 · Timed rebuild</h3>
+<p>Write down the time and rebuild in order: Part 1 → 2 → 3 → 4 (only 4.1 and 4.2: the repo already exists) → 5 → 6 → 7 → 8 → 9.7 → 10.3. Try opening "Broke?" before asking for help.</p>
+<table class="stack"><thead><tr><th>Round</th><th>Goal</th></tr></thead><tbody>
+<tr><td>1st</td><td>Make it work, with the guide open</td></tr>
+<tr><td>2nd</td><td>Open every Lesson and answer each Review's questions without looking</td></tr>
+<tr><td>3rd</td><td>Only with the names table from <a href="#e0-2">0.2</a>; write the total time in <code>docs/dr.md</code></td></tr>
+</tbody></table>
+</article>
+
+<article class="etapa" id="e13-4" data-m="Reading">
+<h3>Step 13.4 · How to tell this lab in the interview</h3>
+<p><b>The story in 2 minutes (situation, task, action, result):</b></p>
+<ol><li><b>Situation:</b> two PHP systems of mine (a games collection and personal finance) running by hand on a VM.</li>
+<li><b>Task:</b> turn them into a real production environment, with a separate DEV, automatic delivery and tested recovery.</li>
+<li><b>Action:</b> hub-and-spoke network on Azure with an NSG per VM; everything configured by Ansible with roles and vault; Jenkins multibranch publishing develop to DEV and main to PRD, with validation gates; Nginx with HTTPS and Entra ID login with MFA; daily backup to Blob with Managed Identity.</li>
+<li><b>Result:</b> I destroyed the production database on purpose and came back in XX minutes; I rebuild the whole lab in X hours from Git.</li></ol>
+<details class="q"><summary>"What would you do differently in production?"</summary><p>Terraform for the Azure infrastructure, Azure Bastion or VPN instead of public SSH, Jenkins agents in containers, a webhook with a status check on the PR, monitoring and alerts.</p></details>
+<details class="q"><summary>"Did you do this alone?"</summary><p>I did it with AI as a mentor, and what matters is that I can explain every decision and fix it when it breaks: ask me about any part.</p></details>
+<details class="q"><summary>"What was the hardest problem?"</summary><p>The 502 after the Entra login: the Nginx log showed upstream sent too big header, and I fixed it by increasing the proxy buffers on the oauth2-proxy route.</p></details>
+<details class="q"><summary>"How do you make sure nobody publishes straight to production?"</summary><p>Protected main, approval by merging the PR, Jenkins as the only deploy path and no production credential outside the vault.</p></details>
+</article>
+
+<article class="etapa" id="e13-5" data-m="Reading">
+<h3>Step 13.5 · The road to mid-level (next labs)</h3>
+<table class="stack"><thead><tr><th>Next step</th><th>What you learn</th><th>How it fits this lab</th></tr></thead><tbody>
+<tr><td>Terraform</td><td>Infrastructure as code for the cloud (state, plan, apply)</td><td>Parts 1 and 2 become code: the portal only to check</td></tr>
+<tr><td>Monitoring</td><td>Metrics, centralized logs, alerts</td><td>Azure Monitor or Zabbix watching the VMs and sites</td></tr>
+<tr><td>Containers in production</td><td>Versioned images, registry, compose or Kubernetes</td><td>Local finops is already Docker: take the pattern to the cloud</td></tr>
+<tr><td>GitHub Actions</td><td>CI on GitHub itself</td><td>Redo the pipeline in Actions and compare with Jenkins</td></tr>
+<tr><td>SecOps</td><td>Wazuh, detection, response</td><td>Extra 2, whenever you want</td></tr>
+</tbody></table>
+</article>
+</section>

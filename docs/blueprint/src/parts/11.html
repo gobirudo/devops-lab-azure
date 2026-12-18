@@ -1,0 +1,66 @@
+<section class="parte" id="p11" data-n="Parte 11" data-s="Segurança">
+<h2>Segurança: a revisão completa, camada por camada</h2>
+<p class="lead">Defesa em profundidade: nenhuma camada sozinha segura tudo, e cada uma cobre a falha da outra. Aqui você confere com comandos que cada controle está ligado e fecha as pendências.</p>
+
+<article class="etapa" id="e11-1" data-m="Leitura">
+<h3>Etapa 11.1 · O mapa das defesas</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>Camada</th><th>Controle</th><th>Onde está</th></tr></thead><tbody>
+<tr><td>Rede</td><td>Só MGMT e EDGE com IP público; NSG por VM com deny entre VNets; Jenkins sem porta aberta</td><td>Portal (Partes 1 e 2)</td></tr>
+<tr><td>Acesso</td><td>SSH só por chave, sem root; fail2ban no MGMT e EDGE; chaves garantidas pelo Ansible</td><td>role common</td></tr>
+<tr><td>Borda</td><td>HTTPS + HSTS, headers, sem versão do servidor, limite de tentativas no login</td><td>role nginx</td></tr>
+<tr><td>Identidade</td><td>Entra com MFA, Assignment required, header de e-mail só escrito pela borda, cookie Secure/HttpOnly/SameSite, sessão 12 h</td><td>Entra + role oauth2proxy</td></tr>
+<tr><td>Aplicação</td><td>Código de dono root (www-data só lê), pasta de capas nunca executa PHP, sem listagem de pasta, TRACE desligado</td><td>role web</td></tr>
+<tr><td>Dados</td><td>Um usuário por app, só DML no próprio banco, só da rede do APP; senhas no cofre; login com hash</td><td>role mariadb + vault</td></tr>
+<tr><td>Segredos</td><td>Vault no repo, senha do cofre fora; deploy key só leitura; credenciais do Jenkins por ID</td><td>Partes 4, 5 e 8</td></tr>
+<tr><td>Recuperação</td><td>Backup diário com MI, versionamento, soft delete, cópia fora, DR testado</td><td>Parte 10</td></tr>
+</tbody></table></div>
+<details class="aula"><summary>Privilégio mínimo: a ideia que amarra tudo</summary><div>
+<p>Cada peça recebe só o que precisa para trabalhar: o app lê e grava dados, mas não cria tabela; o Jenkins lê o repo, mas não escreve; a VM grava no storage do backup, mas em nenhum outro; o oauth2-proxy roda com usuário próprio sem shell. Quando algo for invadido (e um dia algo é), o estrago fica pequeno.</p>
+</div></details>
+</article>
+
+<article class="etapa" id="e11-2" data-m="SRV-MGMT">
+<h3>Etapa 11.2 · Auditoria guiada (rode e confira)</h3>
+<div class="cmd"><div class="lab">SRV-MGMT, em ~/devops-lab-azure/ansible</div><pre><code>ansible prd -b -m shell -a "sshd -T | grep -E '^(passwordauthentication|permitrootlogin)'"
+ansible mgmt,edge -b -m shell -a "fail2ban-client status sshd | grep -E 'Currently|Total banned'"
+ansible prd_db -b -m shell -a "mariadb -e \"SHOW GRANTS FOR 'app_games'@'10.20.1.%'\""
+ssh labadmin@SRV-APP "ls -ld /var/www/dashgamer /var/www/uploads_loja"
+curl -sI https://gamepage.gobirudo.online | grep -iE "server|x-powered|strict"
+curl -s -o /dev/null -w "%{http_code}\n" -X TRACE https://gamepage.gobirudo.online/</code></pre>
+<div class="ler"><b>Como ler, linha a linha:</b><br>1. Todas as VMs: <code>passwordauthentication no</code> e <code>permitrootlogin no</code>.<br>2. <code>Currently banned</code> e <code>Total banned</code>: números maiores que zero no EDGE são robôs sendo barrados (normal e bom).<br>3. O grant mostra só <code>SELECT, INSERT, UPDATE, DELETE ON db_games.*</code>.<br>4. Código com dono <code>root</code>; capas com dono <code>www-data</code>.<br>5. <code>server: nginx</code> sem versão, nenhum <code>x-powered-by</code>, e o HSTS presente.<br>6. TRACE recusado (<code>405</code> ou <code>403</code>).</div></div>
+<div class="pau">
+<div class="t"><p class="s">sshd -T mostra passwordauthentication yes</p><p><b>Causa:</b> outro arquivo em <code>/etc/ssh/sshd_config.d/</code> (ex.: <code>50-cloud-init.conf</code>) ligando a senha e carregando antes do nosso.</p><pre><code>grep -ri passwordauthentication /etc/ssh/sshd_config /etc/ssh/sshd_config.d/</code></pre><p>No OpenSSH vale o <b>primeiro</b> valor lido. Apague a linha do arquivo concorrente (ou renomeie o nosso para carregar antes, ex.: <code>00-hardening.conf</code>, pela role).</p></div>
+</div>
+</article>
+
+<article class="etapa" id="e11-3" data-m="Portal + SRV-MGMT">
+<h3>Etapa 11.3 · Fechar as pendências</h3>
+<table class="stack"><thead><tr><th>Pendência</th><th>Como fechar</th><th>Feito?</th></tr></thead><tbody>
+<tr><td>SSH do MGMT aberto para o mundo</td><td>NSG-SRV-MGMT regra 100: origem só o seu IP (e o do trabalho)</td><td></td></tr>
+<tr><td>Qualquer conta do tenant entra no app</td><td>Enterprise app → Assignment required = Yes (<a href="#e9-4">9.4</a>)</td><td></td></tr>
+<tr><td>Client secret já apareceu em chat</td><td>Rotação (<a href="#e9-8">9.8</a>)</td><td></td></tr>
+<tr><td><code>host_key_checking = False</code> no Ansible</td><td>Aceitável em lab. Em produção: <code>True</code> e as impressões no <code>known_hosts</code> do MGMT e do Jenkins</td><td></td></tr>
+<tr><td>Atualizações de segurança</td><td>Confira <code>systemctl is-active unattended-upgrades</code> nas VMs (Ubuntu já traz ligado)</td><td></td></tr>
+</tbody></table>
+<div class="porque"><b>Na entrevista, admita o que é de lab:</b> "deixei host key checking desligado e o SSH do bastion aberto para dois IPs; em produção eu usaria Azure Bastion ou VPN e verificação de host ligada". Mostrar que você sabe a diferença vale mais do que fingir que está perfeito.</div>
+</article>
+
+<article class="etapa" id="e11-4" data-m="SRV-EDGE">
+<h3>Etapa 11.4 · Ver os ataques de verdade</h3>
+<p>Do MGMT: <code>ssh labadmin@SRV-EDGE</code>. Confira o prompt.</p>
+<div class="cmd"><div class="lab">SRV-EDGE</div><pre><code>sudo awk '$9==404 {print $7}' /var/log/nginx/access.log | sort | uniq -c | sort -rn | head -10
+sudo grep -c "Failed password\|Invalid user" /var/log/auth.log
+sudo awk '{print $1}' /var/log/nginx/access.log | sort | uniq -c | sort -rn | head -5</code></pre>
+<div class="ler"><b>O que fez:</b> o <code>awk</code> separa colunas do log (a 9ª é o código HTTP, a 7ª é o caminho, a 1ª é o IP); <code>sort | uniq -c | sort -rn</code> conta e ordena do maior para o menor. <b>Como ler:</b> caminhos como <code>/.env</code>, <code>/wp-login.php</code>, <code>/vendor/...</code> são robôs procurando falhas conhecidas. O segundo comando conta tentativas de SSH com senha (todas falham: senha está desligada). O terceiro mostra os IPs mais insistentes.</div></div>
+<div class="porque"><b>Por que isso importa:</b> no lab anterior, robôs já varriam o <code>dev-gamepage</code> poucas horas depois do DNS existir. Qualquer coisa publicada é atacada em minutos. Por isso o DEV fica com Entra na frente e o resto fechado.</div>
+</article>
+
+<article class="etapa" id="e11-r" data-m="Revisão">
+<h3>Revisão da Parte 11 · Entrevista</h3>
+<details class="q"><summary>O que é defesa em profundidade?</summary><p>Várias camadas independentes de controle, para que a falha de uma não exponha o sistema.</p></details>
+<details class="q"><summary>Como você endureceu o SSH?</summary><p>Só chave, sem root, config validada antes de aplicar, fail2ban nas máquinas expostas e NSG limitando a origem.</p></details>
+<details class="q"><summary>Para que servem as flags Secure, HttpOnly e SameSite?</summary><p>Cookie só em HTTPS, invisível ao JavaScript e não enviado em requisições de outros sites.</p></details>
+<details class="q"><summary>Como impedir execução de upload malicioso?</summary><p>A pasta de uploads não executa scripts e o código pertence ao root, com o servidor web só lendo.</p></details>
+<ul class="apr"><li>Defesa em profundidade</li><li>Privilégio mínimo em tudo</li><li>Auditar com comandos, não com fé</li><li>Ler access.log e auth.log</li><li>Assumir o que é de lab</li></ul>
+</article>
+</section>
