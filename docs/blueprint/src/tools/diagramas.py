@@ -56,7 +56,7 @@ b+=box(k,10,120,150,70,T('Navegador','Browser'),['dashgamer.','gobirudo.online']
 b+=zone(k,185,15,290,300,T('Cloudflare (grátis)','Cloudflare (free)'))
 b+=box(k,200,45,260,62,'DNS gobirudo.online',[T('nameservers no Cloudflare','nameservers on Cloudflare')])
 b+=box(k,200,125,260,70,'Worker dashgamer-proxy',[T('troca o Host → Web App','rewrites Host → Web App'),T('domínio próprio no F1','custom domain on F1')],hot=True)
-b+=box(k,200,215,260,70,'Pages gobirudo-blueprint',['blueprint.gobirudo.online',T('publica a cada merge','publishes on every merge')])
+b+=box(k,200,215,260,70,'Pages devops-lab-azure',['blueprint.gobirudo.online',T('publica a cada merge','publishes on every merge')])
 b+=box(k,520,15,200,62,'Entra ID',[T('Easy Auth no /admin','Easy Auth on /admin')])
 b+=box(k,520,120,200,90,'Web App F1',['PHP 8.3 · Linux',T('gobirudo-dashgamer','gobirudo-dashgamer'),'ENTRA_MODO=easyauth'],hot=True)
 b+=box(k,750,120,200,90,'Azure SQL (Free)',['sqlsrvprodapp','free-sql-db-6206065',T('pausa sozinho','auto-pause')])
