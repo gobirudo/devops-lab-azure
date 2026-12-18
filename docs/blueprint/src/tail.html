@@ -348,5 +348,8 @@ if(he){if(he.classList.contains('etapa'))openE(hid);else if(he.classList.contain
 else if(saved&&document.getElementById(saved))openE(saved,{scroll:false});
 }
 </script>
+<script>/* seletor de tema (bp13.tema) */
+{const L=document.documentElement.lang==='en'?{'':'Default',light:'Light',dark:'Dark',tech:'Tech'}:{'':'Padrão',light:'Claro',dark:'Escuro',tech:'Tech'};const O=['','light','dark','tech'],b=document.getElementById('bTema'),n=document.getElementById('nTema');const show=()=>{n.textContent=L[document.documentElement.dataset.theme||'']};show();b&&b.addEventListener('click',()=>{const c=document.documentElement.dataset.theme||'',v=O[(O.indexOf(c)+1)%O.length];if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme;try{v?localStorage.setItem('bp13.tema',v):localStorage.removeItem('bp13.tema')}catch(e){}show()})}
+</script>
 </body>
 </html>

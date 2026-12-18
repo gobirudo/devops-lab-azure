@@ -74,6 +74,7 @@ de ambiente.</p>
 <article class="etapa" id="ex3-1" data-m="Portal">
 <h3>Etapa X3.1 · Resource group RG-PROD</h3>
 <p><b>Resource groups</b> → <b>+ Create</b> → Subscription: a do lab · Resource group: <code>RG-PROD</code> · Region: <b>Central US</b> → <b>Review + create</b> → <b>Create</b>.</p>
+<div class="aviso"><b>Assinatura trial? Descubra a região antes de criar o banco.</b> Em trial, o plano F1 costuma ter cota <b>zero</b> em muitas regiões (erro <code>Current Limit (F1 App Service instances): 0</code>, veja o "Deu pau?" da <a href="#ex3-6">X3.6</a>). Faça a <a href="#ex3-6">X3.6</a> <b>antes</b> da X3.2: crie só o Web App, trocando a região até uma aceitar. Depois crie o RG, o banco e o resto <b>nessa mesma região</b>. Tudo na mesma região = sem latência extra entre o app e o banco.</div>
 <div class="porque"><b>Por que um RG só para isto:</b> tudo da Extra 3 (banco, servidor, plano e Web App) fica nesta caixa. Para testar de novo do zero, você apaga o RG e some tudo junto, sem encostar nas VMs (RG-001 a RG-006).</div>
 <div class="pau">
 <div class="t"><p class="s">A região Central US não aparece ou dá erro de cota</p><p><b>Causa:</b> algumas assinaturas trial limitam regiões. Use outra (ex.: East US 2), mas use a <b>mesma</b> no banco e no Web App, e troque no ⚙ Meu lab.</p></div>
@@ -184,17 +185,18 @@ SELECT name, type_desc, authentication_type_desc FROM sys.database_principals WH
 <li><b>App Services</b> → <b>+ Create</b> → <b>Web App</b>.</li>
 <li><b>Basics:</b> Resource group <code>RG-PROD</code> · Name <code>gobirudo-dashgamer</code> (único no mundo; desmarque "Secure unique default hostname" se aparecer, para o endereço ficar curto) · Publish <b>Code</b> · Runtime stack <b>PHP 8.3</b> · Operating System <b>Linux</b> · Region <b>Central US</b>.</li>
 <li><b>Pricing plan:</b> Linux Plan → <b>Create new</b> → <code>ASP-PROD-F1</code> → Pricing plan → <b>Explore pricing plans</b> → <b>Free F1</b> → Select.</li>
-<li><b>Deployment:</b> Continuous deployment <b>Disable</b> (o deploy é o zip da X3.8). <b>Monitoring:</b> Application Insights <b>No</b>.</li>
+<li><b>Deployment:</b> Continuous deployment <b>Disable</b> (o deploy é o zip da X3.8). <b>Monitor + secure:</b> Application Insights <b>No</b>.</li>
 <li><b>Review + create</b> → <b>Create</b> → <b>Go to resource</b>.</li>
 </ol>
-<div class="ler"><b>Deve aparecer:</b> no Overview, Status <b>Running</b>, App Service Plan <b>ASP-PROD-F1 (F1: 1)</b> e o <b>Default domain</b> <code>gobirudo-dashgamer.azurewebsites.net</code>. Abrindo esse endereço agora aparece a página padrão do Azure (ainda sem código).</div>
+<div class="ler"><b>Deve aparecer:</b> no Overview, Status <b>Running</b>, App Service Plan <b>ASP-PROD-F1 (F1: 1)</b> e o <b>Default domain</b>, algo como <code>gobirudo-dashgamer-xxxx.REGIAO-01.azurewebsites.net</code> (com "Secure unique default hostname" ligado, o padrão, o Azure põe um sufixo aleatório e a região no nome). <b>Copie esse endereço</b> e cole no <b>⚙ Meu lab → PaaS → Endereço do Web App</b>: assim os links das próximas etapas viram o seu. Abrindo esse endereço agora aparece a página padrão do Azure (ainda sem código).</div>
 <details class="aula"><summary>O que o F1 dá e o que ele não dá</summary><div>
 <p><b>Dá:</b> HTTPS pronto (certificado da Microsoft em <code>*.azurewebsites.net</code>), PHP gerenciado, 1 GB de disco em <code>/home</code> (que sobrevive a reinício), logs e um terminal SSH pelo navegador.</p>
 <p><b>Não dá:</b> 60 minutos de CPU por dia (passou, o site para até o dia seguinte), <b>sem Always On</b> (o app dorme depois de uns 20 minutos sem visita e demora para acordar), sem domínio próprio, sem VNet, sem slots de deploy e sem escala.</p>
 <p><b>Por que PHP 8.3:</b> é a mesma versão das VMs (Ubuntu 24.04). Mesma versão = menos surpresa. A imagem do App Service já traz o <code>pdo_sqlsrv</code> instalado.</p>
 </div></details>
 <div class="pau">
-<div class="t"><p class="s">Free F1 não aparece ou "quota exceeded"</p><p><b>Causa:</b> a região não tem F1 para Linux, ou a assinatura já tem um plano Free Linux nela. <b>Correção:</b> use o plano F1 que já existe, ou outra região (a mesma do banco, se possível. Se for outra, o app funciona, só fica um pouco mais lento).</p></div>
+<div class="t"><p class="s">Operation cannot be completed without additional quota. Current Limit (F1 App Service instances): 0</p><p><b>Já aconteceu (18/12, assinatura trial: cota 0 em Central US e em várias outras; só criou numa região da Austrália).</b> <b>Causa:</b> a assinatura tem cota <b>zero</b> de F1 naquela região. Não é erro seu: a Microsoft limita o Free por região, ainda mais em trial. <b>Correção:</b> clique em <b>&lt; Previous</b> até a aba Basics, troque só a <b>Region</b> e crie de novo (o plano novo nasce na região nova). O app pode ficar numa região diferente do banco: funciona igual, só com alguns milissegundos a mais por consulta. Anote a região que funcionou no ⚙ Meu lab. <b>Alternativa:</b> pedir cota em <b>Quotas</b> → Provider <b>App Service</b> → New Quota Request (em trial costuma ser negado).</p></div>
+<div class="t"><p class="s">Free F1 não aparece na lista de planos</p><p><b>Causa:</b> a assinatura já tem um plano Free Linux nessa região (só pode um). <b>Correção:</b> escolha o plano F1 que já existe no campo Linux Plan.</p></div>
 <div class="t"><p class="s">PHP não aparece no Runtime stack</p><p>Confira se o Operating System está <b>Linux</b> e se Publish está <b>Code</b> (não Container).</p></div>
 </div>
 </article>
@@ -228,7 +230,7 @@ SELECT name, type_desc, authentication_type_desc FROM sys.database_principals WH
 <h3>Etapa X3.8 · Deploy do zip (Deployment Center)</h3>
 <p>Web App → <b>Deployment Center</b> → Source: <b>Manual Deployment (Push)</b> → <b>Publish files (new)</b> → arraste o <code>dashgamer.zip</code> da Área de Trabalho (ou <b>Browse files</b>) → confira a prévia (tem que mostrar <code>index.php</code>, <code>admin/</code>, <code>lib/</code> e <code>uploads/</code> na <b>raiz</b>) → <b>Deploy</b>.</p>
 <div class="ler"><b>Deve aparecer:</b> status <b>Success</b> no fim do log. Na aba <b>Logs</b> do Deployment Center aparece o deploy com data e hora.</div>
-<div class="porque"><b>Por que o zip leva as capas junto:</b> o deploy por zip troca os arquivos do deploy anterior. Se um deploy novo for <b>sem</b> a pasta <code>uploads/</code>, as capas que vieram no anterior somem. O <code>preparar_migracao.sh</code> sempre põe as capas dentro do zip. Capas novas, criadas pelo admin, ficam fora dessa troca.</div>
+<div class="porque"><b>Por que o zip leva as capas junto:</b> o deploy por zip troca os arquivos do deploy anterior. Se um deploy novo for <b>sem</b> a pasta <code>uploads/</code>, as capas que vieram no anterior somem. O <code>preparar_migracao.sh</code> sempre põe as capas dentro do zip. Capas criadas depois no admin do Web App também somem: para atualizar o app, siga a <a href="#ex3-15">X3.15</a>.</div>
 <details class="aula"><summary>Onde o código vai parar e como conferir por dentro</summary><div>
 <p>O zip é aberto em <code>/home/site/wwwroot</code>. Tudo que está em <code>/home</code> sobrevive a reinício. O resto do contêiner, não.</p>
 <p><b>Conferir por dentro:</b> Web App → Development Tools → <b>SSH</b> → <b>Go</b>. Abre um terminal dentro do contêiner do App Service:</p>
@@ -248,7 +250,7 @@ env | grep DB_DRIVER</code></pre>
 <article class="etapa" id="ex3-9" data-m="Navegador + Portal">
 <h3>Etapa X3.9 · Validar (e o cold start)</h3>
 <table class="stack"><thead><tr><th>#</th><th>Abra</th><th>Deve aparecer</th></tr></thead><tbody>
-<tr><td>1</td><td><code>https://gobirudo-dashgamer.azurewebsites.net/health.php</code></td><td><code>{"status":"ok","cartas":N,"php":"8.3.x","banco":"sqlsrv"}</code></td></tr>
+<tr><td>1</td><td><code>https://gobirudo-dashgamer-xxxx.REGIAO-01.azurewebsites.net/health.php</code> (o <b>Default domain</b> da X3.6)</td><td><code>{"status":"ok","cartas":N,"php":"8.3.x","banco":"sqlsrv"}</code></td></tr>
 <tr><td>2</td><td>a home, Coleção, Wishlist e Dropados</td><td>Mesmas cartas e capas das VMs; "Jogando agora" igual</td></tr>
 <tr><td>3</td><td><code>/admin/</code></td><td>Login com o <b>mesmo usuário e senha</b> das VMs (o hash veio na X3.5)</td></tr>
 <tr><td>4</td><td>Admin → edite um jogo → salve</td><td>"salvo"; a carta muda na home</td></tr>
@@ -300,12 +302,174 @@ env | grep DB_DRIVER</code></pre>
 
 <article class="etapa" id="ex3-12" data-m="Portal">
 <h3>Etapa X3.12 · Destruir e refazer do zero</h3>
+<div class="aviso"><b>Antes de apagar:</b> faça o backup da <a href="#ex3-16">X3.16</a> (banco em .bacpac + capas). Com ele, o lab novo volta com os seus dados, não com as cartas de exemplo.</div>
 <p><b>Resource groups</b> → <code>RG-PROD</code> → <b>Delete resource group</b> → digite <code>RG-PROD</code> → Delete. Some tudo junto: Web App, plano, servidor e banco. As VMs não são afetadas.</p>
-<p><b>Refazer:</b> X3.1 → X3.2 → X3.3 → X3.4 (só o script e o download) → X3.5 → X3.6 → X3.7 → X3.8 → X3.9. Anote o tempo total: é o seu RTO do PaaS.</p>
+<p><b>Refazer numa região só:</b> o banco free antigo precisa estar <b>apagado</b> antes (apagar o RG resolve), senão a oferta Free não aparece de novo. Use a região onde o F1 funcionou.</p>
+<p><b>Refazer:</b> X3.1 → X3.2 → X3.3 → X3.4 (só o script e o download) → X3.5 → X3.6 → X3.7 → X3.8 → X3.9 → X3.13 (só o passo 3, trocar a ORIGEM) → X3.14. Anote o tempo total: é o seu RTO do PaaS.</p>
 <div class="porque"><b>Por que dá para apagar sem medo:</b> o código e os scripts estão no Git, e os dados saem de novo das VMs pela X3.4. Quando as VMs não existirem mais, guarde um <code>dados-azure.sql</code> recente no PC: ele é o seu backup para recriar o banco.</div>
 <div class="pau">
 <div class="t"><p class="s">O nome do servidor ou do Web App "já está em uso" logo depois de apagar</p><p>O Azure demora alguns minutos para liberar nomes globais. Espere 10 minutos ou use outro nome (e troque no ⚙ Meu lab).</p></div>
 <div class="t"><p class="s">A oferta Free não aparece de novo</p><p>Confira em SQL databases se não ficou um banco free em outro RG. Apagado o RG, a oferta volta a aparecer.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="ex3-13" data-m="Cloudflare + Registrador + SRV-MGMT">
+<h3>Etapa X3.13 · Domínio próprio de graça (Cloudflare Worker na frente)</h3>
+<p><b>O problema:</b> o plano F1 <b>não aceita domínio próprio</b> (a partir do Basic B1). E um CNAME simples para o <code>azurewebsites.net</code> não funciona: o App Service olha o nome que o navegador pediu (o cabeçalho <code>Host</code>), não conhece <code>dashgamer.gobirudo.online</code> e responde 404. <b>A saída grátis:</b> um <b>Worker</b> do Cloudflare recebe a visita em <code>dashgamer.gobirudo.online</code> e repassa para o endereço do Azure, já com o nome certo. O HTTPS do seu domínio fica por conta do Cloudflare.</p>
+<div class="aviso"><b>Isto muda o DNS do domínio inteiro.</b> Os nameservers de <code>gobirudo.online</code> passam para o Cloudflare (X3.13.2). Os outros subdomínios (blueprint, sites das VMs) continuam funcionando, desde que os registros deles sejam importados e fiquem como <b>DNS only</b> (nuvem cinza). Faça com calma e confira a lista antes de trocar.</div>
+<p><b>1. Conta e domínio no Cloudflare:</b> crie a conta grátis em <code>dash.cloudflare.com</code> → <b>Add a domain</b> (ou Onboard a domain) → <code>gobirudo.online</code> → <b>Quick scan for DNS records</b> → plano <b>Free</b>.</p>
+<div class="aviso"><b>O <code>dashgamer</code> não pode ter registro antigo.</b> Se a lista importada trouxer um <b>A</b> (ou CNAME) <code>dashgamer</code> apontando para a VM (EDGE), <b>apague</b> esse registro: quem passa a responder por <code>dashgamer.gobirudo.online</code> é o Worker (passo 4). Com ele lá, o passo 4 falha com "a DNS record already exists". As VMs deixam de servir esse nome.</div>
+<p><b>Confira os registros importados:</b> tem que aparecer cada subdomínio que você usa hoje (ex.: <code>blueprint</code>, e os sites das VMs que ainda estiverem ligadas) apontando para o IP do EDGE. Deixe todos como <b>DNS only</b> (clique na nuvem laranja até ficar cinza): o Nginx e o certbot do EDGE seguem iguais. Faltou algum? <b>+ Add record</b> → Type A → Name → IPv4 do EDGE → DNS only.</p>
+<p><b>2. Nameservers no registrador:</b> o Cloudflare mostra 2 nameservers (ex.: <code>ana.ns.cloudflare.com</code>). No site onde você comprou o domínio → DNS / Nameservers → <b>usar nameservers personalizados</b> → cole os 2 → salve. Pode levar de minutos a 24 h. O Cloudflare manda e-mail quando o domínio fica <b>Active</b>.</p>
+<div class="cmd"><div class="lab">SRV-MGMT (para conferir a troca)</div><pre><code>dig +short NS gobirudo.online
+dig +short blueprint.gobirudo.online</code></pre>
+<div class="ler"><b>Deve aparecer:</b> os 2 nameservers do Cloudflare e, no segundo, o IP do EDGE (o blueprint continua no mesmo lugar). Se ainda aparecerem os nameservers antigos, é só a propagação: espere.</div></div>
+<p><b>3. O Worker:</b> Cloudflare → <b>Compute (Workers)</b> → <b>Workers &amp; Pages</b> → <b>Create</b> → <b>Start with Hello World!</b> → nome <code>dashgamer-proxy</code> → <b>Deploy</b> → <b>Edit code</b> → apague tudo, cole o código abaixo (troque <code>ORIGEM</code> pelo seu Default domain, ou use o ⚙ Meu lab) → <b>Deploy</b>.</p>
+<div class="cmd"><div class="lab">Cloudflare → Worker dashgamer-proxy → Edit code (worker.js)</div><pre><code>// Repassa dashgamer.gobirudo.online para o Web App (o F1 nao aceita dominio proprio)
+const ORIGEM = 'gobirudo-dashgamer-xxxx.REGIAO-01.azurewebsites.net';
+
+export default {
+  async fetch(request) {
+    const url = new URL(request.url);
+    const dominio = url.hostname;          // dashgamer.gobirudo.online
+    url.hostname = ORIGEM;                 // troca so o nome; caminho e ?busca ficam
+    const pedido = new Request(url, request);           // mesmo metodo, corpo e cabecalhos
+    pedido.headers.set('X-Forwarded-Host', dominio);
+    const resp = await fetch(pedido, { redirect: 'manual' });
+    // Se o app mandar redirecionar PARA o azurewebsites, devolve para o seu dominio.
+    // So troca quando o DESTINO e o Azure: um redirect para a Microsoft (login)
+    // leva o endereco de volta dentro do texto e nao pode ser mexido.
+    const loc = resp.headers.get('Location');
+    if (loc) {
+      const destino = new URL(loc, url);
+      if (destino.hostname === ORIGEM) {
+        destino.hostname = dominio;
+        const nova = new Response(resp.body, resp);
+        nova.headers.set('Location', destino.toString());
+        return nova;
+      }
+    }
+    return resp;
+  },
+};</code></pre>
+<div class="ler"><b>O que faz:</b> cada visita a <code>dashgamer.gobirudo.online</code> vira uma visita igual ao endereço do Azure. O <code>fetch</code> usa o nome de <code>url</code>, então o App Service recebe o <code>Host</code> que ele conhece. <code>redirect: 'manual'</code> devolve os redirecionamentos do app (ex.: depois do login) para o navegador, e o <code>if</code> corrige só os que têm o <code>azurewebsites.net</code> como <b>destino</b> (o redirect para a Microsoft na X3.14 leva o endereço de volta no meio do texto e fica intacto). Os cookies do admin não têm domínio fixo: o navegador guarda no seu domínio.</div></div>
+<p><b>4. Ligar o domínio no Worker:</b> Worker <code>dashgamer-proxy</code> → <b>Settings</b> → <b>Domains &amp; Routes</b> → <b>+ Add</b> → <b>Custom domain</b> → <code>dashgamer.gobirudo.online</code> → Add domain. O Cloudflare cria o registro DNS e o certificado sozinho (uns minutos).</p>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>curl -s https://dashgamer.gobirudo.online/health.php
+curl -sI https://dashgamer.gobirudo.online/admin/ | head -5</code></pre>
+<div class="ler"><b>Deve aparecer:</b> o mesmo JSON da X3.9 (<code>"banco":"sqlsrv"</code>) e <code>HTTP/2 200</code> ou <code>302</code> no admin. No navegador: <code>https://dashgamer.gobirudo.online</code> com cadeado, as cartas e o login do admin funcionando.</div></div>
+<details class="aula"><summary>Por que Worker e não só "nuvem laranja" no Cloudflare</summary><div>
+<p>Com a nuvem laranja (proxy) num CNAME para o Azure, o Cloudflare repassa a visita, mas mantém o <code>Host: dashgamer.gobirudo.online</code>. O App Service não conhece esse nome no F1 e devolve 404. Trocar o Host numa regra (Origin Rules → Host header override) é recurso só do plano <b>Enterprise</b>. O Worker é código: ele monta um pedido novo para o endereço do Azure, então o Host sai certo, e roda no plano grátis.</p>
+<p><b>Limites do Worker grátis:</b> 100.000 pedidos por dia (cada página, CSS, imagem conta) e 10 ms de CPU por pedido (repassar gasta quase nada). Passou do limite, o Cloudflare mostra o erro 1027 até a meia-noite UTC. Para um portfólio, sobra.</p>
+<p><b>Limitação conhecida:</b> o App Service passa a ver o IP do Cloudflare, não o do visitante. O bloqueio de força bruta do login fica dividido entre quem usa o mesmo IP do Cloudflare. Para um lab, tudo bem. Em produção: confiar só no <code>CF-Connecting-IP</code> e restringir o App Service aos IPs do Cloudflare (Access restrictions).</p>
+<p><b>Pagando (plano Basic B1):</b> some o Worker. No portal: Web App → <b>Custom domains</b> → Add → registro TXT <code>asuid</code> + CNAME no DNS → certificado <b>App Service Managed Certificate</b> grátis. Ganha também Always On (sem cold start do app) e VNet Integration. Em troca, o B1 cobra por mês.</p>
+</div></details>
+<div class="pau">
+<div class="t"><p class="s">Error 1016 ou 522/530 ao abrir dashgamer.gobirudo.online</p><p><b>Causa:</b> o <code>ORIGEM</code> no código está errado (nome com erro ou sem o sufixo). <b>Correção:</b> copie de novo o Default domain do Overview do Web App, cole no código, <b>Deploy</b>.</p></div>
+<div class="t"><p class="s">404 "Web app not found" (página azul do Azure)</p><p><b>Causa:</b> o domínio está como CNAME com nuvem laranja apontando direto para o Azure, sem o Worker. <b>Correção:</b> apague esse CNAME no DNS do Cloudflare e faça o passo 4 (Custom domain no Worker).</p></div>
+<div class="t"><p class="s">O blueprint ou um site das VMs parou depois da troca de nameservers</p><p><b>Causa:</b> o registro daquele subdomínio não foi importado, ou ficou com nuvem laranja. <b>Diagnóstico:</b> <code>dig +short blueprint.gobirudo.online</code> tem que dar o IP do EDGE. <b>Correção:</b> Cloudflare → DNS → crie ou ajuste o registro A → <b>DNS only</b>.</p></div>
+<div class="t"><p class="s">Login do admin volta para a tela de login</p><p><b>Causa:</b> abriu por <code>http://</code>. <b>Correção:</b> Cloudflare → SSL/TLS → Edge Certificates → <b>Always Use HTTPS</b> = On.</p></div>
+<div class="t"><p class="s">"A DNS record already exists" ao pôr o Custom domain</p><p><b>Causa:</b> sobrou o registro antigo <code>dashgamer</code> (A da VM). <b>Correção:</b> Cloudflare → DNS → apague o registro <code>dashgamer</code> → repita o passo 4.</p></div>
+<div class="t real"><p class="s">Pus em "Rotas" (Adicionar rota) e o domínio não abre</p><p><b>Causa:</b> já aconteceu (18/12). Uma <b>rota</b> só funciona se já existir um registro DNS com nuvem laranja para aquele nome; sem registro, o navegador nem chega ao Cloudflare. <b>Correção:</b> apague a rota e use <b>+ Add → Custom domain</b> (passo 4): ele cria o registro DNS e o certificado sozinho.</p></div>
+<div class="t real"><p class="s">No celular abre, no PC dá "não foi possível encontrar o endereço"</p><p><b>Causa:</b> já aconteceu (18/12). O PC perguntou o nome <b>antes</b> dele existir e guardou a resposta "não existe" (cache negativo). <b>Correção:</b> PowerShell do PC:</p><pre><code>ipconfig /flushdns
+nslookup dashgamer.gobirudo.online 1.1.1.1</code></pre><p>O <code>nslookup</code> pergunta direto ao Cloudflare: se ele responde com IPs e o navegador não abre, feche e abra o navegador (ele tem cache próprio) ou teste numa aba anônima.</p></div>
+<div class="t"><p class="s">Error 1027</p><p>Acabaram os 100.000 pedidos do dia do Worker grátis. Volta sozinho à meia-noite UTC (21h em Brasília).</p></div>
+</div>
+</article>
+
+<article class="etapa" id="ex3-14" data-m="Portal + Entra + Cloud Shell">
+<h3>Etapa X3.14 · Login Microsoft no admin (Easy Auth, de graça)</h3>
+<p><b>O que é:</b> o App Service tem um "porteiro" embutido, o <b>Authentication</b> (apelido: <b>Easy Auth</b>). Ele faz o login no Entra <b>antes</b> do pedido chegar ao PHP, e funciona no plano F1 sem custo. É o mesmo papel do oauth2-proxy do SRV-EDGE (<a href="#e9-6">9.6</a>), só que pronto. O site continua <b>público</b>; só o botão "Entrar com conta Microsoft" do <code>/admin/login.php</code> passa por ele. A senha clássica continua como plano B.</p>
+<table class="stack"><thead><tr><th>Peça</th><th>VMs (Parte 9)</th><th>PaaS (esta etapa)</th></tr></thead><tbody>
+<tr><td>Quem faz o login</td><td>oauth2-proxy no SRV-EDGE</td><td>Easy Auth do App Service</td></tr>
+<tr><td>Rota do login</td><td><code>/admin/entra</code> (Nginx pede o login)</td><td><code>/.auth/login/aad</code> e volta em <code>/admin/entra.php</code></td></tr>
+<tr><td>Cabeçalho com o e-mail</td><td><code>X-Entra-Email</code>, escrito pelo Nginx</td><td><code>X-MS-CLIENT-PRINCIPAL-NAME</code>, escrito pelo App Service</td></tr>
+<tr><td>Por que não dá para falsificar</td><td>Nginx apaga nas outras rotas + PHP confere o IP do EDGE</td><td>O App Service apaga esse cabeçalho de todo pedido que chega de fora</td></tr>
+<tr><td>Liga no código</td><td><code>/etc/gobirudo-games/entra.php</code> (Ansible)</td><td>Variável <code>ENTRA_MODO=easyauth</code></td></tr>
+</tbody></table>
+<div class="aviso"><b>Antes:</b> o código novo (o modo <code>easyauth</code> em <code>lib/auth.php</code>, <code>admin/entra.php</code>, <code>admin/login.php</code> e <code>admin/sair.php</code>) tem que estar no zip publicado. Fez a X3.4 e a X3.8 antes deste código chegar à develop? Refaça as duas depois do <code>git pull</code> (passo 5). E use o código <b>novo</b> do Worker da <a href="#ex3-13">X3.13</a>: o antigo estragava o redirect para a Microsoft.</div>
+<p><b>1. Ligar o Easy Auth:</b> Web App → Settings → <b>Authentication</b> → <b>Add identity provider</b>:</p>
+<ul>
+<li>Identity provider: <b>Microsoft</b> · Tenant type: <b>Workforce configuration (current tenant)</b>.</li>
+<li>App registration type: <b>Create new app registration</b> · Name: <code>gobirudo-dashgamer-paas</code> · Supported account types: <b>Current tenant - Single tenant</b> · Client secret expiration: <b>180 days</b>.</li>
+<li>Additional checks: deixe o padrão (Allow requests only from this application itself).</li>
+<li>App Service authentication settings: <b>Restrict access = Allow unauthenticated access</b> (o site continua aberto) · <b>Token store</b> marcado.</li>
+<li><b>Add</b>.</li>
+</ul>
+<div class="ler"><b>Deve aparecer:</b> na tela Authentication, o provedor <b>Microsoft</b> e "Authentication: Enabled" com "Unauthenticated requests: Allow". Em Environment variables surge sozinha a <code>MICROSOFT_PROVIDER_AUTHENTICATION_SECRET</code> (o client secret do app novo; não mexa nela).</div>
+<p><b>2. Endereço de volta do seu domínio:</b> Entra ID → <b>App registrations</b> → <code>gobirudo-dashgamer-paas</code> → <b>Authentication</b> → em Web, <b>Add URI</b> → <code>https://dashgamer.gobirudo.online/.auth/login/aad/callback</code> → <b>Save</b>. O do <code>azurewebsites.net</code> já veio cadastrado: deixe os dois.</p>
+<p><b>3. Ensinar o Easy Auth a confiar no Worker</b> (o único passo por linha de comando, porque o portal não tem essa opção): ícone <b>&gt;_</b> no topo do portal → Cloud Shell em <b>Bash</b>:</p>
+<div class="cmd"><div class="lab">Cloud Shell (Bash) · troque RG-PROD e gobirudo-dashgamer se os seus forem outros</div><pre><code>az extension add --name authV2 --upgrade --only-show-errors
+az webapp auth update -g RG-PROD -n gobirudo-dashgamer --proxy-convention Standard -o none
+az webapp auth show -g RG-PROD -n gobirudo-dashgamer -o json | grep -A2 forwardProxy</code></pre>
+<div class="ler"><b>O que fez:</b> instalou a extensão que conversa com a config nova de autenticação (authV2) e ligou o <b>forward proxy</b> no modo <b>Standard</b>. <b>Deve aparecer:</b> <code>"forwardProxy": {</code> e, logo abaixo, <code>"convention": "Standard"</code>.</div></div>
+<details class="aula"><summary>Por que o passo 3 existe (Host, X-Forwarded-Host e o Worker)</summary><div>
+<p>O Worker troca o nome do pedido para <code>gobirudo-dashgamer-xxxx.REGIAO-01.azurewebsites.net</code> (senão o F1 dá 404) e avisa o nome original no cabeçalho <code>X-Forwarded-Host: dashgamer.gobirudo.online</code>. Sem o passo 3, o Easy Auth monta o endereço de volta do login com o nome do Azure: você loga e cai no <code>azurewebsites.net</code>, com o cookie do login no domínio errado. Com <b>Standard</b>, ele lê o <code>X-Forwarded-Host</code> e monta <code>https://dashgamer.gobirudo.online/.auth/login/aad/callback</code>, que é o endereço cadastrado no passo 2.</p>
+<p>É a mesma configuração que a Microsoft manda fazer quando o App Service fica atrás do Azure Front Door ou de um Application Gateway. Frase de entrevista: "atrás de proxy reverso, o app precisa confiar no X-Forwarded-Host para montar URLs de retorno; senão o OAuth quebra no redirect".</p>
+</div></details>
+<p><b>4. Ligar o modo no código:</b> Web App → Settings → <b>Environment variables</b> → + Add → Name <code>ENTRA_MODO</code> · Value <code>easyauth</code> → <b>Apply</b> → <b>Confirm</b>.</p>
+<p><b>5. Publicar o código novo:</b> no SRV-MGMT, <code>cd ~/devops-lab-azure &amp;&amp; git switch develop &amp;&amp; git pull</code>, rode de novo o script da <a href="#ex3-4">X3.4</a> (ele só lê as VMs) e publique o <code>dashgamer.zip</code> novo como na <a href="#ex3-8">X3.8</a>. VMs já apagadas? Siga a <a href="#ex3-15">X3.15</a> (baixa as capas do Web App e monta o zip com o código do GitHub).</p>
+<p><b>6. Só quem você atribuir entra:</b> Entra ID → <b>Enterprise applications</b> → <code>gobirudo-dashgamer-paas</code> → Properties → <b>Assignment required? = Yes</b> → Save → <b>Users and groups</b> → Add user/group → <code>juan.admin</code> → Assign. (Mesma ideia da <a href="#e9-4">9.4</a>.)</p>
+<p><b>7. Ligar a conta ao usuário do app:</b> entre no admin pelo login clássico → <b>Usuários</b> → no seu usuário, Conta Entra = <code>juan.admin@SEU-TENANT.onmicrosoft.com</code> → Salvar.</p>
+<div class="cmd"><div class="lab">SRV-MGMT (ou PowerShell do PC com curl.exe): conferir o caminho do login</div><pre><code>curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' https://dashgamer.gobirudo.online/.auth/login/aad</code></pre>
+<div class="ler"><b>Como ler:</b> <code>302</code> e um endereço <code>https://login.microsoftonline.com/...</code> que tem, no meio, <code>redirect_uri=https%3A%2F%2Fdashgamer.gobirudo.online%2F.auth%2Flogin%2Faad%2Fcallback</code>. O <code>%3A%2F%2F</code> é o <code>://</code> escrito para caber num link. Se no lugar aparecer <code>azurewebsites.net</code>, o passo 3 não pegou.</div></div>
+<p><b>8. Teste no navegador (aba anônima):</b> <code>https://dashgamer.gobirudo.online/admin/login.php</code> → <b>Entrar com conta Microsoft</b> → login + MFA → você volta em <code>https://dashgamer.gobirudo.online/admin/</code>, logado. Depois clique em <b>Sair</b>: ele sai do admin <b>e</b> do Easy Auth (o próximo clique no botão pede a conta de novo).</p>
+<div class="porque"><b>Por que só no botão e não no site inteiro:</b> o site é a vitrine pública do portfólio; o que precisa de porta é o admin. "Require authentication" no site todo trancaria os visitantes. E a senha clássica fica como plano B se o Entra cair, igual às VMs.</div>
+<div class="pau">
+<div class="t"><p class="s">AADSTS50011: The redirect URI ... does not match</p><p><b>Causa:</b> o endereço de volta que o Entra recebeu não está cadastrado. A mensagem mostra qual foi. Com <code>dashgamer.gobirudo.online</code>: faltou o passo 2. Com <code>azurewebsites.net</code>: faltou o passo 3 (ou o Worker é o antigo).</p></div>
+<div class="t"><p class="s">Loguei e caí no endereço azurewebsites.net</p><p><b>Causa:</b> o forward proxy não está em Standard. Rode de novo os 3 comandos do passo 3 e confira o <code>"convention": "Standard"</code>. Depois, aba anônima nova.</p></div>
+<div class="t"><p class="s">"Login Microsoft indisponível. Use usuário e senha."</p><p><b>Causa:</b> o <code>admin/entra.php</code> não recebeu o e-mail do Easy Auth: <code>ENTRA_MODO</code> faltando ou com erro, ou o Easy Auth não está ligado. <b>Diagnóstico:</b> logado pelo botão, abra <code>https://dashgamer.gobirudo.online/.auth/me</code>: tem que mostrar um JSON com <code>"provider_name":"aad"</code> e o seu <code>user_id</code>. Vazio (<code>[]</code>) = você não está logado no Easy Auth. No Log stream (<a href="#ex3-9">X3.9</a>) procure <code>dashgamer entra: recusado</code>: o <code>modo=</code> tem que ser <code>easyauth</code>.</p></div>
+<div class="t"><p class="s">"Essa conta Microsoft não está ligada a nenhum usuário."</p><p><b>Causa:</b> o e-mail do passo 7 é diferente do que a Microsoft mandou. O <code>/.auth/me</code> mostra o <code>user_id</code> exato (é o UPN): copie igual no Admin → Usuários.</p></div>
+<div class="t"><p class="s">AADSTS50105: user is not assigned to a role for the application</p><p>Esperado para quem não está em Users and groups (passo 6). Atribua o usuário se ele deve entrar.</p></div>
+<div class="t"><p class="s">O site inteiro passou a pedir login da Microsoft</p><p><b>Causa:</b> Restrict access ficou em "Require authentication". <b>Correção:</b> Authentication → <b>Edit</b> (ao lado de Authentication settings) → <b>Allow unauthenticated access</b> → Save.</p></div>
+<div class="t"><p class="s">O botão Microsoft leva para a home (ou 404) em vez do login</p><p><b>Causa:</b> o zip publicado ainda é o antigo (o botão aponta para <code>/admin/entra</code>, rota que só existe nas VMs). <b>Correção:</b> passo 5.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="ex3-15" data-m="Portal + PC">
+<h3>Etapa X3.15 · Atualizar o app depois (sem perder capas)</h3>
+<div class="aviso"><b>Regra:</b> o <b>Publish files</b> troca a pasta <code>wwwroot</code> inteira pelo zip. O que não estiver no zip some, inclusive capas que você cadastrou no admin do Web App depois do 1º deploy. Então: <b>baixe as capas do Web App antes</b> e ponha no zip novo.</div>
+<p><b>1. Baixar as capas que estão no ar:</b> Web App → <b>Advanced Tools</b> → <b>Go</b> (abre o Kudu já logado). Na mesma aba, troque o fim do endereço por <code>/api/zip/site/wwwroot/uploads/</code> e dê Enter: baixa <code>uploads.zip</code>. Guarde uma cópia em <code>C:\backup-lab\</code> (é o seu backup das capas, agora que não há VM).</p>
+<p><b>2. Pegar o código novo:</b> no GitHub do repo → branch certa → <b>Code</b> → <b>Download ZIP</b>. Extraia e entre em <code>apps/dashgamer/app/</code>.</p>
+<p><b>3. Montar o zip:</b> crie a pasta <code>uploads</code> dentro de <code>app/</code> e extraia nela o <code>uploads.zip</code> do passo 1. Selecione <b>tudo de dentro</b> de <code>app/</code> (não a pasta <code>app</code>) → botão direito → <b>Enviar para → Pasta compactada</b> → <code>dashgamer.zip</code>.</p>
+<p><b>4. Publicar:</b> igual à <a href="#ex3-8">X3.8</a>. Na prévia, confira <code>index.php</code>, <code>admin/</code>, <code>lib/</code> e <code>uploads/</code> na raiz.</p>
+<div class="ler"><b>Confira:</b> SSH da X3.8 → <code>ls /home/site/wwwroot/uploads | wc -l</code> dá o mesmo número de antes. Abra o site e veja as capas. Ainda tem as VMs? Pode usar o script da <a href="#ex3-4">X3.4</a>, mas ele só traz capas do SRV-APP: as cadastradas no Web App continuam precisando do passo 1.</div>
+<div class="porque"><b>Por que não trocar só 1 arquivo no Kudu:</b> dá (arrastar no gerenciador de arquivos do Kudu), mas o próximo Publish files apaga a troca se o zip não tiver ela. Zip completo = um jeito só, sem surpresa.</div>
+<div class="pau">
+<div class="t"><p class="s">O /api/zip pede usuário e senha</p><p><b>Causa:</b> abriu em outra aba ou o login do Kudu expirou. <b>Correção:</b> volte em Advanced Tools → Go e troque o endereço <b>nessa</b> aba.</p></div>
+<div class="t"><p class="s">Prévia mostra só uma pasta app/</p><p><b>Causa:</b> zipou a pasta e não o conteúdo. <b>Correção:</b> refaça o passo 3 selecionando o que está dentro de <code>app/</code>.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="ex3-16" data-m="PC (PowerShell) + Portal">
+<h3>Etapa X3.16 · Backup grátis do PaaS (banco em .bacpac + capas)</h3>
+<div class="aviso"><b>Faça antes de apagar a assinatura ou o servidor SQL.</b> O Azure SQL guarda backups automáticos, mas eles moram no próprio servidor: apagou o servidor ou a trial acabou, eles vão junto. Este backup fica no <b>seu PC</b> e restaura em qualquer Azure SQL (de outra trial, inclusive).</div>
+<p><b>1. Liberar o seu IP no servidor SQL</b> (o IP de casa muda de vez em quando): portal → servidor <code>sqlsrvprodapp</code> → <b>Security</b> → <b>Networking</b> → <b>Add your client IPv4 address</b> → <b>Save</b>.</p>
+<p><b>2. Instalar o SqlPackage</b> (uma vez só, ferramenta oficial e gratuita da Microsoft): baixe o zip em <a href="https://aka.ms/sqlpackage-windows">aka.ms/sqlpackage-windows</a> → botão direito → <b>Extrair tudo</b> → pasta <code>C:\sqlpackage</code>.</p>
+<div class="cmd"><div class="lab">PowerShell do PC (não precisa ser admin)</div><pre><code>New-Item -ItemType Directory -Force -Path C:\backup-paas | Out-Null
+cd C:\sqlpackage
+$s = Read-Host -AsSecureString "Senha do sqladmin"
+$p = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+$d = Get-Date -Format yyyy-MM-dd
+.\sqlpackage.exe /a:Export /ssn:"sqlsrvprodapp.database.windows.net,1433" /sdn:"free-sql-db-6206065" /su:"sqladmin" /sp:"$p" /tf:"C:\backup-paas\dashgamer-$d.bacpac"
+Remove-Variable p, s
+dir C:\backup-paas</code></pre>
+<div class="ler"><b>O que fez:</b> criou a pasta do backup, pediu a senha do <code>sqladmin</code> sem mostrar na tela (nem no histórico) e exportou o banco inteiro (tabelas, dados, usuário do app) para <b>um arquivo</b> <code>.bacpac</code> com a data no nome. <b>Deve aparecer:</b> <code>Successfully exported database and saved it to file</code> e o arquivo no <code>dir</code> (algumas centenas de KB).</div></div>
+<p><b>3. Capas:</b> faça o passo 1 da <a href="#ex3-15">X3.15</a> (Kudu → <code>/api/zip/site/wwwroot/uploads/</code>) e salve o zip como <code>C:\backup-paas\uploads-AAAA-MM-DD.zip</code>.</p>
+<p><b>4. Guardar fora do PC:</b> copie a pasta <code>C:\backup-paas</code> para um HD externo ou nuvem pessoal (regra 3-2-1 da <a href="#e10-1">10.1</a>). <b>Não</b> suba para o GitHub: o repo é público e o banco tem e-mails e hashes de senha.</p>
+<p><b>5. Restaurar (lab novo ou outra trial):</b> crie o banco Free pela <a href="#ex3-2">X3.2</a> (fica vazio) e, <b>no lugar da X3.3 e da X3.5</b>, importe o arquivo:</p>
+<div class="cmd"><div class="lab">PowerShell do PC (troque o servidor, o banco e o arquivo pelos do lab novo)</div><pre><code>cd C:\sqlpackage
+$s = Read-Host -AsSecureString "Senha do sqladmin"
+$p = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+.\sqlpackage.exe /a:Import /tsn:"sqlsrvprodapp.database.windows.net,1433" /tdn:"free-sql-db-6206065" /tu:"sqladmin" /tp:"$p" /sf:"C:\backup-paas\dashgamer-AAAA-MM-DD.bacpac"
+Remove-Variable p, s</code></pre>
+<div class="ler"><b>Deve aparecer:</b> <code>Successfully imported database</code>. O usuário <code>app_dashgamer</code> volta junto: no Query editor, rode <code>ALTER USER app_dashgamer WITH PASSWORD = 'a senha do DB_PASS';</code> para ter certeza de que bate com a variável do Web App (<a href="#ex3-7">X3.7</a>). As capas voltam no zip do deploy (<a href="#ex3-15">X3.15</a>, passos 2 a 4, usando o <code>uploads-....zip</code>).</div></div>
+<div class="porque"><b>Por que .bacpac e não "Export" do portal:</b> o Export do portal grava num Storage account (cobra e some com a trial). O SqlPackage grava direto no seu disco, de graça. <b>Por que não um GitHub Actions agendado:</b> o repo é público, então o backup viraria artefato que qualquer pessoa logada no GitHub baixa, e o firewall do SQL teria que aceitar os IPs do GitHub. Para este lab, backup manual antes de mudanças grandes é o suficiente.<br><b>.bacpac x .bak:</b> o <code>.bak</code> é o backup nativo do SQL Server (não existe no Azure SQL Database). O <code>.bacpac</code> é um pacote lógico: estrutura + dados, portátil entre servidores.</div>
+<div class="pau">
+<div class="t"><p class="s">Cannot open server ... Client with IP address 'x.x.x.x' is not allowed</p><p><b>Causa:</b> o seu IP mudou. <b>Correção:</b> refaça o passo 1 (o IP da mensagem é o que precisa entrar) e espere 1 minuto.</p></div>
+<div class="t"><p class="s">Database ... is not currently available / timeout na primeira tentativa</p><p><b>Causa:</b> o banco serverless estava pausado (auto-pause) e está acordando. <b>Correção:</b> espere 1 minuto e rode o <code>sqlpackage</code> de novo.</p></div>
+<div class="t"><p class="s">Login failed for user 'sqladmin'</p><p><b>Causa:</b> senha errada. <b>Correção:</b> portal → servidor → <b>Overview</b> → <b>Reset password</b>, e anote no gerenciador de senhas.</p></div>
+<div class="t"><p class="s">Import: "the target database is not empty" (ou objeto já existe)</p><p><b>Causa:</b> você rodou os scripts da X3.3 antes de importar. <b>Correção:</b> apague o banco, crie de novo pela X3.2 (Free, vazio) e importe sem rodar a X3.3.</p></div>
+<div class="t"><p class="s">sqlpackage não é reconhecido como comando</p><p><b>Causa:</b> rodou fora da pasta. <b>Correção:</b> <code>cd C:\sqlpackage</code> e use <code>.\sqlpackage.exe</code> (com o <code>.\</code> na frente).</p></div>
 </div>
 </article>
 

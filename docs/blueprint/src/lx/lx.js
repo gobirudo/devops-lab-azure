@@ -149,7 +149,9 @@ const ML=[
    ['stats','Subdomínio do painel de visitas (opcional)','stats','(?<![A-Za-z0-9_])stats(?=\\.gobirudo\\.online)']]],
  ['Banco de dados',[['dbg','Banco dos games','db_games','(?<![A-Za-z0-9])db_games(?![A-Za-z0-9])'],['dbf','Banco das finanças','db_financas','(?<![A-Za-z0-9])db_financas(?![A-Za-z0-9])'],['dbu','Usuário do banco dos games','app_games']]],
  ['Backup e login',[['mig','Pasta de migração no Blob','migracao'],['entra','Nome do app no Entra','gobirudo-login']]],
- ['PaaS (Extra 3)',[['rgp','RG do PaaS','RG-PROD'],['sqls','Servidor do Azure SQL','sqlsrvprodapp'],['sqldb','Banco do Azure SQL','free-sql-db-6206065'],['webapp','Web App (App Service)','gobirudo-dashgamer'],['asp','Plano do App Service','ASP-PROD-F1']]],
+ ['PaaS (Extra 3)',[['rgp','RG do PaaS','RG-PROD'],['sqls','Servidor do Azure SQL','sqlsrvprodapp'],['sqldb','Banco do Azure SQL','free-sql-db-6206065'],['webapp','Web App (App Service)','gobirudo-dashgamer'],['webdom','Endereço do Web App (Default domain)','gobirudo-dashgamer-xxxx.REGIAO-01.azurewebsites.net',null,'Copie do Overview do Web App (X3.6).'],['asp','Plano do App Service','ASP-PROD-F1'],['paassub','Subdomínio do PaaS (X3.13)','dashgamer','(?<![A-Za-z0-9_])dashgamer(?=\\.gobirudo\\.online)'],['regp','Região do PaaS','Central US',null,'A região onde o F1 aceitou criar (X3.6).'],['worker','Worker do Cloudflare (X3.13)','dashgamer-proxy'],['entrap','App do Entra do Web App (X3.14)','gobirudo-dashgamer-paas']]],
+ ['Blueprint no Cloudflare Pages (13.2)',[['pages','Projeto do Pages','gobirudo-blueprint'],['bpsub','Subdomínio do blueprint','blueprint','(?<![A-Za-z0-9_])blueprint(?=\\.gobirudo\\.online)']]],
+ ['Trilha Local (Hyper-V)',[['lnet','Rede do lab (3 primeiros números)','192.168.50','(?<![0-9.])192\\.168\\.50(?=\\.)',null],['lsw','Switch do Hyper-V','LAB-INT'],['lnat','NAT do Windows','LAB-NAT'],['ltpl','VM modelo','TPL-UBUNTU'],['ldir','Pasta das VMs no PC','C:\\HyperV'],['lbk','Pasta do backup no PC','C:\\backup-lab']]],
 ];
 let mv={};try{mv=JSON.parse(localStorage.getItem(MLK)||'{}')}catch(e){}
 const reEsc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
@@ -192,6 +194,8 @@ const go=o=>{try{o?localStorage.setItem(MLK,JSON.stringify(o)):localStorage.remo
 document.getElementById('mlOk').addEventListener('click',()=>{const o={};new FormData(document.getElementById('mlF')).forEach((v,k)=>{v=v.trim();if(v)o[k]=v});go(o)});
 document.getElementById('mlF').addEventListener('submit',ev=>{ev.preventDefault();document.getElementById('mlOk').click()});
 document.getElementById('mlR').addEventListener('click',()=>go(null));
+/* botoes que preenchem o Meu lab (ex.: IPs da Trilha Local) */
+document.querySelectorAll('[data-mlset]').forEach(b=>b.addEventListener('click',()=>{const o=Object.assign({},mv),z=JSON.parse(b.dataset.mlset),ln=(mv.lnet||'').trim();for(const k in z){let v=z[k];if(v&&ln)v=v.replace(/^192\.168\.50(?=\.)/,ln);if(v)o[k]=v;else delete o[k]}go(Object.keys(o).length?o:null)}));
 }
 
 /* ---------- "Por que assim" vira caixa recolhida ---------- */

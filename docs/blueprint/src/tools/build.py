@@ -154,7 +154,7 @@ def build(lang):
           '<script>window.LXD='+json.dumps(D,ensure_ascii=False)+';window.LXT='+json.dumps(T,ensure_ascii=False)+
           ';</script>\n<script>'+(B/'lx'/'lx.js').read_text()+'</script>\n<script>'+(B/'lx'/'qz.js').read_text()+'</script>\n<script>'+(B/'lx'/'gl.js').read_text()+'</script>\n')
     tail = tail.replace('<script>\n{', js+'<script>\n{', 1)
-    tail = tail.replace('</body>', LANG_JS+DOWN_JS.replace('FILE', 'blueprint-v13-en.html' if en else 'blueprint-v13.html')+'</body>', 1)
+    tail = tail.replace('</body>', LANG_JS+DOWN_JS.replace('FILE', 'blueprint-v{{VERSAO}}-en.html' if en else 'blueprint-v{{VERSAO}}.html')+'</body>', 1)
     out += tail
     out = re.sub(r'<!--FILE:([^>]+?)-->', inc_en if en else inc, out)
     if en:
@@ -164,6 +164,8 @@ def build(lang):
             if pt not in out: miss.append(pt[:70])
             out = out.replace(pt, e)
         if miss: print('UI EN nao encontrado:', *miss, sep='\n  ')
+    out = out.replace('{{VERSAO}}', (B/'VERSION').read_text().strip())
+    if en:
         (OUT/'en').mkdir(exist_ok=True)
         (OUT/'en'/'index.html').write_text(out)
     else:
