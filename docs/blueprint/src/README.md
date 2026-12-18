@@ -7,7 +7,7 @@ Edite os arquivos desta pasta e rode o build; nunca edite o `index.html` gerado 
 
 A versao aparece no topo (PT e EN), no titulo da aba e no nome do arquivo do botao Baixar. Ela mora no arquivo `VERSION`.
 **Todo PR que muda o blueprint sobe a versao**: 13.1 -> 13.2 -> 13.3 ... (`echo 13.2 > VERSION` e `./build.sh`).
-Assim da para saber, olhando o site, se a publicacao no EDGE pegou mesmo.
+Assim da para saber, olhando o site, se a publicacao pegou mesmo.
 
 ## Gerar a pagina
 
@@ -54,7 +54,7 @@ Se aparecer `UI EN nao encontrado`, um texto da interface mudou em PT e falta o 
 - **Conferir antes do commit que nao vazou segredo:**
   `grep -rnE 'ssh-ed25519 AAAAC3NzaC1|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}' arquivos ../index.html ../en/index.html`
   (nao pode aparecer nada).
-- **Publicar:** commit + PR para a develop. Depois copie `index.html` e a pasta `en/` para o EDGE.
+- **Publicar:** commit + PR para a develop. Com o Cloudflare Pages ligado (Etapa 13.2: output `docs/blueprint`, branch `develop`), o merge publica sozinho. Sem ele: copie `index.html` e a pasta `en/` para o EDGE.
 
 ## Usar offline
 

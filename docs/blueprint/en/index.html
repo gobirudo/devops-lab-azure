@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DevOps Blueprint v13.1</title>
+<title>DevOps Blueprint v13.2</title>
 <meta name="claude:search" content="Interactive study guide to build a DevOps lab on Azure from scratch: portal networking, Git and GitHub, Ansible, multibranch Jenkins, Nginx with HTTPS, Entra ID login, backup and security. Each step collapses, can be marked done and has a troubleshooting panel. Searchable index, back button and progress bar, in the style of a technical manual.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@400;600&display=swap">
@@ -374,7 +374,7 @@ details.est>summary::before{content:"Study";background:var(--ok)}
 </head>
 <body>
 <div id="bar"><div class="in">
-<b>Blueprint v13.1</b>
+<b>Blueprint v13.2</b>
 <button class="bt" id="bHome" title="Home: status, Parts and guides">⌂ Home</button>
 <button class="bt" id="bVolta" disabled title="Back to where you were before the last jump">← Back <span id="nVolta"></span></button>
 <a class="bt" id="bLang" data-l="pt" href="../index.html" title="Versão em português">PT</a>
@@ -5432,8 +5432,38 @@ for s in gamepage financeiro dev-gamepage dev-financeiro; do curl -s -o /dev/nul
 </tbody></table>
 </article>
 
+<article class="etapa" id="e13-6" data-m="Cloudflare + GitHub">
+<h3>Step 13.2 · Move the blueprint off the VM (Cloudflare Pages, free)</h3>
+<div class="aviso"><b>Do this BEFORE deleting the VMs.</b> Today <code>blueprint.gobirudo.online</code> is served by SRV-EDGE's Nginx: delete the VM and the guide goes offline. Cloudflare Pages publishes the <code>docs/blueprint</code> folder straight from GitHub, for free, and <b>republishes by itself on every merge to develop</b> (no more scp to the EDGE).</div>
+<p><b>1. Create the project:</b> <a href="https://dash.cloudflare.com">dash.cloudflare.com</a> → <b>Workers &amp; Pages</b> → <b>Create application</b> → at the bottom, the Pages link (<b>Get started</b> or <b>Continue to Pages</b>) → <b>Import an existing Git repository</b> → <b>GitHub</b>. If asked, authorize the Cloudflare app on GitHub with <b>Only select repositories</b> → <code>devops-lab-azure</code>. Select the repo → <b>Begin setup</b>.</p>
+<p><b>2. Configure (Set up builds and deployments):</b></p>
+<table class="stack"><thead><tr><th>Field</th><th>Value</th><th>Why</th></tr></thead><tbody>
+<tr><td>Project name</td><td><code>gobirudo-blueprint</code></td><td>Becomes <code>gobirudo-blueprint.pages.dev</code> (if taken, use another name)</td></tr>
+<tr><td>Production branch</td><td><code>develop</code></td><td>Where you merge the blueprint PRs</td></tr>
+<tr><td>Framework preset</td><td><b>None</b></td><td>The HTML is already built by <code>build.sh</code></td></tr>
+<tr><td>Build command</td><td><i>(empty)</i></td><td>Nothing to compile</td></tr>
+<tr><td>Build output directory</td><td><code>docs/blueprint</code></td><td>Folder with <code>index.html</code> and <code>en/</code></td></tr>
+<tr><td>Root directory (advanced)</td><td><i>(empty)</i></td><td>Repo root</td></tr>
+</tbody></table>
+<p>→ <b>Save and Deploy</b>.</p>
+<div class="ler"><b>Check:</b> the log ends in <b>Success</b>. Open <code>https://gobirudo-blueprint.pages.dev</code>: the top shows <b>Blueprint v13.2</b> (or newer) and the <b>PT</b> button works.</div>
+<p><b>3. Put it on the domain:</b> Cloudflare → <code>gobirudo.online</code> → <b>DNS</b> → <b>Records</b> → on the <b>A</b> record <code>blueprint</code> (the EDGE IP) → <b>Edit</b> → <b>Delete</b>. Then: <b>Workers &amp; Pages</b> → <code>gobirudo-blueprint</code> → <b>Custom domains</b> → <b>Set up a custom domain</b> → <code>blueprint.gobirudo.online</code> → <b>Continue</b> → <b>Activate domain</b>. Cloudflare creates the CNAME (orange cloud) and the certificate by itself. Wait for status <b>Active</b> (a few minutes).</p>
+<div class="cmd"><div class="lab">PC (PowerShell)</div><pre><code>ipconfig /flushdns
+curl.exe -sI https://blueprint.gobirudo.online</code></pre>
+<div class="ler"><b>You should see:</b> <code>HTTP/1.1 200</code> (or <code>HTTP/2 200</code>) and <code>server: cloudflare</code>. Before it was <code>server: nginx</code> (the EDGE). Open it in the browser with Ctrl+F5 and check the version at the top.</div></div>
+<p><b>4. (Optional) No preview per branch:</b> <code>gobirudo-blueprint</code> → <b>Settings</b> → <b>Builds</b> → <b>Branch control</b> → Preview branches: <b>None</b>. Only develop publishes.</p>
+<div class="porque"><b>Why Pages and not Web App:</b> the blueprint is only HTML, CSS and JS (no PHP, no database). A static site fits Pages for free and runs on Cloudflare's network. The dashgamer has PHP and a database: that is why it needed the Web App (Extra 3).<br><b>From now on, publishing = merging the PR into develop.</b> In 1 or 2 minutes a new deploy shows up in <b>Deployments</b>. The EDGE vhost can die with the VM.</div>
+<div class="pau">
+<div class="t"><p class="s">The devops-lab-azure repo is not in the list</p><p><b>Cause:</b> the Cloudflare app on GitHub has no access to it. <b>Fix:</b> GitHub → <b>Settings</b> → <b>Applications</b> → <b>Cloudflare Workers and Pages</b> → <b>Configure</b> → under Repository access, add <code>devops-lab-azure</code> → go back and refresh the list.</p></div>
+<div class="t"><p class="s">Deploy fails: output directory not found (or 404 on pages.dev)</p><p><b>Cause:</b> wrong Build output directory or wrong branch. <b>Fix:</b> <b>Settings</b> → <b>Builds</b> → <b>Build configuration</b> → <b>Edit</b>: output <code>docs/blueprint</code> (no leading <code>/</code>), branch <code>develop</code> → <b>Deployments</b> → <b>Retry deployment</b>.</p></div>
+<div class="t"><p class="s">Custom domain says a record already exists</p><p><b>Cause:</b> the old <code>blueprint</code> A record is still in DNS. <b>Fix:</b> delete the A (step 3) and run <b>Set up a custom domain</b> again.</p></div>
+<div class="t"><p class="s">It still opens the old version (server: nginx)</p><p><b>Cause:</b> PC or browser DNS cache. <b>Diagnosis:</b> <code>nslookup blueprint.gobirudo.online 1.1.1.1</code> must return Cloudflare IPs (104.x or 172.6x.x). <b>Fix:</b> <code>ipconfig /flushdns</code>, Ctrl+F5 or a private tab.</p></div>
+<div class="t"><p class="s">I merged and the site did not change</p><p><b>Diagnosis:</b> the project's <b>Deployments</b>: is the latest deploy from the merge commit? If it failed, open the log. If it is not there: did the PR go to <code>develop</code>? <b>Always check</b> the version at the top (<code>VERSION</code>).</p></div>
+</div>
+</article>
+
 <article class="etapa" id="e13-2" data-m="Portal + PC">
-<h3>Step 13.2 · Destroy safely (what stays and what goes)</h3>
+<h3>Step 13.3 · Destroy safely (what stays and what goes)</h3>
 <table class="stack"><thead><tr><th>Resource</th><th>Fate</th><th>Why</th></tr></thead><tbody>
 <tr><td>Fresh backup + copy on the PC</td><td><b>Do it before anything</b></td><td>Without it, destroying means losing</td></tr>
 <tr><td>RG-006 (storage)</td><td><b>Stays</b></td><td>It is where the backups live</td></tr>
@@ -5441,7 +5471,7 @@ for s in gamepage financeiro dev-gamepage dev-financeiro; do curl -s -o /dev/nul
 <tr><td>The <code>gobirudo-login</code> app in Entra and the admin user</td><td><b>Stay</b></td><td>The tenant does not go away with the RGs</td></tr>
 <tr><td>DNS records</td><td>Stay (update the EDGE IP if it changes)</td><td>Use a Static PIP so it does not change</td></tr>
 <tr><td>Vault password</td><td><b>In the password manager</b></td><td>Without it the vault never opens again</td></tr>
-<tr><td>This blueprint (blueprint.gobirudo.online lives on SRV-EDGE!)</td><td><b>Download first</b></td><td><b>⬇ Download</b> button at the top (PT and EN)</td></tr>
+<tr><td>This blueprint</td><td><b>Stays</b>, if you did <a href="#e13-6">13.2</a> (Cloudflare Pages)</td><td>Still, keep a copy: <b>⬇ Download</b> button at the top (PT and EN)</td></tr>
 <tr><td>RG-001, RG-002, RG-004 (and 003/005 if you have them)</td><td>Delete</td><td>Resource groups → RG → <b>Delete resource group</b> → type the name</td></tr>
 </tbody></table>
 <div class="aviso"><b>Moving to ANOTHER trial (new subscription or tenant)?</b> Then nothing in Azure "stays": RG-006, the <code>gobirudo-login</code> app, the <code>juan.admin</code> user and the tenant go away with the old subscription. Before deleting: (1) download to the PC the newest dump from <code>SRV-DB/</code> (<code>db_games_*</code> and <code>db_financas_*</code>) and the <code>uploads_*.tar.gz</code> from <code>SRV-APP/</code>: they become the <code>migracao/</code> folder of <a href="#e2-2">2.2</a> in the new lab; (2) note that in the new lab <code>entra_tenant_id</code>, <code>entra_client_id</code>, the client secret and <code>storage_account</code> (if the name is not free) change. The repo and the vault password still work.</div>
@@ -5449,7 +5479,7 @@ for s in gamepage financeiro dev-gamepage dev-financeiro; do curl -s -o /dev/nul
 </article>
 
 <article class="etapa" id="e13-3" data-m="Everything">
-<h3>Step 13.3 · Timed rebuild</h3>
+<h3>Step 13.4 · Timed rebuild</h3>
 <p>Write down the time and rebuild in order: Part 1 → 2 → 3 → 4 (only 4.1 and 4.2: the repo already exists) → 5 → 6 → 7 → 8 → 9.7 → 10.3. Try opening "Broke?" before asking for help.</p>
 <table class="stack"><thead><tr><th>Round</th><th>Goal</th></tr></thead><tbody>
 <tr><td>1st</td><td>Make it work, with the guide open</td></tr>
@@ -5459,7 +5489,7 @@ for s in gamepage financeiro dev-gamepage dev-financeiro; do curl -s -o /dev/nul
 </article>
 
 <article class="etapa" id="e13-4" data-m="Reading">
-<h3>Step 13.4 · How to tell this lab in the interview</h3>
+<h3>Step 13.5 · How to tell this lab in the interview</h3>
 <p><b>The story in 2 minutes (situation, task, action, result):</b></p>
 <ol><li><b>Situation:</b> two PHP systems of mine (a games collection and personal finance) running by hand on a VM.</li>
 <li><b>Task:</b> turn them into a real production environment, with a separate DEV, automatic delivery and tested recovery.</li>
@@ -5472,7 +5502,7 @@ for s in gamepage financeiro dev-gamepage dev-financeiro; do curl -s -o /dev/nul
 </article>
 
 <article class="etapa" id="e13-5" data-m="Reading">
-<h3>Step 13.5 · The road to mid-level (next labs)</h3>
+<h3>Step 13.6 · The road to mid-level (next labs)</h3>
 <table class="stack"><thead><tr><th>Next step</th><th>What you learn</th><th>How it fits this lab</th></tr></thead><tbody>
 <tr><td>Terraform</td><td>Infrastructure as code for the cloud (state, plan, apply)</td><td>Parts 1 and 2 become code: the portal only to check</td></tr>
 <tr><td>Monitoring</td><td>Metrics, centralized logs, alerts</td><td>Azure Monitor or Zabbix watching the VMs and sites</td></tr>
@@ -7403,6 +7433,6 @@ else if(saved&&document.getElementById(saved))openE(saved,{scroll:false});
 }
 </script>
 <script>{const b=document.getElementById('bLang');b&&b.addEventListener('click',ev=>{ev.preventDefault();try{localStorage.setItem('bp13.lang',b.dataset.l)}catch(e){}location.href=b.getAttribute('href')+location.hash})}</script>
-<script>{const d=document.getElementById('bDown');d&&d.addEventListener('click',async()=>{let t;try{const r=await fetch(location.href.split('#')[0],{cache:'no-store'});if(!r.ok)throw 0;t=await r.text()}catch(e){t='<!DOCTYPE html>\n'+document.documentElement.outerHTML}t=t.replace(/<script id="lxRedir">[\s\S]*?<\/script>\n?/,'').replace('href="en/index.html"','href="https://blueprint.gobirudo.online/en/index.html"').replace('href="../index.html"','href="https://blueprint.gobirudo.online/index.html"');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/html'}));a.download='blueprint-v13.1-en.html';document.body.appendChild(a);a.click();a.remove()})}</script>
+<script>{const d=document.getElementById('bDown');d&&d.addEventListener('click',async()=>{let t;try{const r=await fetch(location.href.split('#')[0],{cache:'no-store'});if(!r.ok)throw 0;t=await r.text()}catch(e){t='<!DOCTYPE html>\n'+document.documentElement.outerHTML}t=t.replace(/<script id="lxRedir">[\s\S]*?<\/script>\n?/,'').replace('href="en/index.html"','href="https://blueprint.gobirudo.online/en/index.html"').replace('href="../index.html"','href="https://blueprint.gobirudo.online/index.html"');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/html'}));a.download='blueprint-v13.2-en.html';document.body.appendChild(a);a.click();a.remove()})}</script>
 </body>
 </html>
