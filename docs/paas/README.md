@@ -68,16 +68,16 @@ erros, editar e criar jogo, bio, músicas e usuários.
 
 # Passo a passo
 
-Regras: tudo do Azure pelo **portal**. Comandos só nas VMs. Use a mesma região nas Partes A e C.
+Regras: tudo do Azure pelo **portal**. Comandos só nas VMs. Use a mesma região nas Partes A e C (no lab: **Central US**).
 
 ## Parte A: banco (Azure SQL Free)
 
-- **A.1** Portal → Resource groups → Create → nome `RG-DASHGAMER-PAAS`.
+- **A.1** Portal → Resource groups → Create → nome `RG-PROD`.
 - **A.2** Portal → SQL databases → Create. No banner "Want to try Azure SQL Database for free?" clique **Apply offer**.
-- **A.3** Basics: RG `RG-DASHGAMER-PAAS`, Database name `dashgamer`, Server → Create new: nome `sql-dashgamer-<algo-seu>` (tem que ser único no mundo), Authentication = **Use SQL authentication**, admin `sqladmin` + senha forte (anote).
+- **A.3** Basics: RG `RG-PROD`, Database name `free-sql-db-6206065` (nome sugerido pela oferta free), Server → Create new: nome `sqlsrvprodapp` (tem que ser único no mundo), Authentication = **Use SQL authentication**, admin `sqladmin` + senha forte (anote).
 - **A.4** "Behavior when free limit reached" = **Auto-pause the database until next month**. Isso garante US$ 0,00.
 - **A.5** Networking: Connectivity = Public endpoint. **Allow Azure services and resources to access this server = Yes** (o App Service F1 não entra em VNet). **Add current client IP address = Yes** (para o Query editor). → Review + create → Create.
-- **A.6** Abrir o banco `dashgamer` → **Query editor (preview)** → login `sqladmin`.
+- **A.6** Abrir o banco `free-sql-db-6206065` → **Query editor (preview)** → login `sqladmin`.
 
 ## Parte B: estrutura e dados
 
@@ -97,19 +97,19 @@ Regras: tudo do Azure pelo **portal**. Comandos só nas VMs. Use a mesma região
   ALTER ROLE db_datareader ADD MEMBER app_dashgamer;
   ALTER ROLE db_datawriter ADD MEMBER app_dashgamer;
   ```
-  Esse é um "contained user": vive só dentro do banco `dashgamer` e só lê e grava dados.
+  Esse é um "contained user": vive só dentro do banco `free-sql-db-6206065` e só lê e grava dados.
 
 ## Parte C: App Service (F1)
 
-- **C.1** Portal → App Services → Create → **Web App**. RG `RG-DASHGAMER-PAAS`, nome `dashgamer-<algo-seu>`, Publish = **Code**, Runtime stack = **PHP 8.3**, OS = **Linux**, mesma região do banco.
+- **C.1** Portal → App Services → Create → **Web App**. RG `RG-PROD`, nome `dashgamer-<algo-seu>`, Publish = **Code**, Runtime stack = **PHP 8.3**, OS = **Linux**, mesma região do banco.
 - **C.2** Pricing plan → Create new `ASP-DASHGAMER-F1` → Pricing plan = **Free F1**. → Review + create → Create.
 - **C.3** No Web App → Settings → **Environment variables** → App settings → + Add (um por um) → Apply:
 
   | Nome | Valor |
   |---|---|
   | `DB_DRIVER` | `sqlsrv` |
-  | `DB_HOST` | `sql-dashgamer-<algo-seu>.database.windows.net` |
-  | `DB_NAME` | `dashgamer` |
+  | `DB_HOST` | `sqlsrvprodapp.database.windows.net` |
+  | `DB_NAME` | `free-sql-db-6206065` |
   | `DB_USER` | `app_dashgamer` |
   | `DB_PASS` | a senha do B.5 |
   | `UPLOADS_DIR` | `/home/site/wwwroot/uploads` |
@@ -139,4 +139,4 @@ Regras: tudo do Azure pelo **portal**. Comandos só nas VMs. Use a mesma região
 
 ### Destruir e refazer
 
-Apagar o RG `RG-DASHGAMER-PAAS` remove tudo (banco, servidor, plano e app). Para refazer, repita as Partes A a E: o código está no Git e os dados saem de novo do B.2.
+Apagar o RG `RG-PROD` remove tudo (banco, servidor, plano e app). Para refazer, repita as Partes A a E: o código está no Git e os dados saem de novo do B.2.
