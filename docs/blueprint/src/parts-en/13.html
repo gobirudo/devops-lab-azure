@@ -25,7 +25,7 @@ for s in gamepage financeiro dev-gamepage dev-financeiro; do curl -s -o /dev/nul
 <div class="aviso"><b>Careful: it is Pages, not Worker.</b> Cloudflare opens the <b>Workers</b> flow first ("Configure your application" screen with <code>npx wrangler deploy</code>). <b>Do not click Deploy</b> there. On the first <b>Create an application</b> screen, scroll to the <b>bottom</b> and use the Pages link (<b>Looking to deploy Pages? Get started</b>) → <b>Import an existing Git repository</b>.</div>
 <p><b>2. Configure (Set up builds and deployments):</b></p>
 <table class="stack"><thead><tr><th>Field</th><th>Value</th><th>Why</th></tr></thead><tbody>
-<tr><td>Project name</td><td><code>gobirudo-blueprint</code></td><td>Becomes <code>gobirudo-blueprint.pages.dev</code> (if taken, use another name)</td></tr>
+<tr><td>Project name</td><td><code>devops-lab-azure</code></td><td>Becomes <code>devops-lab-azure.pages.dev</code> (if taken, use another name)</td></tr>
 <tr><td>Production branch</td><td><code>main</code></td><td>The site only changes when the version reaches main (PR develop → main)</td></tr>
 <tr><td>Framework preset</td><td><b>None</b></td><td>The HTML is already built by <code>build.sh</code></td></tr>
 <tr><td>Build command</td><td><i>(empty)</i></td><td>Nothing to compile</td></tr>
@@ -33,14 +33,21 @@ for s in gamepage financeiro dev-gamepage dev-financeiro; do curl -s -o /dev/nul
 <tr><td>Root directory (advanced)</td><td><i>(empty)</i></td><td>Repo root</td></tr>
 </tbody></table>
 <p>→ <b>Save and Deploy</b>.</p>
-<div class="ler"><b>Check:</b> the log ends in <b>Success</b>. Open <code>https://gobirudo-blueprint.pages.dev</code>: the top shows <b>Blueprint v13.2</b> (or newer) and the <b>PT</b> button works.</div>
-<p><b>3. Put it on the domain:</b> Cloudflare → <code>gobirudo.online</code> → <b>DNS</b> → <b>Records</b> → on the <b>A</b> record <code>blueprint</code> (the EDGE IP) → <b>Edit</b> → <b>Delete</b>. Then: <b>Workers &amp; Pages</b> → <code>gobirudo-blueprint</code> → <b>Custom domains</b> → <b>Set up a custom domain</b> → <code>blueprint.gobirudo.online</code> → <b>Continue</b> → <b>Activate domain</b>. Cloudflare creates the CNAME (orange cloud) and the certificate by itself. Wait for status <b>Active</b> (a few minutes).</p>
+<div class="ler"><b>Check:</b> the log ends in <b>Success</b>. Open <code>https://devops-lab-azure.pages.dev</code>: the top shows <b>Blueprint v13.2</b> (or newer) and the <b>PT</b> button works.</div>
+<p><b>3. Put it on the domain</b> (the project needs 1 deploy with <b>Success</b>):</p>
+<ol>
+<li>Cloudflare → <code>gobirudo.online</code> → <b>DNS</b> → <b>Records</b> → on the <b>A</b> record <code>blueprint</code> (the EDGE IP) → <b>Edit</b> → <b>Delete</b>.</li>
+<li><b>Workers &amp; Pages</b> → <code>devops-lab-azure</code> → <b>Custom domains</b> tab → <b>Set up a custom domain</b> → <code>blueprint.gobirudo.online</code> → <b>Continue</b> → <b>Activate domain</b>.</li>
+<li>Cloudflare replaces the A with a <b>CNAME</b> <code>blueprint</code> → <code>devops-lab-azure.pages.dev</code> (orange cloud) and issues the certificate. Wait for status <b>Active</b> and <b>SSL enabled</b> (a few minutes).</li>
+</ol>
+<div class="aviso"><b>The domain can only live in ONE place.</b> If <code>blueprint.gobirudo.online</code> is also on the <code>dashgamer-proxy</code> Worker (X3.13), the Worker wins and the address opens the <b>dashgamer</b>. Check: <b>Workers &amp; Pages</b> → <code>dashgamer-proxy</code> → <b>Settings</b> → <b>Domains &amp; Routes</b>: <b>only</b> <code>dashgamer.gobirudo.online</code> must be there. Another one? <b>...</b> → <b>Remove</b>.</div>
 <div class="cmd"><div class="lab">PC (PowerShell)</div><pre><code>ipconfig /flushdns
 curl.exe -sI https://blueprint.gobirudo.online</code></pre>
 <div class="ler"><b>You should see:</b> <code>HTTP/1.1 200</code> (or <code>HTTP/2 200</code>) and <code>server: cloudflare</code>. Before it was <code>server: nginx</code> (the EDGE). Open it in the browser with Ctrl+F5 and check the version at the top.</div></div>
-<p><b>4. (Optional) No preview per branch:</b> <code>gobirudo-blueprint</code> → <b>Settings</b> → <b>Builds</b> → <b>Branch control</b> → Preview branches: <b>None</b>. Only main publishes.</p>
+<p><b>4. (Optional) No preview per branch:</b> <code>devops-lab-azure</code> → <b>Settings</b> → <b>Builds</b> → <b>Branch control</b> → Preview branches: <b>None</b>. Only main publishes.</p>
 <div class="porque"><b>Why Pages and not Web App:</b> the blueprint is only HTML, CSS and JS (no PHP, no database). A static site fits Pages for free and runs on Cloudflare's network. The dashgamer has PHP and a database: that is why it needed the Web App (Extra 3).<br><b>From now on, publishing = merging the PR into develop and then the develop → main PR.</b> In 1 or 2 minutes a new deploy shows up in <b>Deployments</b>. The EDGE vhost can die with the VM.</div>
 <div class="pau">
+<div class="t"><p class="s">blueprint.gobirudo.online opens the dashgamer</p><p><b>Cause:</b> the domain is also on the <code>dashgamer-proxy</code> Worker (route or custom domain), and the Worker answers before Pages. <b>Fix:</b> remove <code>blueprint</code> from the Worker's <b>Domains &amp; Routes</b> (step 3 warning), check in <b>DNS</b> that <code>blueprint</code> is a CNAME to <code>devops-lab-azure.pages.dev</code> and open it in a private tab.</p></div>
 <div class="t"><p class="s">The screen asks for "Deploy command: npx wrangler deploy" and has no output folder</p><p><b>Cause:</b> you are in the <b>Workers</b> flow, not Pages. <b>Fix:</b> <b>Back</b> to the first Create an application screen → bottom → <b>Pages</b> link → Import an existing Git repository. Deployed a <code>devops-lab-azure</code> Worker by accident? Workers &amp; Pages → it → <b>Settings</b> → <b>Delete</b>.</p></div>
 <div class="t"><p class="s">The devops-lab-azure repo is not in the list</p><p><b>Cause:</b> the Cloudflare app on GitHub has no access to it. <b>Fix:</b> GitHub → <b>Settings</b> → <b>Applications</b> → <b>Cloudflare Workers and Pages</b> → <b>Configure</b> → under Repository access, add <code>devops-lab-azure</code> → go back and refresh the list.</p></div>
 <div class="t"><p class="s">Deploy fails: output directory not found (or 404 on pages.dev)</p><p><b>Cause:</b> wrong Build output directory or wrong branch. <b>Fix:</b> <b>Settings</b> → <b>Builds</b> → <b>Build configuration</b> → <b>Edit</b>: output <code>docs/blueprint</code> (no leading <code>/</code>), branch <code>main</code> → <b>Deployments</b> → <b>Retry deployment</b>.</p></div>
