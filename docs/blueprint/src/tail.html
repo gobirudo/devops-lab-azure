@@ -226,13 +226,13 @@ tp.addEventListener('click',()=>{pushBack();scrollTo({top:0,behavior:'smooth'})}
 const EN=window.LXL==='en';
 const H=EN?{pct:'of the core',pctT:'of the track',last:'Last activity: ',go:'▶ Continue: ',start:'▶ Start: Step 0.1',fim:'Core complete',
   ph:'Search a command or an error everywhere: 502, rebase, vault...',hint:'Try:',rev:'To review',revN:'Nothing marked. Use the Review button on any step.',
-  pt:'The Parts',ps:'click to open the Part',tr:'Track:',trs:{tudo:'All',devops:'DevOps',sysadmin:'SysAdmin',cloud:'Cloud'},
+  pt:'Track',ps:'shows only the Parts of the chosen track (ruler and list below)',tr:'',trs:{tudo:'All',devops:'DevOps',sysadmin:'SysAdmin',cloud:'Cloud'},
   feita:'✓ done',aqui:' · HERE',fora:'outside the track',quiz:'quiz',gt:'Guides',gs:'reference built for this lab',
   down:'↓ below: every Part with its steps, Broke? and Explain ↓',open:'Open',hoje:'today',ontem:'yesterday',
   qz:'Quiz',qzs:' correct',qzp:'weakest: ',ds:'Challenges',dss:' solved',dsp:'next: ',etT:' steps of the track'}
  :{pct:'do núcleo',pctT:'da trilha',last:'Última atividade: ',go:'▶ Continuar: ',start:'▶ Começar: Etapa 0.1',fim:'Núcleo completo',
   ph:'Buscar comando ou erro em tudo: 502, rebase, vault...',hint:'Tente:',rev:'Para revisar',revN:'Nada marcado. Use o botão Revisar em qualquer etapa.',
-  pt:'As Partes',ps:'clique para abrir a Parte',tr:'Trilha:',trs:{tudo:'Tudo',devops:'DevOps',sysadmin:'SysAdmin',cloud:'Cloud'},
+  pt:'Trilha',ps:'mostra só as Partes da trilha escolhida (régua e lista abaixo)',tr:'',trs:{tudo:'Tudo',devops:'DevOps',sysadmin:'SysAdmin',cloud:'Cloud'},
   feita:'✓ feita',aqui:' · AQUI',fora:'fora da trilha',quiz:'quiz',gt:'Guias',gs:'referência feita para este lab',
   down:'↓ abaixo: todas as Partes com as etapas, Deu pau? e Entender ↓',open:'Abrir',hoje:'hoje',ontem:'ontem',
   qz:'Quiz',qzs:' certas',qzp:'pior: ',ds:'Desafios',dss:' resolvidos',dsp:'próximo: ',etT:' etapas da trilha'};
@@ -243,17 +243,14 @@ const naTrilha=p=>trilha==='tudo'||p.classList.contains('guia')||(window.LXTR[tr
 const alvo=()=>core.filter(e=>naTrilha(e.closest('.parte')));
 const tit=e=>e.querySelector('h3').textContent;
 const curto=e=>tit(e).split('·')[0].replace(/Etapa|Step/,'').trim();
-function mini(id){const m=(window.LXM||{})[id];if(!m)return'';return '<div class="hmini">'+m.map((x,i)=>(i?'<b>→</b>':'')+'<i'+(x.endsWith('*')?' class="on"':'')+'>'+esc(x.replace(/\*$/,''))+'</i>').join('')+'</div>'}
 function quando(t){const d=new Date(t),n=new Date();const hm=d.toLocaleTimeString(EN?'en':'pt-BR',{hour:'2-digit',minute:'2-digit'});
   const dd=Math.round((new Date(n.toDateString())-new Date(d.toDateString()))/864e5);
   return (dd===0?H.hoje:dd===1?H.ontem:d.toLocaleDateString(EN?'en':'pt-BR'))+', '+hm}
-const hParts=$('#hParts'),hGuias=$('#hGuias');
-const pcore=partes.filter(p=>!p.classList.contains('guia'));
-hParts.innerHTML=pcore.map(p=>'<button class="hp" data-p="'+p.id+'"><div class="hh"><span class="num"></span><span class="hchip st"></span></div><div class="ht">'+esc(p.querySelector('.tt').textContent)+'</div>'+mini(p.id)+'<div class="hbar"><i></i></div><div class="hft"></div></button>').join('');
+const hGuias=$('#hGuias');
 const GI={'g-linux':'🐧','g-ansible':'📜','g-docker':'🐳','g-git':'🌳','g-glos':'📖'};
 hGuias.innerHTML=partes.filter(p=>p.classList.contains('guia')).map(p=>'<button class="hp hg" data-p="'+p.id+'"><span class="ic">'+(GI[p.id]||'📘')+'</span><span class="ht">'+esc(p.dataset.n)+'</span><small>'+p.querySelectorAll('.lxcard').length+(EN?' cards':' cartões')+'</small></button>').join('');
 const abreParte=id=>{const p=document.getElementById(id);const f=[...p.querySelectorAll('.etapa')].find(e=>!done.has(e.id));f?openE(f.id,{push:true}):openP(id,{push:true})};
-[hParts,hGuias].forEach(w=>w.addEventListener('click',ev=>{const b=ev.target.closest('.hp');if(b)abreParte(b.dataset.p)}));
+hGuias.addEventListener('click',ev=>{const b=ev.target.closest('.hp');if(b)abreParte(b.dataset.p)});
 $('#hPt').textContent=H.pt;$('#hPs').textContent=H.ps;$('#hGt').textContent=H.gt;$('#hGs').textContent=H.gs;$('#hDown').textContent=H.down;
 const hq=$('#hq');hq.placeholder=H.ph;
 hq.addEventListener('input',()=>{q.value=hq.value;hq.value='';showIdx()});
@@ -281,17 +278,6 @@ function paintHome(){
   $('#hLast').textContent=le?H.last+quando(last.t)+' · '+le.closest('.parte').dataset.n+' ('+(le.closest('.parte').dataset.s||'')+')':'';
   const rl=etapas.filter(e=>rev.has(e.id));
   $('#hRev').innerHTML='<h3>'+H.rev+' ('+rl.length+')</h3>'+(rl.length?'<ul>'+rl.map(e=>'<li><a href="#'+e.id+'">'+esc(curto(e)+' · '+tit(e).split('·').slice(1).join('·').trim())+'</a></li>').join('')+'</ul>':'<p class="vz">'+H.revN+'</p>');
-  const np=n&&n.closest('.parte');
-  pcore.forEach((p,i)=>{
-    const b=hParts.children[i],es=[...p.querySelectorAll('.etapa')],k=es.filter(e=>done.has(e.id)).length,fe=es.length>0&&k===es.length,dentro=naTrilha(p);
-    b.classList.toggle('cur',p===np);b.classList.toggle('feita',fe);b.classList.toggle('fora',!dentro);
-    b.querySelector('.num').textContent=p.dataset.n+(p===np?H.aqui:'');
-    const st=b.querySelector('.st');st.textContent=!dentro?H.fora:fe?H.feita:(k+'/'+es.length);st.classList.toggle('ok',fe);
-    b.querySelector('.hbar i').style.width=(es.length?k/es.length*100:0)+'%';
-    const r=es.filter(e=>rev.has(e.id)).length;
-    const qz=window.LXQS?window.LXQS(p.id):'';
-    b.querySelector('.hft').innerHTML=(qz?'<span class="hchip q">'+qz+'</span>':'')+(r?'<span class="hchip rv">⚑ '+r+'</span>':'');
-  });
   partes.forEach((p,i)=>{const f=!naTrilha(p);p.classList.toggle('fora',f);sc.children[i].classList.toggle('fora',f)});
   if(window.LXHS)$('#hSt').innerHTML=window.LXHS();
 }

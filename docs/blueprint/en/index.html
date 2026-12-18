@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DevOps Blueprint v13.9</title>
+<title>DevOps Blueprint v13.10</title>
 <meta name="claude:search" content="Interactive study guide to build a DevOps lab on Azure from scratch: portal networking, Git and GitHub, Ansible, multibranch Jenkins, Nginx with HTTPS, Entra ID login, backup and security. Each step collapses, can be marked done and has a troubleshooting panel. Searchable index, back button and progress bar, in the style of a technical manual.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@400;600&display=swap">
@@ -280,23 +280,13 @@ details.porque>div{padding:0 14px 10px}
 #hTr em{font-style:normal;color:var(--mut);font-size:13px;margin-right:2px}
 #hTr button{padding:5px 12px;border-radius:999px;border:1px solid var(--ln);background:var(--pn);color:var(--ink);font:14px Geist,sans-serif;cursor:pointer}
 #hTr button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-#hParts,#hGuias,#hChal{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:12px}
+#hGuias,#hChal{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:12px}
 .hp{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
 .hp:hover{border-color:var(--ink)}
 .hp.cur{border:2px solid var(--or);padding:13px}
 .hp.fora{opacity:.42}
-.hp .hh{display:flex;justify-content:space-between;align-items:center;gap:6px}
 .hp .num{font:600 12px "Geist Mono",monospace;color:var(--or2);text-transform:uppercase}
 .hp .ht{font-weight:700;font-size:16px;line-height:1.25}
-.hmini{background:var(--pn2);border-radius:6px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px;padding:7px 6px;min-height:38px}
-.hmini i{font:600 10.5px "Geist Mono",monospace;font-style:normal;background:var(--pn);border:1px solid var(--ln);border-radius:4px;padding:2px 5px}
-.hmini i.on{background:var(--or);border-color:var(--or);color:#fff}
-.hmini b{color:var(--or);font-size:11px}
-.hbar{height:6px;background:var(--pn2);border-radius:3px;overflow:hidden}.hbar i{display:block;height:100%;background:var(--or)}
-.hp.feita .hbar i{background:var(--ok)}
-.hft{display:flex;gap:6px;flex-wrap:wrap}
-.hchip{font:600 11px "Geist Mono",monospace;padding:2px 6px;border-radius:4px;background:var(--pn2);color:var(--mut)}
-.hchip.ok{color:var(--ok)}.hchip.rv{color:#a77a00}.hchip.q{color:var(--or2)}
 .hg .ic{font-size:26px;line-height:1}.hg small{color:var(--mut);font-size:13px}
 .hdown{margin-top:26px;border-top:2px dashed var(--ln);padding-top:10px;color:var(--mut);font-size:14px;text-align:center}
 .parte.fora{opacity:.55}
@@ -379,7 +369,7 @@ details.est>summary::before{content:"Study";background:var(--ok)}
 </head>
 <body>
 <div id="bar"><div class="in">
-<b>Blueprint v13.9</b>
+<b>Blueprint v13.10</b>
 <button class="bt" id="bHome" title="Home: status, Parts and guides">⌂ Home</button>
 <button class="bt" id="bVolta" disabled title="Back to where you were before the last jump">← Back <span id="nVolta"></span></button>
 <a class="bt" id="bLang" data-l="pt" href="../index.html" title="Versão em português">PT</a>
@@ -406,7 +396,6 @@ details.est>summary::before{content:"Study";background:var(--ok)}
 <div id="scale"></div>
 <p class="leg"><span>Click a Part on the ruler to jump to it.</span><span>Progress is saved in this browser.</span></p>
 <div class="hsec"><h2 id="hPt"></h2><span id="hPs"></span><div id="hTr"></div></div>
-<div id="hParts"></div>
 <div id="hChalW"></div>
 <div class="hsec"><h2 id="hGt"></h2><span id="hGs"></span></div>
 <div id="hGuias"></div>
@@ -7749,13 +7738,13 @@ tp.addEventListener('click',()=>{pushBack();scrollTo({top:0,behavior:'smooth'})}
 const EN=window.LXL==='en';
 const H=EN?{pct:'of the core',pctT:'of the track',last:'Last activity: ',go:'▶ Continue: ',start:'▶ Start: Step 0.1',fim:'Core complete',
   ph:'Search a command or an error everywhere: 502, rebase, vault...',hint:'Try:',rev:'To review',revN:'Nothing marked. Use the Review button on any step.',
-  pt:'The Parts',ps:'click to open the Part',tr:'Track:',trs:{tudo:'All',devops:'DevOps',sysadmin:'SysAdmin',cloud:'Cloud'},
+  pt:'Track',ps:'shows only the Parts of the chosen track (ruler and list below)',tr:'',trs:{tudo:'All',devops:'DevOps',sysadmin:'SysAdmin',cloud:'Cloud'},
   feita:'✓ done',aqui:' · HERE',fora:'outside the track',quiz:'quiz',gt:'Guides',gs:'reference built for this lab',
   down:'↓ below: every Part with its steps, Broke? and Explain ↓',open:'Open',hoje:'today',ontem:'yesterday',
   qz:'Quiz',qzs:' correct',qzp:'weakest: ',ds:'Challenges',dss:' solved',dsp:'next: ',etT:' steps of the track'}
  :{pct:'do núcleo',pctT:'da trilha',last:'Última atividade: ',go:'▶ Continuar: ',start:'▶ Começar: Etapa 0.1',fim:'Núcleo completo',
   ph:'Buscar comando ou erro em tudo: 502, rebase, vault...',hint:'Tente:',rev:'Para revisar',revN:'Nada marcado. Use o botão Revisar em qualquer etapa.',
-  pt:'As Partes',ps:'clique para abrir a Parte',tr:'Trilha:',trs:{tudo:'Tudo',devops:'DevOps',sysadmin:'SysAdmin',cloud:'Cloud'},
+  pt:'Trilha',ps:'mostra só as Partes da trilha escolhida (régua e lista abaixo)',tr:'',trs:{tudo:'Tudo',devops:'DevOps',sysadmin:'SysAdmin',cloud:'Cloud'},
   feita:'✓ feita',aqui:' · AQUI',fora:'fora da trilha',quiz:'quiz',gt:'Guias',gs:'referência feita para este lab',
   down:'↓ abaixo: todas as Partes com as etapas, Deu pau? e Entender ↓',open:'Abrir',hoje:'hoje',ontem:'ontem',
   qz:'Quiz',qzs:' certas',qzp:'pior: ',ds:'Desafios',dss:' resolvidos',dsp:'próximo: ',etT:' etapas da trilha'};
@@ -7766,17 +7755,14 @@ const naTrilha=p=>trilha==='tudo'||p.classList.contains('guia')||(window.LXTR[tr
 const alvo=()=>core.filter(e=>naTrilha(e.closest('.parte')));
 const tit=e=>e.querySelector('h3').textContent;
 const curto=e=>tit(e).split('·')[0].replace(/Etapa|Step/,'').trim();
-function mini(id){const m=(window.LXM||{})[id];if(!m)return'';return '<div class="hmini">'+m.map((x,i)=>(i?'<b>→</b>':'')+'<i'+(x.endsWith('*')?' class="on"':'')+'>'+esc(x.replace(/\*$/,''))+'</i>').join('')+'</div>'}
 function quando(t){const d=new Date(t),n=new Date();const hm=d.toLocaleTimeString(EN?'en':'pt-BR',{hour:'2-digit',minute:'2-digit'});
   const dd=Math.round((new Date(n.toDateString())-new Date(d.toDateString()))/864e5);
   return (dd===0?H.hoje:dd===1?H.ontem:d.toLocaleDateString(EN?'en':'pt-BR'))+', '+hm}
-const hParts=$('#hParts'),hGuias=$('#hGuias');
-const pcore=partes.filter(p=>!p.classList.contains('guia'));
-hParts.innerHTML=pcore.map(p=>'<button class="hp" data-p="'+p.id+'"><div class="hh"><span class="num"></span><span class="hchip st"></span></div><div class="ht">'+esc(p.querySelector('.tt').textContent)+'</div>'+mini(p.id)+'<div class="hbar"><i></i></div><div class="hft"></div></button>').join('');
+const hGuias=$('#hGuias');
 const GI={'g-linux':'🐧','g-ansible':'📜','g-docker':'🐳','g-git':'🌳','g-glos':'📖'};
 hGuias.innerHTML=partes.filter(p=>p.classList.contains('guia')).map(p=>'<button class="hp hg" data-p="'+p.id+'"><span class="ic">'+(GI[p.id]||'📘')+'</span><span class="ht">'+esc(p.dataset.n)+'</span><small>'+p.querySelectorAll('.lxcard').length+(EN?' cards':' cartões')+'</small></button>').join('');
 const abreParte=id=>{const p=document.getElementById(id);const f=[...p.querySelectorAll('.etapa')].find(e=>!done.has(e.id));f?openE(f.id,{push:true}):openP(id,{push:true})};
-[hParts,hGuias].forEach(w=>w.addEventListener('click',ev=>{const b=ev.target.closest('.hp');if(b)abreParte(b.dataset.p)}));
+hGuias.addEventListener('click',ev=>{const b=ev.target.closest('.hp');if(b)abreParte(b.dataset.p)});
 $('#hPt').textContent=H.pt;$('#hPs').textContent=H.ps;$('#hGt').textContent=H.gt;$('#hGs').textContent=H.gs;$('#hDown').textContent=H.down;
 const hq=$('#hq');hq.placeholder=H.ph;
 hq.addEventListener('input',()=>{q.value=hq.value;hq.value='';showIdx()});
@@ -7804,17 +7790,6 @@ function paintHome(){
   $('#hLast').textContent=le?H.last+quando(last.t)+' · '+le.closest('.parte').dataset.n+' ('+(le.closest('.parte').dataset.s||'')+')':'';
   const rl=etapas.filter(e=>rev.has(e.id));
   $('#hRev').innerHTML='<h3>'+H.rev+' ('+rl.length+')</h3>'+(rl.length?'<ul>'+rl.map(e=>'<li><a href="#'+e.id+'">'+esc(curto(e)+' · '+tit(e).split('·').slice(1).join('·').trim())+'</a></li>').join('')+'</ul>':'<p class="vz">'+H.revN+'</p>');
-  const np=n&&n.closest('.parte');
-  pcore.forEach((p,i)=>{
-    const b=hParts.children[i],es=[...p.querySelectorAll('.etapa')],k=es.filter(e=>done.has(e.id)).length,fe=es.length>0&&k===es.length,dentro=naTrilha(p);
-    b.classList.toggle('cur',p===np);b.classList.toggle('feita',fe);b.classList.toggle('fora',!dentro);
-    b.querySelector('.num').textContent=p.dataset.n+(p===np?H.aqui:'');
-    const st=b.querySelector('.st');st.textContent=!dentro?H.fora:fe?H.feita:(k+'/'+es.length);st.classList.toggle('ok',fe);
-    b.querySelector('.hbar i').style.width=(es.length?k/es.length*100:0)+'%';
-    const r=es.filter(e=>rev.has(e.id)).length;
-    const qz=window.LXQS?window.LXQS(p.id):'';
-    b.querySelector('.hft').innerHTML=(qz?'<span class="hchip q">'+qz+'</span>':'')+(r?'<span class="hchip rv">⚑ '+r+'</span>':'');
-  });
   partes.forEach((p,i)=>{const f=!naTrilha(p);p.classList.toggle('fora',f);sc.children[i].classList.toggle('fora',f)});
   if(window.LXHS)$('#hSt').innerHTML=window.LXHS();
 }
@@ -7875,6 +7850,6 @@ else if(saved&&document.getElementById(saved))openE(saved,{scroll:false});
 {const L=document.documentElement.lang==='en'?{'':'Default',light:'Light',dark:'Dark',tech:'Tech'}:{'':'Padrão',light:'Claro',dark:'Escuro',tech:'Tech'};const O=['','light','dark','tech'],b=document.getElementById('bTema'),n=document.getElementById('nTema');const show=()=>{n.textContent=L[document.documentElement.dataset.theme||'']};show();b&&b.addEventListener('click',()=>{const c=document.documentElement.dataset.theme||'',v=O[(O.indexOf(c)+1)%O.length];if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme;try{v?localStorage.setItem('bp13.tema',v):localStorage.removeItem('bp13.tema')}catch(e){}show()})}
 </script>
 <script>{const b=document.getElementById('bLang');b&&b.addEventListener('click',ev=>{ev.preventDefault();try{localStorage.setItem('bp13.lang',b.dataset.l)}catch(e){}location.href=b.getAttribute('href')+location.hash})}</script>
-<script>{const d=document.getElementById('bDown');d&&d.addEventListener('click',async()=>{let t;try{const r=await fetch(location.href.split('#')[0],{cache:'no-store'});if(!r.ok)throw 0;t=await r.text()}catch(e){t='<!DOCTYPE html>\n'+document.documentElement.outerHTML}t=t.replace(/<script id="lxRedir">[\s\S]*?<\/script>\n?/,'').replace('href="en/index.html"','href="https://blueprint.gobirudo.online/en/index.html"').replace('href="../index.html"','href="https://blueprint.gobirudo.online/index.html"');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/html'}));a.download='blueprint-v13.9-en.html';document.body.appendChild(a);a.click();a.remove()})}</script>
+<script>{const d=document.getElementById('bDown');d&&d.addEventListener('click',async()=>{let t;try{const r=await fetch(location.href.split('#')[0],{cache:'no-store'});if(!r.ok)throw 0;t=await r.text()}catch(e){t='<!DOCTYPE html>\n'+document.documentElement.outerHTML}t=t.replace(/<script id="lxRedir">[\s\S]*?<\/script>\n?/,'').replace('href="en/index.html"','href="https://blueprint.gobirudo.online/en/index.html"').replace('href="../index.html"','href="https://blueprint.gobirudo.online/index.html"');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/html'}));a.download='blueprint-v13.10-en.html';document.body.appendChild(a);a.click();a.remove()})}</script>
 </body>
 </html>
