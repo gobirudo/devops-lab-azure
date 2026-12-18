@@ -5944,6 +5944,7 @@ environment variable.</p>
 <article class="etapa" id="ex3-1" data-m="Portal">
 <h3>Step X3.1 · Resource group RG-PROD</h3>
 <p><b>Resource groups</b> → <b>+ Create</b> → Subscription: the lab's · Resource group: <code>RG-PROD</code> · Region: <b>Central US</b> → <b>Review + create</b> → <b>Create</b>.</p>
+<div class="aviso"><b>Trial subscription? Find the region before creating the database.</b> On trials, the F1 plan often has <b>zero</b> quota in many regions (error <code>Current Limit (F1 App Service instances): 0</code>, see the "Broke?" panel in <a href="#ex3-6">X3.6</a>). Do <a href="#ex3-6">X3.6</a> <b>before</b> X3.2: create only the Web App, changing the region until one accepts it. Then create the RG, the database and the rest <b>in that same region</b>. Everything in one region = no extra latency between the app and the database.</div>
 <div class="porque"><b>Why an RG just for this:</b> everything in Extra 3 (database, server, plan and Web App) lives in this box. To test again from scratch, you delete the RG and everything goes with it, without touching the VMs (RG-001 to RG-006).</div>
 <div class="pau">
 <div class="t"><p class="s">Central US does not show up or gives a quota error</p><p><b>Cause:</b> some trial subscriptions limit regions. Use another one (e.g. East US 2), but use the <b>same</b> one for the database and the Web App, and change it in ⚙ My lab.</p></div>
@@ -6054,17 +6055,18 @@ SELECT name, type_desc, authentication_type_desc FROM sys.database_principals WH
 <li><b>App Services</b> → <b>+ Create</b> → <b>Web App</b>.</li>
 <li><b>Basics:</b> Resource group <code>RG-PROD</code> · Name <code>gobirudo-dashgamer</code> (globally unique; untick "Secure unique default hostname" if it shows up, to keep the address short) · Publish <b>Code</b> · Runtime stack <b>PHP 8.3</b> · Operating System <b>Linux</b> · Region <b>Central US</b>.</li>
 <li><b>Pricing plan:</b> Linux Plan → <b>Create new</b> → <code>ASP-PROD-F1</code> → Pricing plan → <b>Explore pricing plans</b> → <b>Free F1</b> → Select.</li>
-<li><b>Deployment:</b> Continuous deployment <b>Disable</b> (the deploy is the zip in X3.8). <b>Monitoring:</b> Application Insights <b>No</b>.</li>
+<li><b>Deployment:</b> Continuous deployment <b>Disable</b> (the deploy is the zip in X3.8). <b>Monitor + secure:</b> Application Insights <b>No</b>.</li>
 <li><b>Review + create</b> → <b>Create</b> → <b>Go to resource</b>.</li>
 </ol>
-<div class="ler"><b>You should see:</b> on the Overview, Status <b>Running</b>, App Service Plan <b>ASP-PROD-F1 (F1: 1)</b> and the <b>Default domain</b> <code>gobirudo-dashgamer.azurewebsites.net</code>. Opening that address now shows Azure's default page (no code yet).</div>
+<div class="ler"><b>You should see:</b> on the Overview, Status <b>Running</b>, App Service Plan <b>ASP-PROD-F1 (F1: 1)</b> and the <b>Default domain</b>: <code>gobirudo-dashgamer.azurewebsites.net</code>, or, if "Secure unique default hostname" stayed on, something like <code>gobirudo-dashgamer-abc123.centralus-01.azurewebsites.net</code>. Always use the address shown there (the next steps call it <code>gobirudo-dashgamer.azurewebsites.net</code>). Opening that address now shows Azure's default page (no code yet).</div>
 <details class="aula"><summary>What F1 gives you and what it does not</summary><div>
 <p><b>Gives:</b> HTTPS built in (Microsoft's certificate on <code>*.azurewebsites.net</code>), managed PHP, 1 GB of disk in <code>/home</code> (which survives restarts), logs and an SSH terminal in the browser.</p>
 <p><b>Does not give:</b> more than 60 minutes of CPU per day (past that, the site stops until the next day), <b>no Always On</b> (the app sleeps after about 20 minutes without visits and takes a while to wake up), no custom domain, no VNet, no deployment slots and no scaling.</p>
 <p><b>Why PHP 8.3:</b> it is the same version as the VMs (Ubuntu 24.04). Same version = fewer surprises. The App Service image already ships with <code>pdo_sqlsrv</code>.</p>
 </div></details>
 <div class="pau">
-<div class="t"><p class="s">Free F1 does not show up or "quota exceeded"</p><p><b>Cause:</b> the region has no F1 for Linux, or the subscription already has a Free Linux plan there. <b>Fix:</b> use the existing F1 plan, or another region (the database's, if possible. If it is a different one, the app works, just a bit slower).</p></div>
+<div class="t"><p class="s">Operation cannot be completed without additional quota. Current Limit (F1 App Service instances): 0</p><p><b>Already happened (Dec 18, trial subscription: quota 0 in Central US and several others; it only worked in an Australian region).</b> <b>Cause:</b> the subscription has <b>zero</b> F1 quota in that region. It is not your mistake: Microsoft limits Free per region, even more on trials. <b>Fix:</b> click <b>&lt; Previous</b> back to the Basics tab, change only the <b>Region</b> and create again (the new plan is born in the new region). The app can live in a different region from the database: it works the same, just a few milliseconds slower per query. Write the region that worked in ⚙ My lab. <b>Alternative:</b> request quota in <b>Quotas</b> → Provider <b>App Service</b> → New Quota Request (usually denied on trials).</p></div>
+<div class="t"><p class="s">Free F1 does not show up in the plan list</p><p><b>Cause:</b> the subscription already has a Free Linux plan in that region (only one allowed). <b>Fix:</b> pick the existing F1 plan in the Linux Plan field.</p></div>
 <div class="t"><p class="s">PHP does not show up in Runtime stack</p><p>Check that Operating System is <b>Linux</b> and Publish is <b>Code</b> (not Container).</p></div>
 </div>
 </article>
@@ -6171,6 +6173,7 @@ env | grep DB_DRIVER</code></pre>
 <article class="etapa" id="ex3-12" data-m="Portal">
 <h3>Step X3.12 · Destroy and rebuild from zero</h3>
 <p><b>Resource groups</b> → <code>RG-PROD</code> → <b>Delete resource group</b> → type <code>RG-PROD</code> → Delete. Everything goes together: Web App, plan, server and database. The VMs are not affected.</p>
+<p><b>Rebuilding in a single region:</b> the old free database must be <b>deleted</b> first (deleting the RG does it), or the Free offer will not show up again. Use the region where F1 worked.</p>
 <p><b>Rebuild:</b> X3.1 → X3.2 → X3.3 → X3.4 (just the script and the download) → X3.5 → X3.6 → X3.7 → X3.8 → X3.9. Write down the total time: it is your PaaS RTO.</p>
 <div class="porque"><b>Why you can delete without fear:</b> the code and the scripts are in Git, and the data comes out of the VMs again through X3.4. Once the VMs no longer exist, keep a recent <code>dados-azure.sql</code> on your PC: it is your backup to rebuild the database.</div>
 <div class="pau">
