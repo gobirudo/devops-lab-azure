@@ -1004,7 +1004,7 @@ git push</code></pre>
 <div class="ler"><b>You should see:</b> <code>remote: error: GH013: Repository rule violations found</code> and <code>Changes must be made through a pull request</code>. That is success. Undo the local commit with <code>git reset --hard origin/main</code> and go back with <code>git switch develop</code>.</div></div>
 <div class="porque"><b>Why:</b> main is production. Branch protection turns a "team agreement" into a technical rule: not even the repo owner publishes without a PR. In companies you add <b>required status checks</b> (CI must pass) and <b>CODEOWNERS</b> (who must approve each folder).</div>
 <div class="pau">
-<div class="t"><p class="s">The rule was created but the push to main went through</p><p><b>Cause:</b> on a <b>private</b> repo with a Free account, rulesets and branch protection may show up but not be enforced (they are paid features for private repos).</p><p><b>Fix:</b> check the yellow warning at the top of the Rules screen. Without a paid plan, follow the agreement by hand and say so in the interview: "in a company I would enable a ruleset with required PR and CI status check".</p></div>
+<div class="t"><p class="s">The rule was created but the push to main went through</p><p><b>Today:</b> devops-lab-azure is <b>public</b>, and on a public repo the ruleset is really enforced even on a Free account. If the push went through, check that <b>Enforcement</b> is <b>Active</b> and that the <b>Target</b> caught <code>main</code>.</p><p><b>Classic cause:</b> on a <b>private</b> repo with a Free account, rulesets and branch protection may show up but not be enforced (they are paid features for private repos).</p><p><b>Fix:</b> check the yellow warning at the top of the Rules screen. Without a paid plan, follow the agreement by hand and say so in the interview: "in a company I would enable a ruleset with required PR and CI status check".</p></div>
 </div>
 </article>
 
@@ -1299,7 +1299,7 @@ ansible SRV-APP -m ping -vvv | tail -20</code></pre><p><b>How to read:</b> <code
 
 <article class="etapa" id="e5-3" data-m="SRV-MGMT">
 <h3>Step 5.3 · Variables: all, prd and dev</h3>
-<details class="aula arq"><summary>Full file: ansible/inventories/group_vars/all/vars.yml (44 lines)</summary><div><pre><code># =====================================================
+<details class="aula arq"><summary>Full file: ansible/inventories/group_vars/all/vars.yml (47 lines)</summary><div><pre><code># =====================================================
 # all/vars.yml - variaveis SEM segredo, valem para todos
 # Senhas NAO ficam aqui: ficam no vault.yml (criptografado)
 # =====================================================
@@ -1307,6 +1307,9 @@ ansible SRV-APP -m ping -vvv | tail -20</code></pre><p><b>How to read:</b> <code
 # Storage Account e container do backup (Parte 2)
 storage_account: gobirudobackupprd
 backup_container: backups
+# Trilha LOCAL (Hyper-V, sem Azure): descomente a linha abaixo.
+# A role backup deixa de usar o Blob e copia para /home/labadmin/backups-copia
+# backup_blob: false
 
 # Sites que o EDGE publica (role nginx)
 # backend     = VM que atende
@@ -1353,6 +1356,9 @@ cat &gt; ~/devops-lab-azure/ansible/inventories/group_vars/all/vars.yml &lt;&lt;
 # Storage Account e container do backup (Parte 2)
 storage_account: gobirudobackupprd
 backup_container: backups
+# Trilha LOCAL (Hyper-V, sem Azure): descomente a linha abaixo.
+# A role backup deixa de usar o Blob e copia para /home/labadmin/backups-copia
+# backup_blob: false
 
 # Sites que o EDGE publica (role nginx)
 # backend     = VM que atende
@@ -2664,14 +2670,14 @@ gunzip -c /tmp/db_games.sql.gz | sudo mariadb db_games</code></pre></div>
 
 <article class="etapa" id="e6-1" data-m="Reading">
 <h3>Step 6.1 · How a request reaches the site</h3>
-<div class="diag"><svg viewBox="0 0 920 200" width="920" role="img" aria-label="Request path"><style>.eb6{fill:var(--pn2);stroke:var(--ink);stroke-width:1.5}.et6{fill:var(--ink);font:600 14px Geist,sans-serif}.es6{fill:var(--mut);font:12px "Geist Mono",monospace}.ea6{stroke:#ff4f00;stroke-width:2.5;marker-end:url(#ea6)}</style><defs><marker id="ea6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff4f00"/></marker></defs>
-<rect class="eb6" x="5" y="70" width="130" height="70" rx="8"/><text class="et6" x="18" y="100">Browser</text><text class="es6" x="18" y="120">gamepage...</text>
-<rect class="eb6" x="150" y="5" width="200" height="58" rx="8"/><text class="et6" x="164" y="29">1 DNS</text><text class="es6" x="164" y="48">name → EDGE IP</text>
-<rect class="eb6" x="270" y="70" width="230" height="95" rx="8"/><text class="et6" x="284" y="98">2 SRV-EDGE · Nginx</text><text class="es6" x="284" y="120">TLS (padlock) · headers</text><text class="es6" x="284" y="140">Entra on marked routes</text>
-<rect class="eb6" x="580" y="70" width="140" height="70" rx="8"/><text class="et6" x="594" y="100">3 Apache</text><text class="es6" x="594" y="120">ServerName</text>
-<rect class="eb6" x="770" y="70" width="140" height="70" rx="8"/><text class="et6" x="784" y="100">4 MariaDB</text><text class="es6" x="784" y="120">3306</text>
-<line class="ea6" x1="80" y1="68" x2="146" y2="48"/><line class="ea6" x1="135" y1="105" x2="266" y2="105"/><line class="ea6" x1="500" y1="105" x2="576" y2="105"/><line class="ea6" x1="720" y1="105" x2="766" y2="105"/>
-<text class="es6" x="150" y="98">443 HTTPS</text><text class="es6" x="538" y="188" text-anchor="middle">80 internal HTTP</text>
+<div class="diag"><svg viewBox="0 0 960 200" width="960" role="img" aria-label="Request path"><style>.eb6{fill:var(--pn2);stroke:var(--ink);stroke-width:1.5}.et6{fill:var(--ink);font:600 14px Geist,sans-serif}.es6{fill:var(--mut);font:12px "Geist Mono",monospace}.ea6{stroke:#ff4f00;stroke-width:2.5;marker-end:url(#ea6)}</style><defs><marker id="ea6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff4f00"/></marker></defs>
+<rect class="eb6" x="10" y="5" width="330" height="56" rx="8"/><text class="et6" x="24" y="28">1 DNS</text><text class="es6" x="24" y="48">gamepage.gobirudo.online → EDGE IP</text>
+<rect class="eb6" x="10" y="100" width="150" height="80" rx="8"/><text class="et6" x="24" y="132">Browser</text><text class="es6" x="24" y="154">gamepage...</text>
+<rect class="eb6" x="235" y="100" width="270" height="90" rx="8"/><text class="et6" x="249" y="126">2 SRV-EDGE · Nginx</text><text class="es6" x="249" y="148">TLS (padlock) · headers</text><text class="es6" x="249" y="168">Entra login on marked routes</text>
+<rect class="eb6" x="585" y="100" width="150" height="80" rx="8"/><text class="et6" x="599" y="132">3 Apache</text><text class="es6" x="599" y="154">ServerName</text>
+<rect class="eb6" x="800" y="100" width="150" height="80" rx="8"/><text class="et6" x="814" y="132">4 MariaDB</text><text class="es6" x="814" y="154">app database</text>
+<line class="ea6" x1="85" y1="98" x2="85" y2="66"/><line class="ea6" x1="160" y1="140" x2="231" y2="140"/><line class="ea6" x1="505" y1="140" x2="581" y2="140"/><line class="ea6" x1="735" y1="140" x2="796" y2="140"/>
+<text class="es6" x="197" y="128" text-anchor="middle">443</text><text class="es6" x="543" y="128" text-anchor="middle">80</text><text class="es6" x="767" y="128" text-anchor="middle">3306</text>
 </svg></div>
 <details class="aula"><summary>DNS, TLS and reverse proxy in plain language</summary><div>
 <p><b>DNS</b> is the phone book: the <b>A</b> record says "gamepage.gobirudo.online lives at IP X". The <b>TTL</b> is how long others may keep the answer in cache (300 = 5 min; low helps while you are changing things).</p>
@@ -2682,7 +2688,8 @@ gunzip -c /tmp/db_games.sql.gz | sudo mariadb db_games</code></pre></div>
 
 <article class="etapa" id="e6-2" data-m="Domain panel">
 <h3>Step 6.2 · DNS: the 4 names pointing to EDGE</h3>
-<p>In the registrar panel for <code>gobirudo.online</code>, create (or change) 4 <b>A</b> records with the <b>public IP of SRV-EDGE</b> and TTL 300: <code>gamepage</code>, <code>financeiro</code>, <code>dev-gamepage</code>, <code>dev-financeiro</code>.</p>
+<p>In the DNS panel for <code>gobirudo.online</code>, create (or change) 4 <b>A</b> records with the <b>public IP of SRV-EDGE</b> and TTL 300: <code>gamepage</code>, <code>financeiro</code>, <code>dev-gamepage</code>, <code>dev-financeiro</code>.</p>
+<div class="aviso"><b>Where DNS lives today:</b> since <a href="#ex3-13">X3.13</a> the nameservers of <code>gobirudo.online</code> are at <b>Cloudflare</b>. So records are created at <b>dash.cloudflare.com → gobirudo.online → DNS → Records → + Add record</b> (Type A, Name <code>gamepage</code>, EDGE IPv4), always with the <b>grey cloud (DNS only)</b>. The orange cloud puts Cloudflare in the middle: certbot and the EDGE Nginx stop seeing the visitor directly. Skipped X3.13? Use the registrar panel (Hostinger), same thing.</div>
 <div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>for n in gamepage financeiro dev-gamepage dev-financeiro; do echo -n "$n -&gt; "; dig +short $n.gobirudo.online; done
 dig +short @1.1.1.1 gamepage.gobirudo.online</code></pre>
 <div class="ler"><b>How to read:</b> each name should show the EDGE IP. The second command asks a public server directly (Cloudflare) and ignores your network's cache. Empty = record not created or still propagating. <b>Only move on when all 4 show up</b>: the certbot in the next step asks for a certificate for all of them.</div></div>
@@ -3201,7 +3208,7 @@ git status</code></pre>
 <article class="etapa" id="e6-7" data-m="SRV-MGMT">
 <h3>Step 6.7 · (Optional) Visits panel: stats.gobirudo.online</h3>
 <div class="porque"><b>Optional, you can skip it.</b> It is not part of the lab core. It is a panel (GoAccess) that counts each site's visits from the Nginx log and opens at <code>stats.gobirudo.online</code>, behind the Microsoft login. Do it <b>after Part 9</b> (it needs Entra), and only if you want the extra.</div>
-<p><b>6.7.1 DNS first.</b> Nginx asks for a certificate for <code>stats</code> as soon as the site joins the list: if the name does not exist in DNS, certbot fails with <code>NXDOMAIN</code>. In the registrar panel, create the <b>A</b> record <code>stats</code> with SRV-EDGE's public IP (TTL 300) and check:</p>
+<p><b>6.7.1 DNS first.</b> Nginx asks for a certificate for <code>stats</code> as soon as the site joins the list: if the name does not exist in DNS, certbot fails with <code>NXDOMAIN</code>. In the DNS panel (Cloudflare, grey cloud), create the <b>A</b> record <code>stats</code> with SRV-EDGE's public IP (TTL 300) and check:</p>
 <div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>dig +short stats.gobirudo.online</code></pre>
 <div class="ler"><b>You should see:</b> the EDGE IP. Empty = not propagated yet: wait.</div></div>
 <p><b>6.7.2 The role.</b> Create the 3 files below; the first box (tasks) also plugs the role into the EDGE play and adds the <code>stats</code> site to the <code>sites</code> list.</p>
@@ -3499,7 +3506,7 @@ ssh labadmin@SRV-EDGE "sudo /usr/local/bin/painel-visitas.sh; ls /var/www/stats"
 curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" https://stats.gobirudo.online/</code></pre>
 <div class="ler"><b>You should see:</b> <code>failed=0</code>; in the <code>ls</code>, <code>index.html</code> and one HTML per site; and the curl giving <code>302</code> to <code>login.microsoftonline.com</code> (the panel is protected). Visits show up after someone opens the sites; the panel refreshes every 10 min.</div></div>
 <div class="pau">
-<div class="t real"><p class="s">certbot: NXDOMAIN for stats.gobirudo.online</p><p><b>Cause:</b> the <code>stats</code> A record does not exist (6.7.1 was skipped).</p><pre><code>dig stats.gobirudo.online</code></pre><p>Create the A record at the registrar, wait for it to answer and run the EDGE deploy again.</p></div>
+<div class="t real"><p class="s">certbot: NXDOMAIN for stats.gobirudo.online</p><p><b>Cause:</b> the <code>stats</code> A record does not exist (6.7.1 was skipped).</p><pre><code>dig stats.gobirudo.online</code></pre><p>Create the A record in the DNS panel, wait for it to answer and run the EDGE deploy again.</p></div>
 <div class="t"><p class="s">stats opens without asking for login</p><p><b>Cause:</b> the <code>stats</code> line has no <code>entra: true</code>. The panel shows visitor IPs: do not leave it public.</p><pre><code>grep -n "nome: stats" inventories/group_vars/all/vars.yml</code></pre></div>
 <div class="t"><p class="s">502 on stats</p><p><b>Cause:</b> the panel's local server (127.0.0.1:8090) does not exist: the goaccess role did not run, or the login (Part 9) has not been done yet.</p><pre><code>ssh labadmin@SRV-EDGE "ss -tlnp | grep 8090"</code></pre></div>
 </div>
@@ -4403,11 +4410,18 @@ curl -s -o /dev/null -w "%{http_code}\n" https://dev-financeiro.gobirudo.online/
 
 <article class="etapa" id="e10-1" data-m="Reading">
 <h3>Step 10.1 · The strategy on one screen</h3>
-<details class="aula arq"><summary>Full file: ansible/roles/backup/tasks/main.yml (113 lines)</summary><div><pre><code>---
+<details class="aula arq"><summary>Full file: ansible/roles/backup/tasks/main.yml (138 lines)</summary><div><pre><code>---
 # =====================================================
 # role backup - SRV-APP e SRV-DB (so producao)
 # Dump dos bancos + uploads -&gt; Azure Blob via Managed Identity
 # Sem senha nem chave no disco: az login --identity
+#
+# Trilha LOCAL (Hyper-V, sem Azure): no group_vars/all/vars.yml
+#   backup_blob: false
+#   -&gt; nao instala o az e nao sobe para o Blob; em vez disso copia os
+#      arquivos para /home/&lt;backup_copia_dono&gt;/backups-copia, de onde a
+#      Tarefa Agendada do Windows busca por scp (Etapa L.7 do guia)
+# Sem a variavel = true (Azure, como sempre foi)
 # =====================================================
 
 # 1) Pasta local (so root le)
@@ -4421,6 +4435,7 @@ curl -s -o /dev/null -w "%{http_code}\n" https://dev-financeiro.gobirudo.online/
 
 # 2) Pre-requisitos do repositorio da Microsoft
 - name: Instalar dependencias basicas
+  when: backup_blob | default(true) | bool
   ansible.builtin.apt:
     name:
       - ca-certificates
@@ -4433,6 +4448,7 @@ curl -s -o /dev/null -w "%{http_code}\n" https://dev-financeiro.gobirudo.online/
 
 # 3) Azure CLI do repositorio oficial (creates = so 1 vez)
 - name: Chave e repositorio oficial do Azure CLI
+  when: backup_blob | default(true) | bool
   ansible.builtin.shell:
     executable: /bin/bash
     cmd: |
@@ -4451,6 +4467,13 @@ curl -s -o /dev/null -w "%{http_code}\n" https://dev-financeiro.gobirudo.online/
       REPO
       apt-get update -y &amp;&amp; apt-get install -y azure-cli
     creates: /usr/bin/az
+
+# 3b) Trilha LOCAL: rsync para a copia que o Windows busca
+- name: Instalar rsync (trilha LOCAL)
+  ansible.builtin.apt:
+    name: rsync
+    state: present
+  when: not (backup_blob | default(true) | bool)
 
 # 4) O script (nome do storage vem do vars.yml)
 - name: Script de backup para Azure Blob
@@ -4494,6 +4517,7 @@ curl -s -o /dev/null -w "%{http_code}\n" https://dev-financeiro.gobirudo.online/
       REMOVIDOS=$(find &quot;$PASTA&quot; -type f -mtime +&quot;$DIAS_LOCAL&quot; -print -delete | wc -l)
       echo &quot;  [INFO] Retencao local (${DIAS_LOCAL}d): ${REMOVIDOS} arquivo(s) removido(s)&quot;
 
+      {% if backup_blob | default(true) | bool %}
       az login --identity --only-show-errors &gt;/dev/null
       az storage blob upload-batch \
         --account-name &quot;$STORAGE_ACCOUNT&quot; \
@@ -4505,6 +4529,14 @@ curl -s -o /dev/null -w "%{http_code}\n" https://dev-financeiro.gobirudo.online/
         --only-show-errors &gt;/dev/null
 
       echo &quot;  [OK] BLOB -&gt; $STORAGE_ACCOUNT/$CONTAINER/$MAQUINA&quot;
+      {% else %}
+      # Trilha LOCAL: copia para a pasta do usuario comum (o scp do Windows le dali)
+      COPIA=&quot;/home/{{ backup_copia_dono | default(&#x27;labadmin&#x27;) }}/backups-copia&quot;
+      install -d -m 0700 -o &quot;{{ backup_copia_dono | default(&#x27;labadmin&#x27;) }}&quot; &quot;$COPIA&quot;
+      rsync -a --delete &quot;$PASTA&quot;/ &quot;$COPIA&quot;/
+      chown -R &quot;{{ backup_copia_dono | default(&#x27;labadmin&#x27;) }}:&quot; &quot;$COPIA&quot;
+      echo &quot;  [OK] COPIA -&gt; $COPIA (o Windows busca as 23h30)&quot;
+      {% endif %}
       echo &quot;[$(date &#x27;+%Y-%m-%d %H:%M:%S&#x27;)] BACKUP FINALIZADO&quot;
       echo &quot;==========================================&quot;
 
@@ -4523,6 +4555,13 @@ cat &gt; ~/devops-lab-azure/ansible/roles/backup/tasks/main.yml &lt;&lt;&#x27;EO
 # role backup - SRV-APP e SRV-DB (so producao)
 # Dump dos bancos + uploads -&gt; Azure Blob via Managed Identity
 # Sem senha nem chave no disco: az login --identity
+#
+# Trilha LOCAL (Hyper-V, sem Azure): no group_vars/all/vars.yml
+#   backup_blob: false
+#   -&gt; nao instala o az e nao sobe para o Blob; em vez disso copia os
+#      arquivos para /home/&lt;backup_copia_dono&gt;/backups-copia, de onde a
+#      Tarefa Agendada do Windows busca por scp (Etapa L.7 do guia)
+# Sem a variavel = true (Azure, como sempre foi)
 # =====================================================
 
 # 1) Pasta local (so root le)
@@ -4536,6 +4575,7 @@ cat &gt; ~/devops-lab-azure/ansible/roles/backup/tasks/main.yml &lt;&lt;&#x27;EO
 
 # 2) Pre-requisitos do repositorio da Microsoft
 - name: Instalar dependencias basicas
+  when: backup_blob | default(true) | bool
   ansible.builtin.apt:
     name:
       - ca-certificates
@@ -4548,6 +4588,7 @@ cat &gt; ~/devops-lab-azure/ansible/roles/backup/tasks/main.yml &lt;&lt;&#x27;EO
 
 # 3) Azure CLI do repositorio oficial (creates = so 1 vez)
 - name: Chave e repositorio oficial do Azure CLI
+  when: backup_blob | default(true) | bool
   ansible.builtin.shell:
     executable: /bin/bash
     cmd: |
@@ -4566,6 +4607,13 @@ cat &gt; ~/devops-lab-azure/ansible/roles/backup/tasks/main.yml &lt;&lt;&#x27;EO
       REPO
       apt-get update -y &amp;&amp; apt-get install -y azure-cli
     creates: /usr/bin/az
+
+# 3b) Trilha LOCAL: rsync para a copia que o Windows busca
+- name: Instalar rsync (trilha LOCAL)
+  ansible.builtin.apt:
+    name: rsync
+    state: present
+  when: not (backup_blob | default(true) | bool)
 
 # 4) O script (nome do storage vem do vars.yml)
 - name: Script de backup para Azure Blob
@@ -4609,6 +4657,7 @@ cat &gt; ~/devops-lab-azure/ansible/roles/backup/tasks/main.yml &lt;&lt;&#x27;EO
       REMOVIDOS=$(find &quot;$PASTA&quot; -type f -mtime +&quot;$DIAS_LOCAL&quot; -print -delete | wc -l)
       echo &quot;  [INFO] Retencao local (${DIAS_LOCAL}d): ${REMOVIDOS} arquivo(s) removido(s)&quot;
 
+      {% if backup_blob | default(true) | bool %}
       az login --identity --only-show-errors &gt;/dev/null
       az storage blob upload-batch \
         --account-name &quot;$STORAGE_ACCOUNT&quot; \
@@ -4620,6 +4669,14 @@ cat &gt; ~/devops-lab-azure/ansible/roles/backup/tasks/main.yml &lt;&lt;&#x27;EO
         --only-show-errors &gt;/dev/null
 
       echo &quot;  [OK] BLOB -&gt; $STORAGE_ACCOUNT/$CONTAINER/$MAQUINA&quot;
+      {% else %}
+      # Trilha LOCAL: copia para a pasta do usuario comum (o scp do Windows le dali)
+      COPIA=&quot;/home/{{ backup_copia_dono | default(&#x27;labadmin&#x27;) }}/backups-copia&quot;
+      install -d -m 0700 -o &quot;{{ backup_copia_dono | default(&#x27;labadmin&#x27;) }}&quot; &quot;$COPIA&quot;
+      rsync -a --delete &quot;$PASTA&quot;/ &quot;$COPIA&quot;/
+      chown -R &quot;{{ backup_copia_dono | default(&#x27;labadmin&#x27;) }}:&quot; &quot;$COPIA&quot;
+      echo &quot;  [OK] COPIA -&gt; $COPIA (o Windows busca as 23h30)&quot;
+      {% endif %}
       echo &quot;[$(date &#x27;+%Y-%m-%d %H:%M:%S&#x27;)] BACKUP FINALIZADO&quot;
       echo &quot;==========================================&quot;
 
@@ -5361,7 +5418,7 @@ by themselves.</p>
 <h3>Step 13.1 · Final check of the core</h3>
 <div class="cmd"><div class="lab">SRV-MGMT, in ~/devops-lab-azure/ansible</div><pre><code>ansible prd,dev -m ping
 ansible-playbook playbooks/site.yml --limit 'prd,dev' --check
-for s in dashgamer financas dev-gamepage dev-financeiro; do curl -s -o /dev/null -w "$s %{http_code}\n" https://$s.gobirudo.online/; done</code></pre>
+for s in gamepage financeiro dev-gamepage dev-financeiro; do curl -s -o /dev/null -w "$s %{http_code}\n" https://$s.gobirudo.online/; done</code></pre>
 <div class="ler"><b>You should see:</b> <code>pong</code> on all of them, the check with <code>changed=0</code> (or close) and <code>200</code> on the 4 sites.</div></div>
 <table class="stack"><thead><tr><th>Item</th><th>How to know it is ok</th><th>Ok?</th></tr></thead><tbody>
 <tr><td>Closed network</td><td>Portal → Virtual machines: only SRV-MGMT and SRV-EDGE with a public IP</td><td></td></tr>
@@ -5382,8 +5439,10 @@ for s in dashgamer financas dev-gamepage dev-financeiro; do curl -s -o /dev/null
 <tr><td>The <code>gobirudo-login</code> app in Entra and the admin user</td><td><b>Stay</b></td><td>The tenant does not go away with the RGs</td></tr>
 <tr><td>DNS records</td><td>Stay (update the EDGE IP if it changes)</td><td>Use a Static PIP so it does not change</td></tr>
 <tr><td>Vault password</td><td><b>In the password manager</b></td><td>Without it the vault never opens again</td></tr>
+<tr><td>This blueprint (blueprint.gobirudo.online lives on SRV-EDGE!)</td><td><b>Download first</b></td><td><b>⬇ Download</b> button at the top (PT and EN)</td></tr>
 <tr><td>RG-001, RG-002, RG-004 (and 003/005 if you have them)</td><td>Delete</td><td>Resource groups → RG → <b>Delete resource group</b> → type the name</td></tr>
 </tbody></table>
+<div class="aviso"><b>Moving to ANOTHER trial (new subscription or tenant)?</b> Then nothing in Azure "stays": RG-006, the <code>gobirudo-login</code> app, the <code>juan.admin</code> user and the tenant go away with the old subscription. Before deleting: (1) download to the PC the newest dump from <code>SRV-DB/</code> (<code>db_games_*</code> and <code>db_financas_*</code>) and the <code>uploads_*.tar.gz</code> from <code>SRV-APP/</code>: they become the <code>migracao/</code> folder of <a href="#e2-2">2.2</a> in the new lab; (2) note that in the new lab <code>entra_tenant_id</code>, <code>entra_client_id</code>, the client secret and <code>storage_account</code> (if the name is not free) change. The repo and the vault password still work.</div>
 <div class="porque"><b>Before deleting, check three things:</b> (1) today's file is in Blob and on the PC; (2) <code>git status</code> clean on MGMT and everything pushed; (3) you know the vault password. Only then delete.</div>
 </article>
 
@@ -6174,7 +6233,7 @@ env | grep DB_DRIVER</code></pre>
 <h3>Step X3.12 · Destroy and rebuild from zero</h3>
 <p><b>Resource groups</b> → <code>RG-PROD</code> → <b>Delete resource group</b> → type <code>RG-PROD</code> → Delete. Everything goes together: Web App, plan, server and database. The VMs are not affected.</p>
 <p><b>Rebuilding in a single region:</b> the old free database must be <b>deleted</b> first (deleting the RG does it), or the Free offer will not show up again. Use the region where F1 worked.</p>
-<p><b>Rebuild:</b> X3.1 → X3.2 → X3.3 → X3.4 (just the script and the download) → X3.5 → X3.6 → X3.7 → X3.8 → X3.9. Write down the total time: it is your PaaS RTO.</p>
+<p><b>Rebuild:</b> X3.1 → X3.2 → X3.3 → X3.4 (just the script and the download) → X3.5 → X3.6 → X3.7 → X3.8 → X3.9 → X3.13 (only step 3, change ORIGEM) → X3.14. Write down the total time: it is your PaaS RTO.</p>
 <div class="porque"><b>Why you can delete without fear:</b> the code and the scripts are in Git, and the data comes out of the VMs again through X3.4. Once the VMs no longer exist, keep a recent <code>dados-azure.sql</code> on your PC: it is your backup to rebuild the database.</div>
 <div class="pau">
 <div class="t"><p class="s">The server or Web App name is "already in use" right after deleting</p><p>Azure takes a few minutes to release global names. Wait 10 minutes or use another name (and change it in ⚙ My lab).</p></div>
@@ -6184,53 +6243,113 @@ env | grep DB_DRIVER</code></pre>
 
 <article class="etapa" id="ex3-13" data-m="Cloudflare + Registrar + SRV-MGMT">
 <h3>Step X3.13 · Your own domain for free (Cloudflare Worker in front)</h3>
-<p><b>The problem:</b> the F1 plan <b>does not accept a custom domain</b> (it starts at Basic B1). And a plain CNAME to <code>azurewebsites.net</code> does not work: App Service looks at the name the browser asked for (the <code>Host</code> header), does not know <code>paas.gobirudo.online</code> and answers 404. <b>The free way out:</b> a Cloudflare <b>Worker</b> receives the visit at <code>paas.gobirudo.online</code> and forwards it to the Azure address, already with the right name. Cloudflare takes care of HTTPS for your domain.</p>
+<p><b>The problem:</b> the F1 plan <b>does not accept a custom domain</b> (it starts at Basic B1). And a plain CNAME to <code>azurewebsites.net</code> does not work: App Service looks at the name the browser asked for (the <code>Host</code> header), does not know <code>dashgamer.gobirudo.online</code> and answers 404. <b>The free way out:</b> a Cloudflare <b>Worker</b> receives the visit at <code>dashgamer.gobirudo.online</code> and forwards it to the Azure address, already with the right name. Cloudflare takes care of HTTPS for your domain.</p>
 <div class="aviso"><b>This changes DNS for the whole domain.</b> The nameservers of <code>gobirudo.online</code> move to Cloudflare (X3.13.2). The other subdomains (blueprint, the VM sites) keep working, as long as their records are imported and stay <b>DNS only</b> (grey cloud). Take your time and check the list before switching.</div>
 <p><b>1. Account and domain on Cloudflare:</b> create the free account at <code>dash.cloudflare.com</code> → <b>Add a domain</b> (or Onboard a domain) → <code>gobirudo.online</code> → <b>Quick scan for DNS records</b> → <b>Free</b> plan.</p>
-<p><b>Check the imported records:</b> every subdomain you use today must show up (e.g. <code>blueprint</code>, <code>gamepage</code>, <code>financeiro</code>, <code>stats</code>) pointing to the EDGE IP. Leave them all as <b>DNS only</b> (click the orange cloud until it turns grey): the EDGE Nginx and certbot stay the same. Missing one? <b>+ Add record</b> → Type A → Name → EDGE IPv4 → DNS only.</p>
+<div class="aviso"><b><code>dashgamer</code> must not have an old record.</b> If the imported list brings an <b>A</b> (or CNAME) <code>dashgamer</code> pointing to the VM (EDGE), <b>delete</b> that record: the Worker (step 4) now answers for <code>dashgamer.gobirudo.online</code>. With it there, step 4 fails with "a DNS record already exists". The VMs stop serving that name.</div>
+<p><b>Check the imported records:</b> every subdomain you use today must show up (e.g. <code>blueprint</code>, and the VM sites that are still running) pointing to the EDGE IP. Leave them all as <b>DNS only</b> (click the orange cloud until it turns grey): the EDGE Nginx and certbot stay the same. Missing one? <b>+ Add record</b> → Type A → Name → EDGE IPv4 → DNS only.</p>
 <p><b>2. Nameservers at the registrar:</b> Cloudflare shows 2 nameservers (e.g. <code>ana.ns.cloudflare.com</code>). On the site where you bought the domain → DNS / Nameservers → <b>use custom nameservers</b> → paste the 2 → save. It can take from minutes to 24 h. Cloudflare e-mails you when the domain is <b>Active</b>.</p>
 <div class="cmd"><div class="lab">SRV-MGMT (to check the switch)</div><pre><code>dig +short NS gobirudo.online
 dig +short blueprint.gobirudo.online</code></pre>
 <div class="ler"><b>You should see:</b> Cloudflare's 2 nameservers and, on the second line, the EDGE IP (the blueprint stays where it was). If the old nameservers still show up, it is just propagation: wait.</div></div>
 <p><b>3. The Worker:</b> Cloudflare → <b>Compute (Workers)</b> → <b>Workers &amp; Pages</b> → <b>Create</b> → <b>Start with Hello World!</b> → name <code>dashgamer-proxy</code> → <b>Deploy</b> → <b>Edit code</b> → delete everything, paste the code below (change <code>ORIGEM</code> to your Default domain, or use ⚙ My lab) → <b>Deploy</b>.</p>
-<div class="cmd"><div class="lab">Cloudflare → Worker dashgamer-proxy → Edit code (worker.js)</div><pre><code>// Repassa paas.gobirudo.online para o Web App (o F1 nao aceita dominio proprio)
+<div class="cmd"><div class="lab">Cloudflare → Worker dashgamer-proxy → Edit code (worker.js)</div><pre><code>// Repassa dashgamer.gobirudo.online para o Web App (o F1 nao aceita dominio proprio)
 const ORIGEM = 'gobirudo-dashgamer-xxxx.REGIAO-01.azurewebsites.net';
 
 export default {
   async fetch(request) {
     const url = new URL(request.url);
-    const dominio = url.hostname;          // paas.gobirudo.online
+    const dominio = url.hostname;          // dashgamer.gobirudo.online
     url.hostname = ORIGEM;                 // troca so o nome; caminho e ?busca ficam
     const pedido = new Request(url, request);           // mesmo metodo, corpo e cabecalhos
     pedido.headers.set('X-Forwarded-Host', dominio);
     const resp = await fetch(pedido, { redirect: 'manual' });
-    // Se o app mandar redirecionar para o azurewebsites, devolve para o seu dominio
+    // Se o app mandar redirecionar PARA o azurewebsites, devolve para o seu dominio.
+    // So troca quando o DESTINO e o Azure: um redirect para a Microsoft (login)
+    // leva o endereco de volta dentro do texto e nao pode ser mexido.
     const loc = resp.headers.get('Location');
-    if (loc &amp;&amp; loc.includes(ORIGEM)) {
-      const nova = new Response(resp.body, resp);
-      nova.headers.set('Location', loc.replace(ORIGEM, dominio));
-      return nova;
+    if (loc) {
+      const destino = new URL(loc, url);
+      if (destino.hostname === ORIGEM) {
+        destino.hostname = dominio;
+        const nova = new Response(resp.body, resp);
+        nova.headers.set('Location', destino.toString());
+        return nova;
+      }
     }
     return resp;
   },
 };</code></pre>
-<div class="ler"><b>What it does:</b> every visit to <code>paas.gobirudo.online</code> becomes the same visit to the Azure address. <code>fetch</code> uses the name in <code>url</code>, so App Service gets a <code>Host</code> it knows. <code>redirect: 'manual'</code> hands the app's redirects (e.g. after login) back to the browser, and the <code>if</code> fixes the ones that point to <code>azurewebsites.net</code>. The admin cookies have no fixed domain: the browser stores them on your domain.</div></div>
-<p><b>4. Attach the domain to the Worker:</b> Worker <code>dashgamer-proxy</code> → <b>Settings</b> → <b>Domains &amp; Routes</b> → <b>+ Add</b> → <b>Custom domain</b> → <code>paas.gobirudo.online</code> → Add domain. Cloudflare creates the DNS record and the certificate by itself (a few minutes).</p>
-<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>curl -s https://paas.gobirudo.online/health.php
-curl -sI https://paas.gobirudo.online/admin/ | head -5</code></pre>
-<div class="ler"><b>You should see:</b> the same JSON as in X3.9 (<code>"banco":"sqlsrv"</code>) and <code>HTTP/2 200</code> or <code>302</code> on the admin. In the browser: <code>https://paas.gobirudo.online</code> with a padlock, the cards and the admin login working.</div></div>
+<div class="ler"><b>What it does:</b> every visit to <code>dashgamer.gobirudo.online</code> becomes the same visit to the Azure address. <code>fetch</code> uses the name in <code>url</code>, so App Service gets a <code>Host</code> it knows. <code>redirect: 'manual'</code> hands the app's redirects (e.g. after login) back to the browser, and the <code>if</code> only fixes the ones whose <b>destination</b> is <code>azurewebsites.net</code> (the redirect to Microsoft in X3.14 carries the return address inside its text and stays intact). The admin cookies have no fixed domain: the browser stores them on your domain.</div></div>
+<p><b>4. Attach the domain to the Worker:</b> Worker <code>dashgamer-proxy</code> → <b>Settings</b> → <b>Domains &amp; Routes</b> → <b>+ Add</b> → <b>Custom domain</b> → <code>dashgamer.gobirudo.online</code> → Add domain. Cloudflare creates the DNS record and the certificate by itself (a few minutes).</p>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>curl -s https://dashgamer.gobirudo.online/health.php
+curl -sI https://dashgamer.gobirudo.online/admin/ | head -5</code></pre>
+<div class="ler"><b>You should see:</b> the same JSON as in X3.9 (<code>"banco":"sqlsrv"</code>) and <code>HTTP/2 200</code> or <code>302</code> on the admin. In the browser: <code>https://dashgamer.gobirudo.online</code> with a padlock, the cards and the admin login working.</div></div>
 <details class="aula"><summary>Why a Worker and not just the "orange cloud" on Cloudflare</summary><div>
-<p>With the orange cloud (proxy) on a CNAME to Azure, Cloudflare forwards the visit but keeps <code>Host: paas.gobirudo.online</code>. App Service does not know that name on F1 and returns 404. Changing the Host in a rule (Origin Rules → Host header override) is an <b>Enterprise</b>-only feature. The Worker is code: it builds a new request to the Azure address, so the Host comes out right, and it runs on the free plan.</p>
+<p>With the orange cloud (proxy) on a CNAME to Azure, Cloudflare forwards the visit but keeps <code>Host: dashgamer.gobirudo.online</code>. App Service does not know that name on F1 and returns 404. Changing the Host in a rule (Origin Rules → Host header override) is an <b>Enterprise</b>-only feature. The Worker is code: it builds a new request to the Azure address, so the Host comes out right, and it runs on the free plan.</p>
 <p><b>Free Worker limits:</b> 100,000 requests per day (every page, CSS and image counts) and 10 ms of CPU per request (forwarding uses almost nothing). Past the limit, Cloudflare shows error 1027 until midnight UTC. Plenty for a portfolio.</p>
 <p><b>Known limitation:</b> App Service now sees Cloudflare's IP, not the visitor's. The login brute-force lock gets shared by everyone behind the same Cloudflare IP. Fine for a lab. In production: trust only <code>CF-Connecting-IP</code> and restrict App Service to Cloudflare's IPs (Access restrictions).</p>
 <p><b>Paying (Basic B1 plan):</b> the Worker goes away. In the portal: Web App → <b>Custom domains</b> → Add → TXT record <code>asuid</code> + CNAME in DNS → free <b>App Service Managed Certificate</b>. You also get Always On (no app cold start) and VNet Integration. In exchange, B1 charges monthly.</p>
 </div></details>
 <div class="pau">
-<div class="t"><p class="s">Error 1016 or 522/530 when opening paas.gobirudo.online</p><p><b>Cause:</b> <code>ORIGEM</code> in the code is wrong (typo or missing the suffix). <b>Fix:</b> copy the Default domain from the Web App Overview again, paste it in the code, <b>Deploy</b>.</p></div>
+<div class="t"><p class="s">Error 1016 or 522/530 when opening dashgamer.gobirudo.online</p><p><b>Cause:</b> <code>ORIGEM</code> in the code is wrong (typo or missing the suffix). <b>Fix:</b> copy the Default domain from the Web App Overview again, paste it in the code, <b>Deploy</b>.</p></div>
 <div class="t"><p class="s">404 "Web app not found" (Azure's blue page)</p><p><b>Cause:</b> the domain is a CNAME with the orange cloud pointing straight at Azure, without the Worker. <b>Fix:</b> delete that CNAME in Cloudflare DNS and do step 4 (Custom domain on the Worker).</p></div>
 <div class="t"><p class="s">The blueprint or a VM site stopped after the nameserver switch</p><p><b>Cause:</b> that subdomain's record was not imported, or it stayed with the orange cloud. <b>Diagnosis:</b> <code>dig +short blueprint.gobirudo.online</code> must give the EDGE IP. <b>Fix:</b> Cloudflare → DNS → create or fix the A record → <b>DNS only</b>.</p></div>
 <div class="t"><p class="s">Admin login goes back to the login screen</p><p><b>Cause:</b> opened over <code>http://</code>. <b>Fix:</b> Cloudflare → SSL/TLS → Edge Certificates → <b>Always Use HTTPS</b> = On.</p></div>
+<div class="t"><p class="s">"A DNS record already exists" when adding the Custom domain</p><p><b>Cause:</b> the old <code>dashgamer</code> record (the VM's A) is still there. <b>Fix:</b> Cloudflare → DNS → delete the <code>dashgamer</code> record → repeat step 4.</p></div>
+<div class="t real"><p class="s">I used "Routes" (Add route) and the domain does not open</p><p><b>Cause:</b> it happened (12/18). A <b>route</b> only works if there is already an orange-cloud DNS record for that name; without a record the browser never reaches Cloudflare. <b>Fix:</b> delete the route and use <b>+ Add → Custom domain</b> (step 4): it creates the DNS record and the certificate by itself.</p></div>
+<div class="t real"><p class="s">Opens on the phone, the PC says "can't find the address"</p><p><b>Cause:</b> it happened (12/18). The PC asked for the name <b>before</b> it existed and cached the "does not exist" answer (negative cache). <b>Fix:</b> PC PowerShell:</p><pre><code>ipconfig /flushdns
+nslookup dashgamer.gobirudo.online 1.1.1.1</code></pre><p><code>nslookup</code> asks Cloudflare directly: if it answers with IPs and the browser still fails, close and reopen the browser (it has its own cache) or try a private window.</p></div>
 <div class="t"><p class="s">Error 1027</p><p>The free Worker's 100,000 requests for the day ran out. It comes back by itself at midnight UTC (9 pm in Brasília).</p></div>
+</div>
+</article>
+
+<article class="etapa" id="ex3-14" data-m="Portal + Entra + Cloud Shell">
+<h3>Step X3.14 · Microsoft login on the admin (Easy Auth, free)</h3>
+<p><b>What it is:</b> App Service has a built-in "doorman", <b>Authentication</b> (nickname: <b>Easy Auth</b>). It runs the Entra login <b>before</b> the request reaches PHP, and it works on the F1 plan at no cost. It plays the same role as the oauth2-proxy on SRV-EDGE (<a href="#e9-6">9.6</a>), but ready-made. The site stays <b>public</b>; only the "Sign in with Microsoft account" button on <code>/admin/login.php</code> goes through it. The classic password stays as plan B.</p>
+<table class="stack"><thead><tr><th>Piece</th><th>VMs (Part 9)</th><th>PaaS (this step)</th></tr></thead><tbody>
+<tr><td>Who does the login</td><td>oauth2-proxy on SRV-EDGE</td><td>App Service Easy Auth</td></tr>
+<tr><td>Login route</td><td><code>/admin/entra</code> (Nginx asks for login)</td><td><code>/.auth/login/aad</code>, comes back to <code>/admin/entra.php</code></td></tr>
+<tr><td>Header with the e-mail</td><td><code>X-Entra-Email</code>, written by Nginx</td><td><code>X-MS-CLIENT-PRINCIPAL-NAME</code>, written by App Service</td></tr>
+<tr><td>Why it can't be forged</td><td>Nginx removes it on other routes + PHP checks the EDGE IP</td><td>App Service strips that header from every request coming from outside</td></tr>
+<tr><td>Turned on in code by</td><td><code>/etc/gobirudo-games/entra.php</code> (Ansible)</td><td>Variable <code>ENTRA_MODO=easyauth</code></td></tr>
+</tbody></table>
+<div class="aviso"><b>Before:</b> the new code (the <code>easyauth</code> mode in <code>lib/auth.php</code>, <code>admin/entra.php</code>, <code>admin/login.php</code> and <code>admin/sair.php</code>) must be in the published zip. Did X3.4 and X3.8 before this code reached develop? Redo both after <code>git pull</code> (step 5). And use the <b>new</b> Worker code from <a href="#ex3-13">X3.13</a>: the old one broke the redirect to Microsoft.</div>
+<p><b>1. Turn on Easy Auth:</b> Web App → Settings → <b>Authentication</b> → <b>Add identity provider</b>:</p>
+<ul>
+<li>Identity provider: <b>Microsoft</b> · Tenant type: <b>Workforce configuration (current tenant)</b>.</li>
+<li>App registration type: <b>Create new app registration</b> · Name: <code>gobirudo-dashgamer-paas</code> · Supported account types: <b>Current tenant - Single tenant</b> · Client secret expiration: <b>180 days</b>.</li>
+<li>Additional checks: leave the default (Allow requests only from this application itself).</li>
+<li>App Service authentication settings: <b>Restrict access = Allow unauthenticated access</b> (the site stays open) · <b>Token store</b> checked.</li>
+<li><b>Add</b>.</li>
+</ul>
+<div class="ler"><b>You should see:</b> on the Authentication screen, the <b>Microsoft</b> provider and "Authentication: Enabled" with "Unauthenticated requests: Allow". In Environment variables, <code>MICROSOFT_PROVIDER_AUTHENTICATION_SECRET</code> shows up by itself (the new app's client secret; don't touch it).</div>
+<p><b>2. Return address for your domain:</b> Entra ID → <b>App registrations</b> → <code>gobirudo-dashgamer-paas</code> → <b>Authentication</b> → under Web, <b>Add URI</b> → <code>https://dashgamer.gobirudo.online/.auth/login/aad/callback</code> → <b>Save</b>. The <code>azurewebsites.net</code> one is already there: keep both.</p>
+<p><b>3. Teach Easy Auth to trust the Worker</b> (the only command-line step, because the portal has no such option): the <b>&gt;_</b> icon at the top of the portal → Cloud Shell in <b>Bash</b>:</p>
+<div class="cmd"><div class="lab">Cloud Shell (Bash) · change RG-PROD and gobirudo-dashgamer if yours differ</div><pre><code>az extension add --name authV2 --upgrade --only-show-errors
+az webapp auth update -g RG-PROD -n gobirudo-dashgamer --proxy-convention Standard -o none
+az webapp auth show -g RG-PROD -n gobirudo-dashgamer -o json | grep -A2 forwardProxy</code></pre>
+<div class="ler"><b>What it did:</b> installed the extension that talks to the new authentication config (authV2) and turned on the <b>forward proxy</b> in <b>Standard</b> mode. <b>You should see:</b> <code>"forwardProxy": {</code> and, right below, <code>"convention": "Standard"</code>.</div></div>
+<details class="aula"><summary>Why step 3 exists (Host, X-Forwarded-Host and the Worker)</summary><div>
+<p>The Worker changes the request name to <code>gobirudo-dashgamer-xxxx.REGIAO-01.azurewebsites.net</code> (otherwise F1 returns 404) and passes the original name in the header <code>X-Forwarded-Host: dashgamer.gobirudo.online</code>. Without step 3, Easy Auth builds the login return address with the Azure name: you sign in and land on <code>azurewebsites.net</code>, with the login cookie on the wrong domain. With <b>Standard</b>, it reads <code>X-Forwarded-Host</code> and builds <code>https://dashgamer.gobirudo.online/.auth/login/aad/callback</code>, the address registered in step 2.</p>
+<p>It is the same setting Microsoft tells you to use when App Service sits behind Azure Front Door or an Application Gateway. Interview line: "behind a reverse proxy, the app must trust X-Forwarded-Host to build return URLs; otherwise OAuth breaks on the redirect".</p>
+</div></details>
+<p><b>4. Turn the mode on in code:</b> Web App → Settings → <b>Environment variables</b> → + Add → Name <code>ENTRA_MODO</code> · Value <code>easyauth</code> → <b>Apply</b> → <b>Confirm</b>.</p>
+<p><b>5. Publish the new code:</b> on SRV-MGMT, <code>cd ~/devops-lab-azure &amp;&amp; git switch develop &amp;&amp; git pull</code>, run the <a href="#ex3-4">X3.4</a> script again (it only reads the VMs) and publish the new <code>dashgamer.zip</code> as in <a href="#ex3-8">X3.8</a>. VMs already deleted? Open the old <code>dashgamer.zip</code> on the PC and replace the 4 files inside it (<code>lib/auth.php</code>, <code>admin/entra.php</code>, <code>admin/login.php</code>, <code>admin/sair.php</code>) with the ones from GitHub (Raw button → save), keeping the <code>uploads/</code> folder.</p>
+<p><b>6. Only who you assign gets in:</b> Entra ID → <b>Enterprise applications</b> → <code>gobirudo-dashgamer-paas</code> → Properties → <b>Assignment required? = Yes</b> → Save → <b>Users and groups</b> → Add user/group → <code>juan.admin</code> → Assign. (Same idea as <a href="#e9-4">9.4</a>.)</p>
+<p><b>7. Link the account to the app user:</b> sign in to the admin with the classic login → <b>Usuários</b> → on your user, Conta Entra = <code>juan.admin@YOUR-TENANT.onmicrosoft.com</code> → Salvar.</p>
+<div class="cmd"><div class="lab">SRV-MGMT (or PC PowerShell with curl.exe): check the login path</div><pre><code>curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' https://dashgamer.gobirudo.online/.auth/login/aad</code></pre>
+<div class="ler"><b>How to read:</b> <code>302</code> and a <code>https://login.microsoftonline.com/...</code> address that has, in the middle, <code>redirect_uri=https%3A%2F%2Fdashgamer.gobirudo.online%2F.auth%2Flogin%2Faad%2Fcallback</code>. The <code>%3A%2F%2F</code> is <code>://</code> written to fit in a link. If <code>azurewebsites.net</code> shows up instead, step 3 did not take.</div></div>
+<p><b>8. Browser test (private window):</b> <code>https://dashgamer.gobirudo.online/admin/login.php</code> → <b>Entrar com conta Microsoft</b> → login + MFA → you come back to <code>https://dashgamer.gobirudo.online/admin/</code>, signed in. Then click <b>Sair</b>: it signs out of the admin <b>and</b> of Easy Auth (the next click on the button asks for the account again).</p>
+<div class="porque"><b>Why only on the button and not the whole site:</b> the site is the public portfolio showcase; what needs a door is the admin. "Require authentication" on the whole site would lock visitors out. And the classic password stays as plan B if Entra goes down, same as on the VMs.</div>
+<div class="pau">
+<div class="t"><p class="s">AADSTS50011: The redirect URI ... does not match</p><p><b>Cause:</b> the return address Entra received is not registered. The message shows which one. With <code>dashgamer.gobirudo.online</code>: step 2 is missing. With <code>azurewebsites.net</code>: step 3 is missing (or the Worker is the old one).</p></div>
+<div class="t"><p class="s">I signed in and landed on the azurewebsites.net address</p><p><b>Cause:</b> the forward proxy is not Standard. Run the 3 commands of step 3 again and check <code>"convention": "Standard"</code>. Then use a fresh private window.</p></div>
+<div class="t"><p class="s">"Login Microsoft indisponível. Use usuário e senha."</p><p><b>Cause:</b> <code>admin/entra.php</code> did not get the e-mail from Easy Auth: <code>ENTRA_MODO</code> missing or misspelled, or Easy Auth is off. <b>Diagnosis:</b> signed in through the button, open <code>https://dashgamer.gobirudo.online/.auth/me</code>: it must show JSON with <code>"provider_name":"aad"</code> and your <code>user_id</code>. Empty (<code>[]</code>) = you are not signed in to Easy Auth. In Log stream (<a href="#ex3-9">X3.9</a>) look for <code>dashgamer entra: recusado</code>: <code>modo=</code> must be <code>easyauth</code>.</p></div>
+<div class="t"><p class="s">"Essa conta Microsoft não está ligada a nenhum usuário."</p><p><b>Cause:</b> the e-mail from step 7 differs from what Microsoft sent. <code>/.auth/me</code> shows the exact <code>user_id</code> (the UPN): copy it as-is into Admin → Usuários.</p></div>
+<div class="t"><p class="s">AADSTS50105: user is not assigned to a role for the application</p><p>Expected for anyone not in Users and groups (step 6). Assign the user if they should get in.</p></div>
+<div class="t"><p class="s">The whole site now asks for a Microsoft login</p><p><b>Cause:</b> Restrict access was left on "Require authentication". <b>Fix:</b> Authentication → <b>Edit</b> (next to Authentication settings) → <b>Allow unauthenticated access</b> → Save.</p></div>
+<div class="t"><p class="s">The Microsoft button goes to the home page (or 404) instead of the login</p><p><b>Cause:</b> the published zip is still the old one (the button points to <code>/admin/entra</code>, a route that only exists on the VMs). <b>Fix:</b> step 5.</p></div>
 </div>
 </article>
 
@@ -6644,7 +6763,7 @@ const ML=[
    ['stats','Visits panel subdomain (optional)','stats','(?<![A-Za-z0-9_])stats(?=\\.gobirudo\\.online)']]],
  ['Database',[['dbg','Games database','db_games','(?<![A-Za-z0-9])db_games(?![A-Za-z0-9])'],['dbf','Finance database','db_financas','(?<![A-Za-z0-9])db_financas(?![A-Za-z0-9])'],['dbu','Games database user','app_games']]],
  ['Backup and login',[['mig','Migration folder in Blob','migracao'],['entra','Entra app name','gobirudo-login']]],
- ['PaaS (Extra 3)',[['rgp','PaaS RG','RG-PROD'],['sqls','Azure SQL server','sqlsrvprodapp'],['sqldb','Azure SQL database','free-sql-db-6206065'],['webapp','Web App (App Service)','gobirudo-dashgamer'],['webdom','Web App address (Default domain)','gobirudo-dashgamer-xxxx.REGIAO-01.azurewebsites.net',null,'Copy it from the Web App Overview (X3.6).'],['asp','App Service plan','ASP-PROD-F1'],['paassub','PaaS subdomain (X3.13)','paas','(?<![A-Za-z0-9_])paas(?=\\.gobirudo\\.online)']]],
+ ['PaaS (Extra 3)',[['rgp','PaaS RG','RG-PROD'],['sqls','Azure SQL server','sqlsrvprodapp'],['sqldb','Azure SQL database','free-sql-db-6206065'],['webapp','Web App (App Service)','gobirudo-dashgamer'],['webdom','Web App address (Default domain)','gobirudo-dashgamer-xxxx.REGIAO-01.azurewebsites.net',null,'Copy it from the Web App Overview (X3.6).'],['asp','App Service plan','ASP-PROD-F1'],['paassub','PaaS subdomain (X3.13)','dashgamer','(?<![A-Za-z0-9_])dashgamer(?=\\.gobirudo\\.online)']]],
 ];
 let mv={};try{mv=JSON.parse(localStorage.getItem(MLK)||'{}')}catch(e){}
 const reEsc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');

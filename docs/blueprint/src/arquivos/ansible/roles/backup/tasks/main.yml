@@ -3,6 +3,13 @@
 # role backup - SRV-APP e SRV-DB (so producao)
 # Dump dos bancos + uploads -> Azure Blob via Managed Identity
 # Sem senha nem chave no disco: az login --identity
+#
+# Trilha LOCAL (Hyper-V, sem Azure): no group_vars/all/vars.yml
+#   backup_blob: false
+#   -> nao instala o az e nao sobe para o Blob; em vez disso copia os
+#      arquivos para /home/<backup_copia_dono>/backups-copia, de onde a
+#      Tarefa Agendada do Windows busca por scp (Etapa L.7 do guia)
+# Sem a variavel = true (Azure, como sempre foi)
 # =====================================================
 
 # 1) Pasta local (so root le)
@@ -16,6 +23,7 @@
 
 # 2) Pre-requisitos do repositorio da Microsoft
 - name: Instalar dependencias basicas
+  when: backup_blob | default(true) | bool
   ansible.builtin.apt:
     name:
       - ca-certificates
@@ -28,6 +36,7 @@
 
 # 3) Azure CLI do repositorio oficial (creates = so 1 vez)
 - name: Chave e repositorio oficial do Azure CLI
+  when: backup_blob | default(true) | bool
   ansible.builtin.shell:
     executable: /bin/bash
     cmd: |
@@ -46,6 +55,13 @@
       REPO
       apt-get update -y && apt-get install -y azure-cli
     creates: /usr/bin/az
+
+# 3b) Trilha LOCAL: rsync para a copia que o Windows busca
+- name: Instalar rsync (trilha LOCAL)
+  ansible.builtin.apt:
+    name: rsync
+    state: present
+  when: not (backup_blob | default(true) | bool)
 
 # 4) O script (nome do storage vem do vars.yml)
 - name: Script de backup para Azure Blob
@@ -89,6 +105,7 @@
       REMOVIDOS=$(find "$PASTA" -type f -mtime +"$DIAS_LOCAL" -print -delete | wc -l)
       echo "  [INFO] Retencao local (${DIAS_LOCAL}d): ${REMOVIDOS} arquivo(s) removido(s)"
 
+      {% if backup_blob | default(true) | bool %}
       az login --identity --only-show-errors >/dev/null
       az storage blob upload-batch \
         --account-name "$STORAGE_ACCOUNT" \
@@ -100,6 +117,14 @@
         --only-show-errors >/dev/null
 
       echo "  [OK] BLOB -> $STORAGE_ACCOUNT/$CONTAINER/$MAQUINA"
+      {% else %}
+      # Trilha LOCAL: copia para a pasta do usuario comum (o scp do Windows le dali)
+      COPIA="/home/{{ backup_copia_dono | default('labadmin') }}/backups-copia"
+      install -d -m 0700 -o "{{ backup_copia_dono | default('labadmin') }}" "$COPIA"
+      rsync -a --delete "$PASTA"/ "$COPIA"/
+      chown -R "{{ backup_copia_dono | default('labadmin') }}:" "$COPIA"
+      echo "  [OK] COPIA -> $COPIA (o Windows busca as 23h30)"
+      {% endif %}
       echo "[$(date '+%Y-%m-%d %H:%M:%S')] BACKUP FINALIZADO"
       echo "=========================================="
 

@@ -2,9 +2,12 @@
 /*
  * Login do admin pela CONTA ENTRA (botao "Entrar com conta Microsoft").
  *
- * Caminho: botao -> /admin/entra -> Nginx (SRV-EDGE) pede o login da
- * Microsoft (oauth2-proxy) -> volta aqui com o cabecalho X-Entra-Email,
+ * Caminho nas VMs: botao -> /admin/entra -> Nginx (SRV-EDGE) pede o login
+ * da Microsoft (oauth2-proxy) -> volta aqui com o cabecalho X-Entra-Email,
  * que o PROPRIO Nginx escreve com o e-mail que a Microsoft confirmou.
+ * Caminho no App Service (ENTRA_MODO=easyauth): botao -> /.auth/login/aad
+ * (Easy Auth) -> volta em /admin/entra.php com X-MS-CLIENT-PRINCIPAL-NAME.
+ * A regra de quem confia em qual cabecalho fica em emailEntraConfirmado().
  *
  * Seguranca:
  * - O Nginx apaga esse cabecalho em todas as outras rotas (nao da para
@@ -20,13 +23,11 @@ require_once __DIR__ . '/../lib/auth.php';
 header('Cache-Control: no-store');
 
 $cfg   = configEntra();
-$email = strtolower(trim((string) ($_SERVER['HTTP_X_ENTRA_EMAIL'] ?? '')));
-$ip    = $_SERVER['REMOTE_ADDR'] ?? '';
-$veioDoEdge = $cfg['edge_ip'] !== '' && hash_equals((string) $cfg['edge_ip'], $ip);
+$email = emailEntraConfirmado($cfg);
 
-if (empty($cfg['entra']) || !$veioDoEdge || $email === '') {
-    // Log no Apache (dashgamer_error.log) para o troubleshooting
-    error_log('dashgamer entra: recusado (ativo=' . (int) !empty($cfg['entra']) . " ip=$ip email=" . ($email === '' ? 'vazio' : 'ok') . ')');
+if ($email === '') {
+    // Log (Apache nas VMs, Log stream no App Service) para o troubleshooting
+    error_log('dashgamer entra: recusado (ativo=' . (int) !empty($cfg['entra']) . ' modo=' . $cfg['modo'] . ' ip=' . ($_SERVER['REMOTE_ADDR'] ?? '') . ')');
     header('Location: /admin/login.php?entra=indisponivel');
     exit;
 }

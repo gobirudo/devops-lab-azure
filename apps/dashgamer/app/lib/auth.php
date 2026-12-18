@@ -8,18 +8,45 @@ const SESSAO_MINUTOS   = 30;
 const MAX_TENTATIVAS   = 5;
 const JANELA_MINUTOS   = 15;
 
-/* Config do login Entra, escrita pelo Ansible em /etc/gobirudo-games/entra.php
- * entra   = true mostra o botao "Entrar com conta Microsoft"
- * edge_ip = IP do SRV-EDGE (unico que pode mandar o cabecalho X-Entra-Email) */
+/* Config do login Entra. Dois modos:
+ * - VMs (padrao): o Ansible escreve /etc/gobirudo-games/entra.php
+ *     entra   = true mostra o botao "Entrar com conta Microsoft"
+ *     edge_ip = IP do SRV-EDGE (unico que pode mandar o cabecalho X-Entra-Email)
+ * - App Service (PaaS, Extra 3): variavel de ambiente ENTRA_MODO=easyauth.
+ *     Quem faz o login e o "Authentication" do proprio App Service (Easy Auth).
+ *     Ele entrega o e-mail no cabecalho X-MS-CLIENT-PRINCIPAL-NAME e apaga
+ *     esse cabecalho de qualquer pedido que chegue de fora (nao da para falsificar).
+ * 'botao' = para onde o botao da tela de login leva. */
 function configEntra(): array
 {
     static $cfg = null;
     if ($cfg === null) {
-        $arquivo = '/etc/gobirudo-games/entra.php';
-        $cfg = is_file($arquivo) ? (array) require $arquivo : [];
-        $cfg += ['entra' => false, 'edge_ip' => ''];
+        if (getenv('ENTRA_MODO') === 'easyauth') {
+            // .php no fim: o Nginx do App Service nao tem as URLs limpas das VMs
+            $cfg = ['entra' => true, 'edge_ip' => '', 'modo' => 'easyauth',
+                    'botao' => '/.auth/login/aad?post_login_redirect_uri=/admin/entra.php'];
+        } else {
+            $arquivo = '/etc/gobirudo-games/entra.php';
+            $cfg = is_file($arquivo) ? (array) require $arquivo : [];
+            $cfg += ['entra' => false, 'edge_ip' => '', 'modo' => 'nginx', 'botao' => '/admin/entra'];
+        }
     }
     return $cfg;
+}
+
+/* E-mail confirmado pela Microsoft, conforme o modo. Vazio = nao confiavel. */
+function emailEntraConfirmado(array $cfg): string
+{
+    if (empty($cfg['entra'])) return '';
+    if ($cfg['modo'] === 'easyauth') {
+        // So aceita se o provedor foi o Entra (aad); o App Service escreve os dois
+        if (strtolower((string) ($_SERVER['HTTP_X_MS_CLIENT_PRINCIPAL_IDP'] ?? '')) !== 'aad') return '';
+        return strtolower(trim((string) ($_SERVER['HTTP_X_MS_CLIENT_PRINCIPAL_NAME'] ?? '')));
+    }
+    // VMs: o cabecalho so vale se veio do IP do SRV-EDGE
+    $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+    if ($cfg['edge_ip'] === '' || !hash_equals((string) $cfg['edge_ip'], $ip)) return '';
+    return strtolower(trim((string) ($_SERVER['HTTP_X_ENTRA_EMAIL'] ?? '')));
 }
 
 function iniciarSessao(): void
