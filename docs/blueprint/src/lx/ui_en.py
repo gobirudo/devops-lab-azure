@@ -3,7 +3,7 @@
 UI = [
  # ---- head.html ----
  ('<html lang="pt-BR">','<html lang="en">'),
- ('<title>Blueprint DevOps v13</title>','<title>DevOps Blueprint v13</title>'),
+ ('<title>Blueprint DevOps v{{VERSAO}}</title>','<title>DevOps Blueprint v{{VERSAO}}</title>'),
  ('content="Guia interativo de estudo para montar do zero um lab DevOps no Azure: rede pelo portal, Git e GitHub, Ansible, Jenkins multibranch, Nginx com HTTPS, login Entra ID, backup e seguranca. Cada etapa recolhe, pode ser marcada como feita e tem um painel de troubleshooting. Tem indice com busca, botao voltar e barra de progresso, no estilo de um manual tecnico."',
   'content="Interactive study guide to build a DevOps lab on Azure from scratch: portal networking, Git and GitHub, Ansible, multibranch Jenkins, Nginx with HTTPS, Entra ID login, backup and security. Each step collapses, can be marked done and has a troubleshooting panel. Searchable index, back button and progress bar, in the style of a technical manual."'),
  ('title="Volta para onde você estava antes do último salto">← Voltar','title="Back to where you were before the last jump">← Back'),
