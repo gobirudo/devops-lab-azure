@@ -47,7 +47,9 @@ h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 10px;font-weight:7
 #read .n{font-size:clamp(40px,7vw,64px);font-weight:700;line-height:1}
 #read .n small{font-size:.4em;color:var(--mut);font-weight:500}
 #read .nx{font-size:17px}
-#scale{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border-top:2px solid var(--ink);margin:18px 0 6px;padding-top:0}
+#scale{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));border-top:2px solid var(--ink);margin:18px 0 6px;padding-top:0}
+#scale button{min-width:0;padding-right:6px}
+#scale button span,#scale button em{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 #scale button{background:none;border:0;padding:10px 2px 6px;text-align:left;position:relative;min-height:64px;display:flex;flex-direction:column;gap:4px}
 #scale button::before{content:"";position:absolute;top:0;left:0;width:2px;height:14px;background:var(--ink)}
 #scale button .f{height:6px;background:var(--ln);margin-top:10px;border-radius:3px;overflow:hidden}
@@ -6159,7 +6161,7 @@ SELECT name, type_desc, authentication_type_desc FROM sys.database_principals WH
 <h3>Step X3.8 · Deploy the zip (Deployment Center)</h3>
 <p>Web App → <b>Deployment Center</b> → Source: <b>Manual Deployment (Push)</b> → <b>Publish files (new)</b> → drag <code>dashgamer.zip</code> from the Desktop (or <b>Browse files</b>) → check the preview (it must show <code>index.php</code>, <code>admin/</code>, <code>lib/</code> and <code>uploads/</code> at the <b>root</b>) → <b>Deploy</b>.</p>
 <div class="ler"><b>You should see:</b> status <b>Success</b> at the end of the log. The Deployment Center <b>Logs</b> tab shows the deploy with date and time.</div>
-<div class="porque"><b>Why the zip carries the covers too:</b> a zip deploy replaces the files of the previous deploy. If a new deploy goes <b>without</b> the <code>uploads/</code> folder, the covers that came with the previous one disappear. <code>preparar_migracao.sh</code> always puts the covers inside the zip. New covers, created by the admin, stay out of that swap.</div>
+<div class="porque"><b>Why the zip carries the covers too:</b> a zip deploy replaces the files of the previous deploy. If a new deploy goes <b>without</b> the <code>uploads/</code> folder, the covers that came with the previous one disappear. <code>preparar_migracao.sh</code> always puts the covers inside the zip. Covers added later in the Web App admin are gone too: to update the app, follow <a href="#ex3-15">X3.15</a>.</div>
 <details class="aula"><summary>Where the code ends up and how to check from inside</summary><div>
 <p>The zip is unpacked into <code>/home/site/wwwroot</code>. Everything in <code>/home</code> survives a restart. The rest of the container does not.</p>
 <p><b>Check from inside:</b> Web App → Development Tools → <b>SSH</b> → <b>Go</b>. It opens a terminal inside the App Service container:</p>
@@ -6335,7 +6337,7 @@ az webapp auth show -g RG-PROD -n gobirudo-dashgamer -o json | grep -A2 forwardP
 <p>It is the same setting Microsoft tells you to use when App Service sits behind Azure Front Door or an Application Gateway. Interview line: "behind a reverse proxy, the app must trust X-Forwarded-Host to build return URLs; otherwise OAuth breaks on the redirect".</p>
 </div></details>
 <p><b>4. Turn the mode on in code:</b> Web App → Settings → <b>Environment variables</b> → + Add → Name <code>ENTRA_MODO</code> · Value <code>easyauth</code> → <b>Apply</b> → <b>Confirm</b>.</p>
-<p><b>5. Publish the new code:</b> on SRV-MGMT, <code>cd ~/devops-lab-azure &amp;&amp; git switch develop &amp;&amp; git pull</code>, run the <a href="#ex3-4">X3.4</a> script again (it only reads the VMs) and publish the new <code>dashgamer.zip</code> as in <a href="#ex3-8">X3.8</a>. VMs already deleted? Open the old <code>dashgamer.zip</code> on the PC and replace the 4 files inside it (<code>lib/auth.php</code>, <code>admin/entra.php</code>, <code>admin/login.php</code>, <code>admin/sair.php</code>) with the ones from GitHub (Raw button → save), keeping the <code>uploads/</code> folder.</p>
+<p><b>5. Publish the new code:</b> on SRV-MGMT, <code>cd ~/devops-lab-azure &amp;&amp; git switch develop &amp;&amp; git pull</code>, run the <a href="#ex3-4">X3.4</a> script again (it only reads the VMs) and publish the new <code>dashgamer.zip</code> as in <a href="#ex3-8">X3.8</a>. VMs already deleted? Follow <a href="#ex3-15">X3.15</a> (downloads the Web App covers and builds the zip from the GitHub code).</p>
 <p><b>6. Only who you assign gets in:</b> Entra ID → <b>Enterprise applications</b> → <code>gobirudo-dashgamer-paas</code> → Properties → <b>Assignment required? = Yes</b> → Save → <b>Users and groups</b> → Add user/group → <code>juan.admin</code> → Assign. (Same idea as <a href="#e9-4">9.4</a>.)</p>
 <p><b>7. Link the account to the app user:</b> sign in to the admin with the classic login → <b>Usuários</b> → on your user, Conta Entra = <code>juan.admin@YOUR-TENANT.onmicrosoft.com</code> → Salvar.</p>
 <div class="cmd"><div class="lab">SRV-MGMT (or PC PowerShell with curl.exe): check the login path</div><pre><code>curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' https://dashgamer.gobirudo.online/.auth/login/aad</code></pre>
@@ -6350,6 +6352,21 @@ az webapp auth show -g RG-PROD -n gobirudo-dashgamer -o json | grep -A2 forwardP
 <div class="t"><p class="s">AADSTS50105: user is not assigned to a role for the application</p><p>Expected for anyone not in Users and groups (step 6). Assign the user if they should get in.</p></div>
 <div class="t"><p class="s">The whole site now asks for a Microsoft login</p><p><b>Cause:</b> Restrict access was left on "Require authentication". <b>Fix:</b> Authentication → <b>Edit</b> (next to Authentication settings) → <b>Allow unauthenticated access</b> → Save.</p></div>
 <div class="t"><p class="s">The Microsoft button goes to the home page (or 404) instead of the login</p><p><b>Cause:</b> the published zip is still the old one (the button points to <code>/admin/entra</code>, a route that only exists on the VMs). <b>Fix:</b> step 5.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="ex3-15" data-m="Portal + PC">
+<h3>Step X3.15 · Update the app later (without losing covers)</h3>
+<div class="aviso"><b>Rule:</b> <b>Publish files</b> replaces the whole <code>wwwroot</code> folder with the zip. Anything not in the zip is gone, including covers you added in the Web App admin after the 1st deploy. So: <b>download the covers from the Web App first</b> and put them in the new zip.</div>
+<p><b>1. Download the live covers:</b> Web App → <b>Advanced Tools</b> → <b>Go</b> (opens Kudu already signed in). In the same tab, replace the end of the address with <code>/api/zip/site/wwwroot/uploads/</code> and press Enter: it downloads <code>uploads.zip</code>. Keep a copy in <code>C:\backup-lab\</code> (your cover backup now that there is no VM).</p>
+<p><b>2. Get the new code:</b> on the repo's GitHub → right branch → <b>Code</b> → <b>Download ZIP</b>. Extract it and go into <code>apps/dashgamer/app/</code>.</p>
+<p><b>3. Build the zip:</b> create an <code>uploads</code> folder inside <code>app/</code> and extract the step 1 <code>uploads.zip</code> into it. Select <b>everything inside</b> <code>app/</code> (not the <code>app</code> folder) → right click → <b>Send to → Compressed folder</b> → <code>dashgamer.zip</code>.</p>
+<p><b>4. Publish:</b> same as <a href="#ex3-8">X3.8</a>. In the preview, check <code>index.php</code>, <code>admin/</code>, <code>lib/</code> and <code>uploads/</code> at the root.</p>
+<div class="ler"><b>Check:</b> X3.8 SSH → <code>ls /home/site/wwwroot/uploads | wc -l</code> gives the same number as before. Open the site and look at the covers. Still have the VMs? The <a href="#ex3-4">X3.4</a> script works, but it only brings SRV-APP covers: the ones added on the Web App still need step 1.</div>
+<div class="porque"><b>Why not swap just 1 file in Kudu:</b> you can (drag it into Kudu's file manager), but the next Publish files wipes that change if the zip lacks it. Full zip = one way only, no surprises.</div>
+<div class="pau">
+<div class="t"><p class="s">/api/zip asks for user and password</p><p><b>Cause:</b> opened in another tab or the Kudu sign-in expired. <b>Fix:</b> go back to Advanced Tools → Go and change the address in <b>that</b> tab.</p></div>
+<div class="t"><p class="s">Preview shows only an app/ folder</p><p><b>Cause:</b> you zipped the folder, not its contents. <b>Fix:</b> redo step 3 selecting what is inside <code>app/</code>.</p></div>
 </div>
 </article>
 
