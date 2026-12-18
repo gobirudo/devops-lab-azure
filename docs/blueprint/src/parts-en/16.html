@@ -314,22 +314,23 @@ env | grep DB_DRIVER</code></pre>
 
 <article class="etapa" id="ex3-13" data-m="Cloudflare + Registrar + SRV-MGMT">
 <h3>Step X3.13 · Your own domain for free (Cloudflare Worker in front)</h3>
-<p><b>The problem:</b> the F1 plan <b>does not accept a custom domain</b> (it starts at Basic B1). And a plain CNAME to <code>azurewebsites.net</code> does not work: App Service looks at the name the browser asked for (the <code>Host</code> header), does not know <code>paas.gobirudo.online</code> and answers 404. <b>The free way out:</b> a Cloudflare <b>Worker</b> receives the visit at <code>paas.gobirudo.online</code> and forwards it to the Azure address, already with the right name. Cloudflare takes care of HTTPS for your domain.</p>
+<p><b>The problem:</b> the F1 plan <b>does not accept a custom domain</b> (it starts at Basic B1). And a plain CNAME to <code>azurewebsites.net</code> does not work: App Service looks at the name the browser asked for (the <code>Host</code> header), does not know <code>dashgamer.gobirudo.online</code> and answers 404. <b>The free way out:</b> a Cloudflare <b>Worker</b> receives the visit at <code>dashgamer.gobirudo.online</code> and forwards it to the Azure address, already with the right name. Cloudflare takes care of HTTPS for your domain.</p>
 <div class="aviso"><b>This changes DNS for the whole domain.</b> The nameservers of <code>gobirudo.online</code> move to Cloudflare (X3.13.2). The other subdomains (blueprint, the VM sites) keep working, as long as their records are imported and stay <b>DNS only</b> (grey cloud). Take your time and check the list before switching.</div>
 <p><b>1. Account and domain on Cloudflare:</b> create the free account at <code>dash.cloudflare.com</code> → <b>Add a domain</b> (or Onboard a domain) → <code>gobirudo.online</code> → <b>Quick scan for DNS records</b> → <b>Free</b> plan.</p>
-<p><b>Check the imported records:</b> every subdomain you use today must show up (e.g. <code>blueprint</code>, <code>gamepage</code>, <code>financeiro</code>, <code>stats</code>) pointing to the EDGE IP. Leave them all as <b>DNS only</b> (click the orange cloud until it turns grey): the EDGE Nginx and certbot stay the same. Missing one? <b>+ Add record</b> → Type A → Name → EDGE IPv4 → DNS only.</p>
+<div class="aviso"><b><code>dashgamer</code> must not have an old record.</b> If the imported list brings an <b>A</b> (or CNAME) <code>dashgamer</code> pointing to the VM (EDGE), <b>delete</b> that record: the Worker (step 4) now answers for <code>dashgamer.gobirudo.online</code>. With it there, step 4 fails with "a DNS record already exists". The VMs stop serving that name.</div>
+<p><b>Check the imported records:</b> every subdomain you use today must show up (e.g. <code>blueprint</code>, and the VM sites that are still running) pointing to the EDGE IP. Leave them all as <b>DNS only</b> (click the orange cloud until it turns grey): the EDGE Nginx and certbot stay the same. Missing one? <b>+ Add record</b> → Type A → Name → EDGE IPv4 → DNS only.</p>
 <p><b>2. Nameservers at the registrar:</b> Cloudflare shows 2 nameservers (e.g. <code>ana.ns.cloudflare.com</code>). On the site where you bought the domain → DNS / Nameservers → <b>use custom nameservers</b> → paste the 2 → save. It can take from minutes to 24 h. Cloudflare e-mails you when the domain is <b>Active</b>.</p>
 <div class="cmd"><div class="lab">SRV-MGMT (to check the switch)</div><pre><code>dig +short NS gobirudo.online
 dig +short blueprint.gobirudo.online</code></pre>
 <div class="ler"><b>You should see:</b> Cloudflare's 2 nameservers and, on the second line, the EDGE IP (the blueprint stays where it was). If the old nameservers still show up, it is just propagation: wait.</div></div>
 <p><b>3. The Worker:</b> Cloudflare → <b>Compute (Workers)</b> → <b>Workers &amp; Pages</b> → <b>Create</b> → <b>Start with Hello World!</b> → name <code>dashgamer-proxy</code> → <b>Deploy</b> → <b>Edit code</b> → delete everything, paste the code below (change <code>ORIGEM</code> to your Default domain, or use ⚙ My lab) → <b>Deploy</b>.</p>
-<div class="cmd"><div class="lab">Cloudflare → Worker dashgamer-proxy → Edit code (worker.js)</div><pre><code>// Repassa paas.gobirudo.online para o Web App (o F1 nao aceita dominio proprio)
+<div class="cmd"><div class="lab">Cloudflare → Worker dashgamer-proxy → Edit code (worker.js)</div><pre><code>// Repassa dashgamer.gobirudo.online para o Web App (o F1 nao aceita dominio proprio)
 const ORIGEM = 'gobirudo-dashgamer-xxxx.REGIAO-01.azurewebsites.net';
 
 export default {
   async fetch(request) {
     const url = new URL(request.url);
-    const dominio = url.hostname;          // paas.gobirudo.online
+    const dominio = url.hostname;          // dashgamer.gobirudo.online
     url.hostname = ORIGEM;                 // troca so o nome; caminho e ?busca ficam
     const pedido = new Request(url, request);           // mesmo metodo, corpo e cabecalhos
     pedido.headers.set('X-Forwarded-Host', dominio);
@@ -344,22 +345,23 @@ export default {
     return resp;
   },
 };</code></pre>
-<div class="ler"><b>What it does:</b> every visit to <code>paas.gobirudo.online</code> becomes the same visit to the Azure address. <code>fetch</code> uses the name in <code>url</code>, so App Service gets a <code>Host</code> it knows. <code>redirect: 'manual'</code> hands the app's redirects (e.g. after login) back to the browser, and the <code>if</code> fixes the ones that point to <code>azurewebsites.net</code>. The admin cookies have no fixed domain: the browser stores them on your domain.</div></div>
-<p><b>4. Attach the domain to the Worker:</b> Worker <code>dashgamer-proxy</code> → <b>Settings</b> → <b>Domains &amp; Routes</b> → <b>+ Add</b> → <b>Custom domain</b> → <code>paas.gobirudo.online</code> → Add domain. Cloudflare creates the DNS record and the certificate by itself (a few minutes).</p>
-<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>curl -s https://paas.gobirudo.online/health.php
-curl -sI https://paas.gobirudo.online/admin/ | head -5</code></pre>
-<div class="ler"><b>You should see:</b> the same JSON as in X3.9 (<code>"banco":"sqlsrv"</code>) and <code>HTTP/2 200</code> or <code>302</code> on the admin. In the browser: <code>https://paas.gobirudo.online</code> with a padlock, the cards and the admin login working.</div></div>
+<div class="ler"><b>What it does:</b> every visit to <code>dashgamer.gobirudo.online</code> becomes the same visit to the Azure address. <code>fetch</code> uses the name in <code>url</code>, so App Service gets a <code>Host</code> it knows. <code>redirect: 'manual'</code> hands the app's redirects (e.g. after login) back to the browser, and the <code>if</code> fixes the ones that point to <code>azurewebsites.net</code>. The admin cookies have no fixed domain: the browser stores them on your domain.</div></div>
+<p><b>4. Attach the domain to the Worker:</b> Worker <code>dashgamer-proxy</code> → <b>Settings</b> → <b>Domains &amp; Routes</b> → <b>+ Add</b> → <b>Custom domain</b> → <code>dashgamer.gobirudo.online</code> → Add domain. Cloudflare creates the DNS record and the certificate by itself (a few minutes).</p>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>curl -s https://dashgamer.gobirudo.online/health.php
+curl -sI https://dashgamer.gobirudo.online/admin/ | head -5</code></pre>
+<div class="ler"><b>You should see:</b> the same JSON as in X3.9 (<code>"banco":"sqlsrv"</code>) and <code>HTTP/2 200</code> or <code>302</code> on the admin. In the browser: <code>https://dashgamer.gobirudo.online</code> with a padlock, the cards and the admin login working.</div></div>
 <details class="aula"><summary>Why a Worker and not just the "orange cloud" on Cloudflare</summary><div>
-<p>With the orange cloud (proxy) on a CNAME to Azure, Cloudflare forwards the visit but keeps <code>Host: paas.gobirudo.online</code>. App Service does not know that name on F1 and returns 404. Changing the Host in a rule (Origin Rules → Host header override) is an <b>Enterprise</b>-only feature. The Worker is code: it builds a new request to the Azure address, so the Host comes out right, and it runs on the free plan.</p>
+<p>With the orange cloud (proxy) on a CNAME to Azure, Cloudflare forwards the visit but keeps <code>Host: dashgamer.gobirudo.online</code>. App Service does not know that name on F1 and returns 404. Changing the Host in a rule (Origin Rules → Host header override) is an <b>Enterprise</b>-only feature. The Worker is code: it builds a new request to the Azure address, so the Host comes out right, and it runs on the free plan.</p>
 <p><b>Free Worker limits:</b> 100,000 requests per day (every page, CSS and image counts) and 10 ms of CPU per request (forwarding uses almost nothing). Past the limit, Cloudflare shows error 1027 until midnight UTC. Plenty for a portfolio.</p>
 <p><b>Known limitation:</b> App Service now sees Cloudflare's IP, not the visitor's. The login brute-force lock gets shared by everyone behind the same Cloudflare IP. Fine for a lab. In production: trust only <code>CF-Connecting-IP</code> and restrict App Service to Cloudflare's IPs (Access restrictions).</p>
 <p><b>Paying (Basic B1 plan):</b> the Worker goes away. In the portal: Web App → <b>Custom domains</b> → Add → TXT record <code>asuid</code> + CNAME in DNS → free <b>App Service Managed Certificate</b>. You also get Always On (no app cold start) and VNet Integration. In exchange, B1 charges monthly.</p>
 </div></details>
 <div class="pau">
-<div class="t"><p class="s">Error 1016 or 522/530 when opening paas.gobirudo.online</p><p><b>Cause:</b> <code>ORIGEM</code> in the code is wrong (typo or missing the suffix). <b>Fix:</b> copy the Default domain from the Web App Overview again, paste it in the code, <b>Deploy</b>.</p></div>
+<div class="t"><p class="s">Error 1016 or 522/530 when opening dashgamer.gobirudo.online</p><p><b>Cause:</b> <code>ORIGEM</code> in the code is wrong (typo or missing the suffix). <b>Fix:</b> copy the Default domain from the Web App Overview again, paste it in the code, <b>Deploy</b>.</p></div>
 <div class="t"><p class="s">404 "Web app not found" (Azure's blue page)</p><p><b>Cause:</b> the domain is a CNAME with the orange cloud pointing straight at Azure, without the Worker. <b>Fix:</b> delete that CNAME in Cloudflare DNS and do step 4 (Custom domain on the Worker).</p></div>
 <div class="t"><p class="s">The blueprint or a VM site stopped after the nameserver switch</p><p><b>Cause:</b> that subdomain's record was not imported, or it stayed with the orange cloud. <b>Diagnosis:</b> <code>dig +short blueprint.gobirudo.online</code> must give the EDGE IP. <b>Fix:</b> Cloudflare → DNS → create or fix the A record → <b>DNS only</b>.</p></div>
 <div class="t"><p class="s">Admin login goes back to the login screen</p><p><b>Cause:</b> opened over <code>http://</code>. <b>Fix:</b> Cloudflare → SSL/TLS → Edge Certificates → <b>Always Use HTTPS</b> = On.</p></div>
+<div class="t"><p class="s">"A DNS record already exists" when adding the Custom domain</p><p><b>Cause:</b> the old <code>dashgamer</code> record (the VM's A) is still there. <b>Fix:</b> Cloudflare → DNS → delete the <code>dashgamer</code> record → repeat step 4.</p></div>
 <div class="t"><p class="s">Error 1027</p><p>The free Worker's 100,000 requests for the day ran out. It comes back by itself at midnight UTC (9 pm in Brasília).</p></div>
 </div>
 </article>
