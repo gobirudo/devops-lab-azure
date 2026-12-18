@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DevOps Blueprint v13.2</title>
+<title>DevOps Blueprint v13.3</title>
 <meta name="claude:search" content="Interactive study guide to build a DevOps lab on Azure from scratch: portal networking, Git and GitHub, Ansible, multibranch Jenkins, Nginx with HTTPS, Entra ID login, backup and security. Each step collapses, can be marked done and has a troubleshooting panel. Searchable index, back button and progress bar, in the style of a technical manual.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@400;600&display=swap">
@@ -374,7 +374,7 @@ details.est>summary::before{content:"Study";background:var(--ok)}
 </head>
 <body>
 <div id="bar"><div class="in">
-<b>Blueprint v13.2</b>
+<b>Blueprint v13.3</b>
 <button class="bt" id="bHome" title="Home: status, Parts and guides">⌂ Home</button>
 <button class="bt" id="bVolta" disabled title="Back to where you were before the last jump">← Back <span id="nVolta"></span></button>
 <a class="bt" id="bLang" data-l="pt" href="../index.html" title="Versão em português">PT</a>
@@ -6411,6 +6411,361 @@ az webapp auth show -g RG-PROD -n gobirudo-dashgamer -o json | grep -A2 forwardP
 <ul class="apr"><li>IaaS vs PaaS in practice</li><li>Azure SQL Free: serverless, vCore-second, auto-pause</li><li>T-SQL: IDENTITY, NVARCHAR, CHECK, trigger, filtered index</li><li>Contained user with least privilege</li><li>Application Settings as environment variables</li><li>Zip deploy on App Service</li><li>Cold start and retry</li><li>FinOps: quota, alerts and what to avoid</li></ul>
 </article>
 </section>
+<section class="parte" id="pl" data-n="Trilha L" data-ab="L" data-s="Hyper-V">
+<h2>Trilha LOCAL: o mesmo lab no seu PC (Hyper-V)</h2>
+<p class="lead">O mesmo lab, com os mesmos nomes, roles, Jenkins, Entra e sites, rodando em 6 VMs do Hyper-V do seu PC. Muda só o "terreno": no lugar do portal do Azure você usa o PowerShell e o Hyper-V; no lugar do NSG, o firewall de cada VM (ufw). Ela entra <b>no lugar das Partes 1 e 2</b> (só Azure): siga o roteiro da <a href="#el-0">L.0</a>.</p>
+<div class="aviso"><b>This Part is still in Portuguese.</b> The English version is coming in the next update. Commands and step numbers are the same.</div>
+<div class="porque"><b>Para que serve:</b> lab que não depende de trial (não expira, não cobra, não bloqueia conta) e que você liga e desliga quando quiser. E é o cenário real de muita empresa: servidores on-premises em Hyper-V, sem IP público, com firewall em cada máquina. Saber montar nos dois mundos é o que separa quem decorou cliques de quem entende a arquitetura.</div>
+
+<article class="etapa" id="el-0" data-m="Leitura">
+<h3>Etapa L.0 · O que muda do Azure para o seu PC (e o roteiro)</h3>
+<table class="stack"><thead><tr><th>No Azure</th><th>Na trilha Local</th><th>Onde</th></tr></thead><tbody>
+<tr><td>Resource groups, VNets e subnets</td><td>Um switch virtual <b>Internal</b> do Hyper-V, rede <code>192.168.50.0/24</code></td><td><a href="#el-2">L.2</a></td></tr>
+<tr><td>NAT Gateway (saída para a internet)</td><td><b>WinNAT</b> do Windows (<code>New-NetNat</code>)</td><td><a href="#el-2">L.2</a></td></tr>
+<tr><td>VM criada pelo portal com imagem pronta</td><td>VM modelo instalada da ISO e <b>clonada</b> 6 vezes</td><td><a href="#el-3">L.3</a>, <a href="#el-4">L.4</a></td></tr>
+<tr><td>IP fixo pela NIC no portal</td><td>IP fixo pelo <b>netplan</b> dentro da VM</td><td><a href="#el-5">L.5</a></td></tr>
+<tr><td>NSG por VM</td><td><b>ufw</b> por VM, com as mesmas regras</td><td><a href="#el-6">L.6</a></td></tr>
+<tr><td>IP público do EDGE + Let's Encrypt HTTP-01</td><td>DNS apontando para o IP <b>privado</b> do EDGE + Let's Encrypt <b>DNS-01</b> pelo Cloudflare</td><td><a href="#el-8">L.8</a></td></tr>
+<tr><td>Storage + Managed Identity</td><td>Cópia diária para o disco do Windows (Tarefa Agendada)</td><td><a href="#el-9">L.9</a></td></tr>
+<tr><td>Auto-shutdown e apagar RG</td><td><code>Stop-VM</code>, <b>checkpoints</b> e <code>Remove-VM</code></td><td><a href="#el-10">L.10</a></td></tr>
+<tr><td>Jenkins por túnel SSH</td><td>Direto do navegador do PC: <code>http://192.168.50.10:8080</code> (só o seu PC enxerga)</td><td><a href="#el-6">L.6</a></td></tr>
+</tbody></table>
+<p><b>Roteiro da trilha Local</b> (o resto do guia vale igual, com os IPs do Meu lab):</p>
+<table class="stack"><thead><tr><th>Ordem</th><th>Faça</th></tr></thead><tbody>
+<tr><td>1</td><td>Parte 0 inteira (a chave do PC da <a href="#e0-3">0.3</a> é a mesma)</td></tr>
+<tr><td>2</td><td>Esta trilha: <a href="#el-1">L.1</a> a <a href="#el-6">L.6</a> (no lugar das Partes 1 e 2)</td></tr>
+<tr><td>3</td><td>Partes 3 e 4 iguais</td></tr>
+<tr><td>4</td><td>Parte 5, com a <a href="#el-7">L.7</a> logo depois da <a href="#e5-3">5.3</a>. Na <a href="#e5-10">5.10</a>, os dumps vêm do seu PC (arraste no MobaXterm) em vez do Blob</td></tr>
+<tr><td>5</td><td>Parte 6, com a <a href="#el-8">L.8</a> no lugar da <a href="#e6-2">6.2</a> (DNS + certificado) antes da <a href="#e6-5">6.5</a></td></tr>
+<tr><td>6</td><td>Parte 7 a partir da <a href="#e7-3">7.3</a> (as VMs do DEV já nasceram na L.4)</td></tr>
+<tr><td>7</td><td>Parte 8 (pule a <a href="#e8-3">8.3</a>: sem túnel), Parte 9 igual</td></tr>
+<tr><td>8</td><td>Parte 10: a <a href="#el-9">L.9</a> no lugar da 10.2 a 10.4; o teste de desastre da 10.5 vale, recriando a VM pela L.4/L.5</td></tr>
+<tr><td>9</td><td>Partes 11 a 13 (na 11.3, "NSG" = ufw da L.6; na 13.3, use a <a href="#el-10">L.10</a>)</td></tr>
+</tbody></table>
+<p><b>Aplique os IPs da trilha Local em todo o guia</b> (o Meu lab troca os IPs do Azure pelos daqui em todos os comandos e arquivos):</p>
+<p><button class="bt or" type="button" data-mlset='{"ip_mgmt":"192.168.50.10","ip_edge":"192.168.50.11","ip_app":"192.168.50.20","ip_db":"192.168.50.21","ip_dapp":"192.168.50.40","ip_ddb":"192.168.50.41"}'>⚙ Usar os IPs da trilha Local</button> <button class="bt" type="button" data-mlset='{"ip_mgmt":"","ip_edge":"","ip_app":"","ip_db":"","ip_dapp":"","ip_ddb":""}'>Voltar aos IPs do Azure</button></p>
+<div class="aviso"><b>Clique antes da Parte 3.</b> O botão grava os IPs no ⚙ Meu lab e a página recarrega: daí em diante todo comando e arquivo do guia (inclusive o <code>hosts.ini</code> do DEV na Parte 7) já sai com os IPs locais, sublinhados. Usou outra rede que não <code>192.168.50</code>? Preencha antes o campo <b>Rede do lab</b> no Meu lab.</div>
+<table class="stack"><thead><tr><th>VM</th><th>IP</th><th>RAM</th><th>Papel</th></tr></thead><tbody>
+<tr><td>(o seu Windows)</td><td>192.168.50.1</td><td>-</td><td>Gateway e NAT da rede do lab; é "você" nas regras de firewall</td></tr>
+<tr><td>SRV-MGMT</td><td>192.168.50.10</td><td>4 GB fixos</td><td>Ansible, Git, Jenkins</td></tr>
+<tr><td>SRV-EDGE</td><td>192.168.50.11</td><td>1 a 2 GB</td><td>Nginx, HTTPS, oauth2-proxy</td></tr>
+<tr><td>SRV-APP</td><td>192.168.50.20</td><td>1 a 2 GB</td><td>Apache + PHP (PRD)</td></tr>
+<tr><td>SRV-DB</td><td>192.168.50.21</td><td>1 a 2 GB</td><td>MariaDB (PRD)</td></tr>
+<tr><td>SRV-DEV-APP</td><td>192.168.50.40</td><td>1 a 2 GB</td><td>Apache + PHP (DEV)</td></tr>
+<tr><td>SRV-DEV-DB</td><td>192.168.50.41</td><td>1 a 2 GB</td><td>MariaDB (DEV)</td></tr>
+</tbody></table>
+<details class="aula"><summary>Por que uma rede só (e não uma por camada como no Azure)</summary><div>
+<p>No Azure a separação vinha de VNets diferentes + NSG. No Hyper-V dá para criar vários switches, mas o NAT do Windows (WinNAT) atende bem <b>uma</b> rede interna por vez, e rotear entre redes exigiria uma VM roteadora/firewall a mais. Aqui a separação vem do <b>firewall de cada VM</b> (ufw), com as mesmas regras dos NSGs: o DEV-APP continua sem conseguir abrir a 3306 do banco de produção.</p>
+<p>Em empresa, o desenho "de verdade" on-premises seria VLAN por camada e um firewall (pfSense, Sophos, FortiGate) entre elas. Frase de entrevista: "no lab local usei uma rede plana com firewall de host replicando os NSGs; em produção eu segmentaria por VLAN com firewall de borda entre as camadas".</p>
+</div></details>
+</article>
+
+<article class="etapa" id="el-1" data-m="PC (PowerShell admin)">
+<h3>Etapa L.1 · Requisitos e Hyper-V ligado</h3>
+<table class="stack"><thead><tr><th>Item</th><th>Mínimo</th><th>Como conferir</th></tr></thead><tbody>
+<tr><td>Windows</td><td>10/11 <b>Pro</b>, Enterprise ou Education (o Home não tem Hyper-V)</td><td><code>winver</code></td></tr>
+<tr><td>RAM</td><td>16 GB (as 6 VMs usam até ~13 GB no pico; com 8 GB, ligue só PRD ou só DEV)</td><td>Gerenciador de Tarefas → Desempenho</td></tr>
+<tr><td>Disco</td><td>~120 GB livres num SSD (modelo 25 GB + 6 clones)</td><td>Explorador de Arquivos</td></tr>
+<tr><td>Virtualização</td><td>Ligada na BIOS (Intel VT-x / AMD-V)</td><td>Gerenciador de Tarefas → CPU → "Virtualização: Habilitado"</td></tr>
+</tbody></table>
+<div class="cmd"><div class="lab">PowerShell do PC como Administrador (botão direito → Executar como administrador)</div><pre><code>Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All
+New-Item -ItemType Directory -Force -Path C:\HyperV\ISO, C:\HyperV\Discos</code></pre>
+<div class="ler"><b>O que fez:</b> ligou o Hyper-V (pede para reiniciar: diga <b>Y</b>) e criou as pastas do lab: <code>ISO</code> para a imagem do Ubuntu e <code>Discos</code> para os discos das VMs. <b>Deve aparecer</b> depois do reinício: o "Gerenciador do Hyper-V" no menu Iniciar. Quer outro disco (ex.: <code>E:</code>)? Troque <code>C:\HyperV</code> em todos os comandos desta trilha.</div></div>
+<div class="pau">
+<div class="t"><p class="s">"Enable-WindowsOptionalFeature: recurso desconhecido" / Windows Home</p><p><b>Causa:</b> o Windows Home não traz Hyper-V. <b>Correção:</b> atualize para Pro (Configurações → Ativação) ou use o VirtualBox com uma rede "NAT Network" <code>192.168.50.0/24</code>: os IPs e o resto do guia valem iguais, só os comandos de criar VM desta trilha mudam.</p></div>
+<div class="t"><p class="s">VM não liga: "Hypervisor is not running"</p><p><b>Causa:</b> virtualização desligada na BIOS, ou o hypervisor não carrega no boot.</p><pre><code>bcdedit /set hypervisorlaunchtype auto</code></pre><p>Rode como admin, reinicie e confira a virtualização no Gerenciador de Tarefas.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="el-2" data-m="PC (PowerShell admin)">
+<h3>Etapa L.2 · Rede: switch interno + NAT do Windows</h3>
+<div class="cmd"><div class="lab">PowerShell do PC como Administrador</div><pre><code>New-VMSwitch -Name LAB-INT -SwitchType Internal
+$if = (Get-NetAdapter | Where-Object Name -like "*LAB-INT*").ifIndex
+New-NetIPAddress -IPAddress 192.168.50.1 -PrefixLength 24 -InterfaceIndex $if
+New-NetNat -Name LAB-NAT -InternalIPInterfaceAddressPrefix 192.168.50.0/24
+Get-NetNat | Format-List Name, InternalIPInterfaceAddressPrefix, Active</code></pre>
+<div class="ler"><b>O que fez:</b> criou o switch <code>LAB-INT</code> (uma "rede de dentro do PC": as VMs se falam e falam com o Windows), deu ao Windows o IP <code>192.168.50.1</code> nessa rede (ele vira o gateway) e ligou o NAT: as VMs saem para a internet usando a conexão do PC, e ninguém de fora entra. <b>Deve aparecer:</b> <code>Name : LAB-NAT</code>, o prefixo <code>192.168.50.0/24</code> e <code>Active : True</code>.</div></div>
+<details class="aula"><summary>Os 3 tipos de switch do Hyper-V</summary><div>
+<table class="stack"><thead><tr><th>Tipo</th><th>Quem enxerga a VM</th><th>Equivalente</th></tr></thead><tbody>
+<tr><td>External</td><td>A rede de casa inteira (celular, outros PCs); a VM pega IP do roteador</td><td>VM "no salão"</td></tr>
+<tr><td>Internal</td><td>Só o seu PC e as outras VMs; com <code>New-NetNat</code>, as VMs saem para a internet</td><td>VNet privada + NAT Gateway</td></tr>
+<tr><td>Private</td><td>Só as VMs entre si (nem o PC)</td><td>VNet sem saída nenhuma</td></tr>
+</tbody></table>
+<p>O finops local da <a href="#p12">Parte 12</a> usa <b>External</b> (o celular precisa abrir). Este lab usa <b>Internal</b>: igual ao Azure, os servidores ficam numa rede privada e só saem pela "portaria".</p>
+</div></details>
+<div class="pau">
+<div class="t"><p class="s">New-NetNat: "The parameter is incorrect" / já existe um NAT</p><p><b>Causa:</b> o Windows só aceita um NAT interno que não se sobreponha a outro (Docker Desktop e o "Default Switch" às vezes criam um).</p><pre><code>Get-NetNat
+Get-NetNat | Where-Object Name -ne LAB-NAT | Remove-NetNat</code></pre><p>O primeiro mostra o que existe. O segundo apaga os NATs que não são o do lab (confirme com <b>Y</b>): só faça se não usar mais aquele NAT. Depois repita o <code>New-NetNat</code>.</p></div>
+<div class="t"><p class="s">New-NetIPAddress: "Instance MSFT_NetIPAddress already exists"</p><p>O IP já foi dado antes: siga para o <code>New-NetNat</code>. Conferir: <code>Get-NetIPAddress -IPAddress 192.168.50.1</code>.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="el-3" data-m="PC + console da VM">
+<h3>Etapa L.3 · A VM modelo (instalar o Ubuntu uma vez só)</h3>
+<p><b>3.1 Baixar a ISO:</b> <code>ubuntu.com/download/server</code> → <b>Ubuntu Server 24.04 LTS</b> → salve em <code>C:\HyperV\ISO\</code>.</p>
+<div class="cmd"><div class="lab">PowerShell do PC como Administrador (troque o nome da ISO pelo que você baixou)</div><pre><code>$iso = "C:\HyperV\ISO\ubuntu-24.04.3-live-server-amd64.iso"
+New-VM -Name TPL-UBUNTU -Generation 2 -MemoryStartupBytes 2GB -NewVHDPath C:\HyperV\Discos\TPL-UBUNTU.vhdx -NewVHDSizeBytes 25GB -SwitchName LAB-INT
+Set-VMFirmware -VMName TPL-UBUNTU -SecureBootTemplate MicrosoftUEFICertificateAuthority
+Set-VMProcessor -VMName TPL-UBUNTU -Count 2
+Add-VMDvdDrive -VMName TPL-UBUNTU -Path $iso
+Set-VMFirmware -VMName TPL-UBUNTU -FirstBootDevice (Get-VMDvdDrive -VMName TPL-UBUNTU)
+Set-VM -Name TPL-UBUNTU -CheckpointType Standard -AutomaticCheckpointsEnabled $false
+Start-VM TPL-UBUNTU; vmconnect localhost TPL-UBUNTU</code></pre>
+<div class="ler"><b>O que fez:</b> criou a VM de <b>geração 2</b> (UEFI) com disco de 25 GB que cresce sob demanda, trocou o Secure Boot para o modelo que aceita Linux (o padrão só aceita Windows), pôs a ISO como primeiro boot, desligou o checkpoint automático e abriu o console.</div></div>
+<p><b>3.2 Instalador do Ubuntu</b> (no console; teclado: setas, Tab, Enter):</p>
+<ul>
+<li>Idioma <b>English</b> (mensagens de erro em inglês = mais fácil de pesquisar) · teclado <b>Portuguese (Brazil)</b> se o seu for ABNT.</li>
+<li>Tipo: <b>Ubuntu Server</b> (não o minimized).</li>
+<li>Network: em <code>eth0</code> → <b>Edit IPv4</b> → <b>Manual</b> → Subnet <code>192.168.50.0/24</code> · Address <code>192.168.50.9</code> · Gateway <code>192.168.50.1</code> · Name servers <code>1.1.1.1,8.8.8.8</code> → Save.</li>
+<li>Storage: <b>Use an entire disk</b>, com <b>Set up this disk as an LVM group</b> marcado (o padrão).</li>
+<li>Profile: name <code>labadmin</code> · server name <code>TPL-UBUNTU</code> · username <code>labadmin</code> · senha forte (anote).</li>
+<li>Marque <b>Install OpenSSH server</b>. Featured snaps: nenhum.</li>
+<li>No fim, <b>Reboot Now</b>. Se ele pedir "remove the installation medium", só aperte Enter.</li>
+</ul>
+<p><b>3.3 Preparar o modelo:</b> do PowerShell do PC, entre por SSH (mais fácil que o console: aqui colar funciona):</p>
+<div class="cmd"><div class="lab">PowerShell do PC</div><pre><code>ssh labadmin@192.168.50.9</code></pre></div>
+<div class="cmd"><div class="lab">TPL-UBUNTU (confira o prompt labadmin@TPL-UBUNTU)</div><pre><code>sudo apt update
+sudo DEBIAN_FRONTEND=noninteractive apt -y upgrade
+sudo DEBIAN_FRONTEND=noninteractive apt -y install micro htop rsync curl dnsutils netcat-openbsd
+echo 'labadmin ALL=(ALL) NOPASSWD:ALL' | sudo tee /etc/sudoers.d/90-labadmin
+sudo chmod 440 /etc/sudoers.d/90-labadmin
+sudo visudo -c
+sudo timedatectl set-timezone America/Sao_Paulo
+sudo touch /etc/cloud/cloud-init.disabled</code></pre>
+<div class="ler"><b>O que fez:</b> atualizou o sistema, instalou as ferramentas que o guia usa e deu <b>sudo sem senha</b> ao <code>labadmin</code>. <b>Por que isso é obrigatório aqui:</b> no Azure, a imagem já vem assim (o cloud-init configura); numa instalação pela ISO, o sudo pede senha, e o Ansible (<code>become: true</code>) e o Jenkins travam com <code>Missing sudo password</code>. O <code>visudo -c</code> confere a sintaxe: tem que responder <code>parsed OK</code> para os arquivos (um sudoers quebrado tira o sudo de todo mundo). O <code>cloud-init.disabled</code> desliga o cloud-init: sem nuvem, ele não tem o que fazer, e assim não desfaz o nome nem a rede que você vai dar a cada clone na L.5.</div></div>
+<p><b>3.4 "Generalizar" e desligar</b> (cada clone precisa de identidade própria):</p>
+<div class="cmd"><div class="lab">TPL-UBUNTU (último comando desta VM: ela desliga)</div><pre><code>sudo truncate -s 0 /etc/machine-id
+sudo rm -f /var/lib/dbus/machine-id
+sudo rm -f /etc/ssh/ssh_host_*
+history -c
+sudo poweroff</code></pre>
+<div class="ler"><b>O que fez:</b> apagou o <b>machine-id</b> (o "CPF" da instalação: com ele repetido, o DHCP, o journal e alguns serviços confundem as VMs) e as <b>chaves de host do SSH</b> (com elas repetidas, as 6 VMs teriam a mesma impressão digital). Cada clone gera as suas na L.5. A partir daqui o modelo não deve ser ligado de novo: ele é só o molde.</div></div>
+<details class="aula"><summary>Modelo + clone: o "golden image" de toda empresa</summary><div>
+<p>Instalar o sistema 6 vezes é lento e cada instalação sai um pouco diferente. Empresas fazem uma <b>imagem dourada</b>: instala, atualiza, configura o básico, "generaliza" (tira o que é único de cada máquina) e clona. No Windows isso é o <b>sysprep</b>; no Linux, apagar machine-id e chaves de host (ou <code>cloud-init clean</code>). No Azure, as imagens do Marketplace já são isso.</p>
+<p>Próximo nível: gerar a imagem por código com <b>Packer</b> (mesma ideia do Ansible, só que para criar a imagem). Frase de entrevista: "padronizei uma imagem base generalizada e clonei; numa próxima versão eu geraria essa imagem com Packer".</p>
+</div></details>
+<div class="pau">
+<div class="t"><p class="s">A VM não dá boot pela ISO: "The image's hash and certificate are not allowed"</p><p><b>Causa:</b> Secure Boot com o modelo do Windows. <b>Correção:</b> com a VM desligada, rode de novo o <code>Set-VMFirmware ... MicrosoftUEFICertificateAuthority</code> (ou desligue o Secure Boot em Settings → Security).</p></div>
+<div class="t"><p class="s">O instalador não acha internet (mirror check falha)</p><p><b>Causa:</b> NAT da L.2 ausente ou IP/gateway digitado errado. <b>Diagnóstico</b> no PC: <code>Get-NetNat</code> (Active True) e <code>Get-NetIPAddress -IPAddress 192.168.50.1</code>. Dá para continuar sem o mirror e atualizar depois.</p></div>
+<div class="t"><p class="s">ssh labadmin@192.168.50.9: Connection timed out</p><p><b>Causa:</b> o OpenSSH não foi marcado na instalação, ou a VM pegou outro IP. No console: <code>ip -br a</code> e <code>systemctl status ssh</code>. Faltou o SSH? <code>sudo apt install -y openssh-server</code>.</p></div>
+<div class="t"><p class="s">Missing sudo password (depois, no Ansible ou no Jenkins)</p><p><b>Causa:</b> o arquivo <code>/etc/sudoers.d/90-labadmin</code> não existe naquela VM (clone feito antes do passo 3.3). <b>Correção:</b> rode as 3 linhas do sudoers nela, ou use <code>ansible-playbook ... -K</code> uma vez (pede a senha).</p></div>
+</div>
+</article>
+
+<article class="etapa" id="el-4" data-m="PC (PowerShell admin)">
+<h3>Etapa L.4 · Clonar as 6 VMs</h3>
+<div class="cmd"><div class="lab">PowerShell do PC como Administrador (cole o bloco inteiro)</div><pre><code>$vms = "SRV-MGMT","SRV-EDGE","SRV-APP","SRV-DB","SRV-DEV-APP","SRV-DEV-DB"
+foreach ($n in $vms) {
+  $d = "C:\HyperV\Discos\$n.vhdx"
+  Copy-Item C:\HyperV\Discos\TPL-UBUNTU.vhdx $d
+  New-VM -Name $n -Generation 2 -VHDPath $d -SwitchName LAB-INT -MemoryStartupBytes 1GB | Out-Null
+  Set-VMFirmware -VMName $n -SecureBootTemplate MicrosoftUEFICertificateAuthority
+  Set-VMProcessor -VMName $n -Count 2
+  Set-VMMemory -VMName $n -DynamicMemoryEnabled $true -MinimumBytes 512MB -StartupBytes 1GB -MaximumBytes 2GB
+  Set-VM -Name $n -CheckpointType Standard -AutomaticCheckpointsEnabled $false -AutomaticStartAction Nothing
+}
+Set-VMMemory -VMName SRV-MGMT -DynamicMemoryEnabled $false -StartupBytes 4GB
+Get-VM SRV-* | Format-Table Name, State, MemoryStartup</code></pre>
+<div class="ler"><b>O que fez:</b> para cada nome, copiou o disco do modelo e criou uma VM com ele: 2 vCPU, memória <b>dinâmica</b> de 512 MB a 2 GB (o Hyper-V dá mais RAM para quem precisa naquela hora) e sem ligar sozinha com o Windows. O MGMT ficou com 4 GB fixos, porque o Jenkins (Java) não gosta de memória que encolhe. <b>Deve aparecer:</b> 6 linhas <code>SRV-...</code> com <code>State Off</code>.</div></div>
+<div class="porque"><b>Por que copiar o disco e não usar "differencing disk":</b> o disco diferencial (um filho que aponta para o modelo) economiza espaço, mas se o modelo for mexido ou apagado, todas as VMs quebram. Cópia inteira = cada VM independente, como no Azure.</div>
+<div class="pau">
+<div class="t"><p class="s">Copy-Item: "The process cannot access the file ... being used by another process"</p><p><b>Causa:</b> o TPL-UBUNTU está ligado. <code>Stop-VM TPL-UBUNTU</code> e repita.</p></div>
+<div class="t"><p class="s">Falta espaço no disco no meio da cópia</p><p>Cada cópia tem o tamanho usado do modelo (uns 5 a 7 GB). Apague as VMs criadas pela metade (<a href="#el-10">L.10</a>), libere espaço ou troque <code>C:\HyperV</code> por outro disco.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="el-5" data-m="Console de cada VM">
+<h3>Etapa L.5 · Primeiro boot de cada clone: nome, IP e chaves</h3>
+<p>Cada clone nasce com o IP <code>.9</code> e o nome do modelo. Arrume um de cada vez, pelo <b>console</b> (o SSH ainda não sobe: ficou sem chaves de host). Comece pelo SRV-MGMT.</p>
+<div class="cmd"><div class="lab">PowerShell do PC</div><pre><code>Start-VM SRV-MGMT; vmconnect localhost SRV-MGMT</code></pre></div>
+<p>No console, entre com <code>labadmin</code> e a senha do modelo. Colar no console: copie o bloco no Windows e use o menu do console <b>Clipboard → Type clipboard text</b>. Troque só a primeira linha em cada VM (nome e IP da tabela da <a href="#el-0">L.0</a>).</p>
+<div class="cmd"><div class="lab">Console da VM (exemplo: SRV-MGMT)</div><pre><code>N=SRV-MGMT; IP=192.168.50.10
+sudo hostnamectl set-hostname $N
+sudo sed -i "s/TPL-UBUNTU/$N/g" /etc/hosts
+sudo rm -f /etc/netplan/*.yaml
+printf 'network:\n  version: 2\n  ethernets:\n    eth0:\n      dhcp4: false\n      addresses: [%s/24]\n      routes:\n        - to: default\n          via: 192.168.50.1\n      nameservers:\n        addresses: [1.1.1.1, 8.8.8.8]\n' $IP | sudo tee /etc/netplan/01-lab.yaml
+sudo chmod 600 /etc/netplan/01-lab.yaml
+sudo ssh-keygen -A
+sudo netplan apply
+sudo systemctl restart ssh
+hostname; ip -br a | grep eth0; cat /etc/machine-id</code></pre>
+<div class="ler"><b>O que fez:</b> deu o nome definitivo (e trocou o nome antigo no <code>/etc/hosts</code>, senão o <code>sudo</code> reclama <i>unable to resolve host</i>), apagou a rede do modelo e escreveu a nova com o IP fixo, gerou as chaves de host do SSH desta VM e aplicou. <b>Deve aparecer:</b> o nome novo, <code>eth0 UP 192.168.50.10/24</code> e um machine-id de 32 caracteres (diferente em cada VM).</div></div>
+<p>Repita para as outras 5 (Start-VM + vmconnect + bloco com o nome e IP de cada uma). Depois, do PowerShell do PC, teste todas:</p>
+<div class="cmd"><div class="lab">PowerShell do PC</div><pre><code>10,11,20,21,40,41 | ForEach-Object { ssh -o StrictHostKeyChecking=accept-new labadmin@192.168.50.$_ hostname }</code></pre>
+<div class="ler"><b>Deve aparecer</b> (pedindo a senha em cada uma): SRV-MGMT, SRV-EDGE, SRV-APP, SRV-DB, SRV-DEV-APP, SRV-DEV-DB.</div></div>
+<p><b>Daqui em diante é igual ao Azure:</b> entre no SRV-MGMT (<code>ssh labadmin@192.168.50.10</code>, ou sessão SSH no MobaXterm) e faça a <a href="#e2-4">2.4</a> (chave do MGMT) e a <a href="#e2-6">2.6</a> com os IPs locais (o Meu lab já trocou). Depois, a chave do PC (<a href="#e0-3">0.3</a>) no MGMT:</p>
+<div class="cmd"><div class="lab">PowerShell do PC</div><pre><code>type $env:USERPROFILE\.ssh\juan_azure.pub | ssh labadmin@192.168.50.10 "mkdir -p ~/.ssh &amp;&amp; cat &gt;&gt; ~/.ssh/authorized_keys"
+ssh -i $env:USERPROFILE\.ssh\juan_azure labadmin@192.168.50.10 hostname</code></pre>
+<div class="ler"><b>Deve aparecer:</b> <code>SRV-MGMT</code> sem pedir senha. Importante: a role common (Parte 5) desliga a senha no SSH de todas as VMs, inclusive no MGMT.</div></div>
+<div class="pau">
+<div class="t"><p class="s">netplan apply: "eth0: no such interface" / sem rede</p><p><b>Causa:</b> a placa tem outro nome. <code>ip -br link</code> mostra o nome (ex.: <code>enp0s...</code>): troque <code>eth0</code> no bloco e rode de novo.</p></div>
+<div class="t"><p class="s">WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED</p><p><b>Causa:</b> o PC conheceu outra VM (o modelo ou um clone anterior) naquele IP. <code>ssh-keygen -R 192.168.50.10</code> (troque o IP) e conecte de novo.</p></div>
+<div class="t"><p class="s">sshd não sobe: "no hostkeys available"</p><p><b>Causa:</b> faltou o <code>sudo ssh-keygen -A</code> (o modelo saiu sem chaves de propósito). Rode-o no console e <code>sudo systemctl restart ssh</code>.</p></div>
+<div class="t"><p class="s">Duas VMs com o mesmo IP (uma "some" de vez em quando)</p><p><b>Causa:</b> algum clone ficou com o <code>.9</code> ou com IP repetido. Do PC: <code>arp -a | findstr 192.168.50</code> e, em cada console, <code>ip -br a</code>.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="el-6" data-m="SRV-MGMT">
+<h3>Etapa L.6 · O "NSG" de cada VM: ufw</h3>
+<p>As mesmas regras da <a href="#e1-5">1.5</a>, agora no firewall de cada Linux. Rode do SRV-MGMT, depois da 2.6 (a chave do MGMT já entra em todas).</p>
+<table class="stack"><thead><tr><th>VM</th><th>Libera</th><th>De onde</th></tr></thead><tbody>
+<tr><td>SRV-MGMT</td><td>22 e 8080 (Jenkins)</td><td>Seu PC (192.168.50.1)</td></tr>
+<tr><td>SRV-EDGE</td><td>80, 443</td><td>Qualquer um</td></tr>
+<tr><td>SRV-EDGE, APP, DB, DEV-*</td><td>22</td><td>Só o MGMT (192.168.50.10)</td></tr>
+<tr><td>SRV-APP / SRV-DEV-APP</td><td>80</td><td>EDGE e MGMT</td></tr>
+<tr><td>SRV-DB</td><td>3306</td><td>Só o SRV-APP (192.168.50.20)</td></tr>
+<tr><td>SRV-DB e SRV-APP</td><td>22</td><td>Também o seu PC (192.168.50.1): o backup da <a href="#el-9">L.9</a> busca os arquivos daqui</td></tr>
+<tr><td>SRV-DEV-DB</td><td>3306</td><td>Só o SRV-DEV-APP (192.168.50.40)</td></tr>
+</tbody></table>
+<div class="cmd"><div class="lab">SRV-MGMT (confira o prompt): o próprio MGMT primeiro</div><pre><code>sudo ufw allow from 192.168.50.1 to any port 22 proto tcp
+sudo ufw allow from 192.168.50.1 to any port 8080 proto tcp
+sudo ufw --force enable
+sudo ufw status numbered</code></pre>
+<div class="ler"><b>O que fez:</b> liberou SSH e Jenkins só para o seu PC e ligou o firewall (o resto que chega é negado). O <code>--force</code> pula a pergunta "pode derrubar sua sessão SSH?": é seguro porque a regra do 22 entrou antes. <b>Deve aparecer:</b> <code>Status: active</code> e as 2 regras <code>ALLOW IN</code>.</div></div>
+<div class="cmd"><div class="lab">SRV-MGMT: as outras 5 VMs pelo SSH (bloco inteiro)</div><pre><code>for h in 192.168.50.11 192.168.50.20 192.168.50.21 192.168.50.40 192.168.50.41; do
+  ssh labadmin@$h "sudo ufw allow from 192.168.50.10 to any port 22 proto tcp"
+done
+for h in 192.168.50.20 192.168.50.21; do
+  ssh labadmin@$h "sudo ufw allow from 192.168.50.1 to any port 22 proto tcp"
+done
+ssh labadmin@192.168.50.11 "sudo ufw allow 80,443/tcp"
+for h in 192.168.50.20 192.168.50.40; do
+  ssh labadmin@$h "sudo ufw allow from 192.168.50.11 to any port 80 proto tcp &amp;&amp; sudo ufw allow from 192.168.50.10 to any port 80 proto tcp"
+done
+ssh labadmin@192.168.50.21 "sudo ufw allow from 192.168.50.20 to any port 3306 proto tcp"
+ssh labadmin@192.168.50.41 "sudo ufw allow from 192.168.50.40 to any port 3306 proto tcp"
+for h in 192.168.50.11 192.168.50.20 192.168.50.21 192.168.50.40 192.168.50.41; do
+  ssh labadmin@$h "sudo ufw --force enable &gt;/dev/null; hostname; sudo ufw status | grep ALLOW"
+done</code></pre>
+<div class="ler"><b>Como ler:</b> para cada VM, o nome e as linhas <code>ALLOW</code>. Confira com a tabela: o SRV-DB tem que mostrar <code>3306/tcp ALLOW 192.168.50.20</code> e o 22 só do MGMT e do PC.</div></div>
+<div class="cmd"><div class="lab">SRV-MGMT: a prova de que o DEV não alcança o banco de produção</div><pre><code>ssh labadmin@192.168.50.40 "nc -zv -w3 192.168.50.21 3306"
+ssh labadmin@192.168.50.20 "nc -zv -w3 192.168.50.21 3306"</code></pre>
+<div class="ler"><b>Deve aparecer:</b> no primeiro, <code>timed out</code> (bloqueado: é o deny 4000 do Azure); no segundo, <code>refused</code> por enquanto (passou pelo firewall, mas o MariaDB ainda não existe; depois da Parte 5 vira <code>succeeded</code>).</div></div>
+<details class="aula"><summary>NSG x ufw: o que é igual e o que muda</summary><div>
+<p>Os dois são <b>stateful</b> (a resposta volta sozinha) e decidem por origem, destino e porta. A diferença é <b>onde</b> ficam: o NSG é da plataforma, fora da VM (mesmo root dentro da VM não desliga); o ufw é <b>dentro</b> da VM, por cima do <code>nftables</code> do kernel (um root invasor pode desligar). Por isso empresas usam os dois níveis: firewall de rede (NSG, firewall físico) <b>e</b> firewall de host.</p>
+<p>Próximo nível: levar estas regras para uma role do Ansible (módulo <code>community.general.ufw</code>), com as regras em variáveis por VM. Aí o firewall também vira código e volta sozinho se alguém mexer (drift).</p>
+</div></details>
+<div class="pau">
+<div class="t"><p class="s">Liguei o ufw e perdi o SSH</p><p><b>Causa:</b> o <code>enable</code> rodou antes da regra do 22 (ou com o IP errado). <b>Correção:</b> console da VM no Hyper-V → <code>sudo ufw disable</code> → refaça na ordem certa.</p></div>
+<div class="t"><p class="s">Jenkins não abre no navegador do PC (http://192.168.50.10:8080)</p><p><code>sudo ufw status</code> no MGMT tem que mostrar <code>8080/tcp ALLOW 192.168.50.1</code>. E o Jenkins tem que estar instalado (Parte 8): <code>systemctl is-active jenkins</code>.</p></div>
+<div class="t"><p class="s">Depois do deploy, o EDGE dá 504</p><p>Mesmo sintoma da Parte 6 no Azure, outra causa: o ufw do APP sem a regra do 80 vinda do EDGE. <code>ssh labadmin@192.168.50.20 "sudo ufw status"</code>.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="el-7" data-m="SRV-MGMT">
+<h3>Etapa L.7 · Ajustar o repo para a rede local (logo depois da 5.3)</h3>
+<p>Os arquivos do repo vêm com os IPs do Azure. O Meu lab troca o que você <b>lê</b> no guia, mas não o que já está no disco do MGMT. Rode isto dentro do repo, antes do primeiro deploy (<a href="#e5-9">5.9</a>):</p>
+<div class="cmd"><div class="lab">SRV-MGMT, em ~/devops-lab-azure/ansible</div><pre><code>cd ~/devops-lab-azure/ansible
+sed -i -e 's/10\.10\.1\.4/192.168.50.10/' -e 's/10\.10\.1\.5/192.168.50.11/' -e 's/10\.20\.1\.4/192.168.50.20/' -e 's/10\.20\.1\.5/192.168.50.21/' -e 's/10\.40\.1\.4/192.168.50.40/' -e 's/10\.40\.1\.5/192.168.50.41/' inventories/hosts.ini inventories/group_vars/prd/vars.yml inventories/group_vars/dev/vars.yml
+sed -i 's/^web_rede:.*/web_rede: "192.168.50.20"/' inventories/group_vars/prd/vars.yml
+sed -i 's/^web_rede:.*/web_rede: "192.168.50.40"/' inventories/group_vars/dev/vars.yml
+sed -i 's/^# backup_blob: false/backup_blob: false/' inventories/group_vars/all/vars.yml
+echo 'backup_copia_dono: labadmin' &gt;&gt; inventories/group_vars/all/vars.yml
+grep -n "ansible_host" inventories/hosts.ini
+grep -n "db_host\|web_rede" inventories/group_vars/*/vars.yml
+grep -n "^backup_blob" inventories/group_vars/all/vars.yml</code></pre>
+<div class="ler"><b>O que fez:</b> trocou os 6 IPs do Azure pelos locais no inventário e nas variáveis de cada ambiente; o <code>web_rede</code> virou o IP <b>exato</b> de cada APP (numa rede só, <code>192.168.50.%</code> deixaria o DEV-APP logar no banco de PRD); ligou o backup sem Azure (<a href="#el-9">L.9</a>) e disse de quem é a pasta da cópia (o seu usuário). <b>Deve aparecer:</b> só IPs <code>192.168.50.x</code>, <code>web_rede</code> com <code>.20</code> no prd e <code>.40</code> no dev, e <code>backup_blob: false</code>. Sem o <code>dev/vars.yml</code> ainda (modo estudo)? O sed reclama dele: normal, faça de novo na Parte 7.</div></div>
+<p>Depois do deploy da 5.9, commite numa feature com PR (Parte 4): o repo passa a descrever o lab local. Vai voltar ao Azure um dia? Use uma branch <code>local</code> ou outro repo (como na <a href="#e4-2">4.2</a>).</p>
+<div class="pau">
+<div class="t"><p class="s">"banco indisponível" no /health com tudo de pé</p><p><b>Causa:</b> o <code>web_rede</code> não bate com o IP real do APP (o usuário do banco nasceu para outro IP). Mesmo diagnóstico da <a href="#e5-7">5.7</a>; corrija e rode <code>ansible-playbook playbooks/site.yml --limit prd</code>.</p></div>
+<div class="t"><p class="s">O app diz "Login Microsoft indisponível" mesmo com o Entra configurado</p><p><b>Causa:</b> o <code>edge_ip</code> (único IP de onde o PHP aceita o e-mail do Entra) vem do <code>ansible_host</code> do SRV-EDGE no <code>hosts.ini</code>. Se ele ainda é o do Azure, o PHP recusa. O primeiro <code>grep</code> acima tem que mostrar <code>SRV-EDGE ansible_host=192.168.50.11</code>; corrija e rode <code>ansible-playbook playbooks/site.yml --limit prd</code>.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="el-8" data-m="Cloudflare + SRV-MGMT + SRV-EDGE">
+<h3>Etapa L.8 · DNS e HTTPS de verdade sem IP público (no lugar da 6.2)</h3>
+<p><b>O problema:</b> o Let's Encrypt da Parte 6 (desafio HTTP-01) precisa <b>entrar</b> no EDGE pela internet, e o seu EDGE local não tem IP público. <b>A saída:</b> o desafio <b>DNS-01</b>: em vez de visitar o servidor, o Let's Encrypt confere um registro TXT no seu DNS. O certbot cria esse TXT sozinho pela API do Cloudflare (onde está o DNS do <code>gobirudo.online</code> desde a <a href="#ex3-13">X3.13</a>). Resultado: cadeado verde de verdade numa rede que ninguém de fora alcança.</p>
+<p><b>1. Registros A apontando para o IP privado:</b> Cloudflare → <code>gobirudo.online</code> → DNS → Records → para <code>gamepage</code>, <code>financeiro</code>, <code>dev-gamepage</code>, <code>dev-financeiro</code>: Type <b>A</b> · IPv4 <code>192.168.50.11</code> · <b>DNS only</b> (nuvem cinza) · TTL Auto. Já existem com o IP do Azure? Edite.</p>
+<div class="cmd"><div class="lab">PowerShell do PC</div><pre><code>ipconfig /flushdns
+Resolve-DnsName gamepage.gobirudo.online -Type A | Select-Object Name, IPAddress</code></pre>
+<div class="ler"><b>Deve aparecer:</b> <code>192.168.50.11</code>. Vazio, com o mesmo comando com <code>-Server 1.1.1.1</code> funcionando? Veja o "Deu pau?" do roteador.</div></div>
+<p><b>2. Token da API (só para DNS):</b> Cloudflare → ícone do perfil → <b>My Profile → API Tokens → Create Token</b> → modelo <b>Edit zone DNS</b> → Zone Resources: <b>Include → Specific zone → gobirudo.online</b> → Continue → Create Token. Copie o token (aparece uma vez só, igual ao Value do Entra).</p>
+<p><b>3. Certificados pelo DNS-01:</b> do MGMT, entre no EDGE (<code>ssh labadmin@SRV-EDGE</code>, confira o prompt):</p>
+<div class="cmd"><div class="lab">SRV-EDGE</div><pre><code>sudo DEBIAN_FRONTEND=noninteractive apt -y install certbot python3-certbot-dns-cloudflare
+sudo mkdir -p /etc/letsencrypt
+read -s -p "Token do Cloudflare: " T; echo; echo "dns_cloudflare_api_token = $T" | sudo tee /etc/letsencrypt/cloudflare.ini &gt;/dev/null; unset T
+sudo chmod 600 /etc/letsencrypt/cloudflare.ini
+for d in gamepage financeiro dev-gamepage dev-financeiro; do sudo certbot certonly --dns-cloudflare --dns-cloudflare-credentials /etc/letsencrypt/cloudflare.ini --dns-cloudflare-propagation-seconds 30 -d $d.gobirudo.online --non-interactive --agree-tos --register-unsafely-without-email --deploy-hook "systemctl reload nginx"; done
+sudo certbot certificates | grep -E "Certificate Name|Expiry"
+sudo certbot renew --dry-run | tail -2</code></pre>
+<div class="ler"><b>O que fez:</b> instalou o certbot com o plugin do Cloudflare, guardou o token num arquivo que só o root lê (o <code>read -s</code> não mostra nem grava no histórico) e pediu um certificado por site. Para cada um, o certbot cria um TXT <code>_acme-challenge</code>, espera 30 s, o Let's Encrypt confere e o TXT é apagado. <b>Deve aparecer:</b> 4 <code>Certificate Name</code> com <code>Expiry Date</code> daqui a ~90 dias e <code>Congratulations, all simulated renewals succeeded</code>. O renovador automático usa o mesmo plugin.</div></div>
+<p><b>4. Agora a <a href="#e6-5">6.5</a> normal.</b> A role nginx pula o pedido de certificado (<code>creates:</code> já acha o arquivo em <code>/etc/letsencrypt/live/...</code>) e usa estes. Abra <code>https://gamepage.gobirudo.online</code> no PC: cadeado válido.</p>
+<details class="aula"><summary>HTTP-01 x DNS-01 (e por que o DNS-01 é o preferido em empresa)</summary><div>
+<table class="stack"><thead><tr><th></th><th>HTTP-01 (Parte 6)</th><th>DNS-01 (aqui)</th></tr></thead><tbody>
+<tr><td>Como prova que o domínio é seu</td><td>Arquivo em <code>http://dominio/.well-known/...</code></td><td>Registro TXT <code>_acme-challenge.dominio</code></td></tr>
+<tr><td>Precisa de porta 80 aberta para a internet</td><td>Sim</td><td>Não</td></tr>
+<tr><td>Serve para servidor interno</td><td>Não</td><td>Sim</td></tr>
+<tr><td>Certificado curinga (<code>*.dominio</code>)</td><td>Não</td><td>Sim</td></tr>
+<tr><td>Risco</td><td>Nenhum segredo guardado</td><td>O token do DNS: escopo mínimo (só DNS, só uma zona)</td></tr>
+</tbody></table>
+<p>Por isso o token é criado com o modelo <b>Edit zone DNS</b> e só para <code>gobirudo.online</code>: se vazar, o estrago fica no DNS desse domínio. Próximo nível: o token no Ansible Vault e o pedido de certificado dentro da role nginx (uma variável <code>certbot_modo: dns</code>).</p>
+<p><b>IP privado no DNS público:</b> funciona, porque o DNS só responde "o nome fica em 192.168.50.11"; só quem está na sua rede consegue chegar nesse IP. O mundo vê o nome, mas não alcança o servidor.</p>
+</div></details>
+<div class="pau">
+<div class="t"><p class="s">No PC o nome não resolve, mas com -Server 1.1.1.1 resolve</p><p><b>Causa:</b> o roteador (ou o DNS da operadora) bloqueia respostas com IP privado: é a proteção contra <b>DNS rebinding</b>. <b>Correção mais simples:</b> fixe os nomes no <code>hosts</code> do Windows. PowerShell como admin:</p><pre><code>"192.168.50.11 gamepage.gobirudo.online financeiro.gobirudo.online dev-gamepage.gobirudo.online dev-financeiro.gobirudo.online" | Add-Content C:\Windows\System32\drivers\etc\hosts
+ipconfig /flushdns</code></pre><p>Ou troque o DNS da placa de rede do PC para <code>1.1.1.1</code>.</p></div>
+<div class="t"><p class="s">certbot: "Error determining zone identifier" / 403 do Cloudflare</p><p><b>Causa:</b> o token não tem permissão naquela zona (escolheu outra zona ou "All zones" sem DNS Edit). Crie outro token pelo modelo <b>Edit zone DNS</b> e regrave o <code>cloudflare.ini</code> (a linha do <code>read -s</code>).</p></div>
+<div class="t"><p class="s">certbot: "Incorrect TXT record found" ou timeout no desafio</p><p><b>Causa:</b> o DNS demorou mais que 30 s para espalhar. Repita só aquele domínio com <code>--dns-cloudflare-propagation-seconds 60</code>.</p></div>
+<div class="t"><p class="s">A role nginx tentou o HTTP-01 e falhou com "Timeout during connect"</p><p><b>Causa:</b> o certificado daquele site não existia quando a role rodou (faltou um domínio no <code>for</code>, ou o nome do site no <code>vars.yml</code> é outro). Peça o certificado dele pelo passo 3 e rode a 6.5 de novo.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="el-9" data-m="SRV-MGMT + PC (PowerShell)">
+<h3>Etapa L.9 · Backup sem Azure: cópia diária para o Windows (no lugar da 10.2 a 10.4)</h3>
+<p>Com <code>backup_blob: false</code> (<a href="#el-7">L.7</a>), a role backup da Parte 10 faz os mesmos dumps às 23h, mas em vez de subir para o Blob copia tudo para <code>/home/labadmin/backups-copia</code> no SRV-DB e no SRV-APP. Às 23h30 o Windows busca por <code>scp</code>, como no finops (<a href="#e12-9">12.9</a>).</p>
+<div class="cmd"><div class="lab">SRV-MGMT, em ~/devops-lab-azure/ansible (depois de criar a role e o play da Parte 10)</div><pre><code>ansible-playbook playbooks/site.yml --tags backup
+ansible prd_db,prd_web -b -m shell -a "/usr/local/bin/backup-gobirudo.sh"
+ansible prd_db,prd_web -m shell -a "ls -lh ~/backups-copia | tail -3"</code></pre>
+<div class="ler"><b>Como ler:</b> o script termina com <code>[OK] COPIA -&gt; /home/labadmin/backups-copia</code> e <code>BACKUP FINALIZADO</code> (sem nenhuma linha de <code>az</code>). O <code>ls</code> mostra os <code>db_*.sql.gz</code> no DB e o <code>uploads_*.tar.gz</code> no APP.</div></div>
+<div class="cmd"><div class="lab">PowerShell do PC (não precisa ser admin)</div><pre><code>New-Item -ItemType Directory -Force -Path C:\backup-lab | Out-Null
+scp -i $HOME\.ssh\juan_azure "labadmin@192.168.50.21:backups-copia/*" C:\backup-lab\
+dir C:\backup-lab</code></pre>
+<div class="ler"><b>O que fez:</b> criou a pasta e testou a cópia à mão com a chave do PC (a <code>juan_azure</code> da <a href="#e0-3">0.3</a>, que a role common já pôs em todas as VMs). <b>Deve aparecer:</b> os <code>db_*.sql.gz</code> do SRV-DB. A tarefa abaixo usa a mesma chave; por isso ela não pode ter senha (na 0.3 você deu Enter 2x).</div></div>
+<div class="cmd"><div class="lab">PowerShell do PC: a Tarefa Agendada (uma linha por vez)</div><pre><code>$cmd = '/c scp -i %USERPROFILE%\.ssh\juan_azure -o StrictHostKeyChecking=accept-new "labadmin@192.168.50.21:backups-copia/*" C:\backup-lab\ &amp; scp -i %USERPROFILE%\.ssh\juan_azure -o StrictHostKeyChecking=accept-new "labadmin@192.168.50.20:backups-copia/*" C:\backup-lab\'
+$a = New-ScheduledTaskAction -Execute "cmd.exe" -Argument $cmd
+$t = New-ScheduledTaskTrigger -Daily -At 23:30
+$s = New-ScheduledTaskSettingsSet -StartWhenAvailable
+Register-ScheduledTask -TaskName "Backup Lab" -Action $a -Trigger $t -Settings $s
+Start-ScheduledTask -TaskName "Backup Lab"; Start-Sleep 20; dir C:\backup-lab</code></pre>
+<div class="ler"><b>Deve aparecer:</b> os dumps e o tar das capas em <code>C:\backup-lab</code> com a hora de agora. A pasta do Windows é a cópia "fora do servidor" do 3-2-1; leve-a para um HD externo ou nuvem pessoal toda semana (a <a href="#e10-1">10.1</a> explica por quê).</div></div>
+<div class="porque"><b>Por que o PC consegue entrar no DB e no APP:</b> a <a href="#el-6">L.6</a> liberou o 22 do seu PC nessas duas, só para buscar o backup. No Azure isso não existia porque o backup ia direto para o Blob.</div>
+<p><b>Restore de teste (a 10.3 local):</b> igual à 10.3, trocando o download do Blob por <code>ULTIMO=$(ls -1t /var/backups/gobirudo/db_games_*.sql.gz | head -1)</code> e <code>gunzip -c "$ULTIMO"</code> no lugar do arquivo baixado.</p>
+<div class="pau">
+<div class="t"><p class="s">O script ainda chama o az e falha com "az: command not found"</p><p><b>Causa:</b> o <code>backup_blob: false</code> não chegou à VM (linha ainda comentada, ou deploy não rodou depois). <code>grep -n backup_blob inventories/group_vars/all/vars.yml</code> e rode o <code>--tags backup</code> de novo.</p></div>
+<div class="t"><p class="s">A tarefa roda mas a pasta fica vazia</p><p>Rode a linha do <code>scp</code> à mão no PowerShell e leia o erro: <code>Permission denied</code> = a <code>chave_pc</code> do <code>vars.yml</code> não é a sua <code>juan_azure.pub</code> (Etapa <a href="#e5-3">5.3</a>); <code>No such file</code> = o backup ainda não rodou nela.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="el-10" data-m="PC (PowerShell admin)">
+<h3>Etapa L.10 · Ligar, desligar, checkpoints e destruir</h3>
+<div class="cmd"><div class="lab">PowerShell do PC como Administrador</div><pre><code>Get-VM SRV-* | Start-VM
+Get-VM SRV-DEV-* | Stop-VM
+Get-VM SRV-* | Checkpoint-VM -SnapshotName "antes-da-parte-6"
+Get-VM SRV-* | Get-VMCheckpoint | Format-Table VMName, Name, CreationTime</code></pre>
+<div class="ler"><b>O que fez:</b> ligou todas, desligou o DEV (economiza RAM quando não está testando) e tirou um <b>checkpoint</b> de todas: uma "foto" de disco e configuração para voltar no tempo se a próxima Parte der errado. <b>Voltar:</b> <code>Get-VM SRV-* | Restore-VMCheckpoint -Name "antes-da-parte-6" -Confirm:$false</code>.</div></div>
+<div class="aviso"><b>Checkpoint não é backup.</b> Ele mora no mesmo disco, depende do disco original e deixa a VM mais lenta quanto mais velho fica. Use antes de uma Parte arriscada e apague depois que deu certo: <code>Get-VM SRV-* | Remove-VMCheckpoint -Name "antes-da-parte-6"</code>. Backup de verdade é a <a href="#el-9">L.9</a>.</div>
+<p><b>Destruir tudo (a 13.3 local):</b> antes, confira o dump de hoje em <code>C:\backup-lab</code> e o <code>git status</code> limpo no MGMT.</p>
+<div class="cmd"><div class="lab">PowerShell do PC como Administrador (apaga as 6 VMs e os discos; o modelo fica)</div><pre><code>Get-VM SRV-* | Stop-VM -TurnOff -Force
+Get-VM SRV-* | Remove-VM -Force
+Remove-Item C:\HyperV\Discos\SRV-*.vhdx
+Get-VM; dir C:\HyperV\Discos</code></pre>
+<div class="ler"><b>Deve aparecer:</b> só o <code>TPL-UBUNTU</code> e o disco dele. Para refazer: <a href="#el-4">L.4</a> e <a href="#el-5">L.5</a> (uns 15 minutos) e o resto do roteiro da L.0.</div></div>
+<div class="pau">
+<div class="t"><p class="s">Remove-Item: o arquivo .vhdx está em uso</p><p>Alguma VM ainda está ligada ou o checkpoint (<code>.avhdx</code>) está pendurado. <code>Get-VM</code> para ver o estado; espere o "Merging" terminar no Gerenciador do Hyper-V.</p></div>
+<div class="t"><p class="s">Depois de restaurar um checkpoint, o Jenkins/Ansible estranha a VM</p><p>Normal: ela voltou no tempo (arquivos, pacotes, hora). Rode <code>sudo timedatectl</code> para conferir a hora e um <code>ansible-playbook playbooks/site.yml --limit prd</code> para trazer de volta ao que o Git diz.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="el-r" data-m="Revisão">
+<h3>Revisão da Trilha Local · Entrevista</h3>
+<details class="q"><summary>Como você montou o mesmo lab on-premises?</summary><p>Hyper-V com switch interno e NAT do Windows, imagem base generalizada e clonada, IP fixo por netplan, firewall de host com as mesmas regras dos NSGs e as mesmas roles do Ansible.</p></details>
+<details class="q"><summary>Como emitir certificado válido para servidor sem IP público?</summary><p>Desafio DNS-01 do Let's Encrypt, com o certbot criando o TXT pela API do DNS com um token de escopo mínimo.</p></details>
+<details class="q"><summary>O que é generalizar uma imagem?</summary><p>Tirar o que é único da instalação (machine-id, chaves de host, nome) para que cada clone gere os seus.</p></details>
+<details class="q"><summary>Checkpoint substitui backup?</summary><p>Não: fica no mesmo disco e depende dele. Serve para voltar no tempo antes de uma mudança; backup é cópia independente e fora do servidor.</p></details>
+<details class="q"><summary>Firewall de rede x firewall de host?</summary><p>O de rede fica fora da máquina e o root da VM não desliga; o de host fica dentro e protege mesmo dentro da mesma rede. Usar os dois é defesa em profundidade.</p></details>
+<ul class="apr"><li>Switch Internal + WinNAT</li><li>Imagem dourada e clone</li><li>sudo sem senha para automação</li><li>netplan com IP fixo</li><li>ufw replicando NSG</li><li>Let's Encrypt DNS-01</li><li>Checkpoint x backup</li></ul>
+</article>
+</section>
 <section class="parte opt" id="pd" data-ab="🔨" data-n="Challenges" data-s="Break and fix">
 <h2>Break and fix: 8 challenges in DEV</h2>
 <p class="lead">Here you break things on purpose and fix them yourself, like an on-call shift. Read the symptom, try with the hints, and only then open the solution.</p>
@@ -6810,7 +7165,9 @@ const ML=[
    ['stats','Visits panel subdomain (optional)','stats','(?<![A-Za-z0-9_])stats(?=\\.gobirudo\\.online)']]],
  ['Database',[['dbg','Games database','db_games','(?<![A-Za-z0-9])db_games(?![A-Za-z0-9])'],['dbf','Finance database','db_financas','(?<![A-Za-z0-9])db_financas(?![A-Za-z0-9])'],['dbu','Games database user','app_games']]],
  ['Backup and login',[['mig','Migration folder in Blob','migracao'],['entra','Entra app name','gobirudo-login']]],
- ['PaaS (Extra 3)',[['rgp','PaaS RG','RG-PROD'],['sqls','Azure SQL server','sqlsrvprodapp'],['sqldb','Azure SQL database','free-sql-db-6206065'],['webapp','Web App (App Service)','gobirudo-dashgamer'],['webdom','Web App address (Default domain)','gobirudo-dashgamer-xxxx.REGIAO-01.azurewebsites.net',null,'Copy it from the Web App Overview (X3.6).'],['asp','App Service plan','ASP-PROD-F1'],['paassub','PaaS subdomain (X3.13)','dashgamer','(?<![A-Za-z0-9_])dashgamer(?=\\.gobirudo\\.online)']]],
+ ['PaaS (Extra 3)',[['rgp','PaaS RG','RG-PROD'],['sqls','Azure SQL server','sqlsrvprodapp'],['sqldb','Azure SQL database','free-sql-db-6206065'],['webapp','Web App (App Service)','gobirudo-dashgamer'],['webdom','Web App address (Default domain)','gobirudo-dashgamer-xxxx.REGIAO-01.azurewebsites.net',null,'Copy it from the Web App Overview (X3.6).'],['asp','App Service plan','ASP-PROD-F1'],['paassub','PaaS subdomain (X3.13)','dashgamer','(?<![A-Za-z0-9_])dashgamer(?=\\.gobirudo\\.online)'],['regp','PaaS region','Central US',null,'The region where F1 accepted the create (X3.6).'],['worker','Cloudflare Worker (X3.13)','dashgamer-proxy'],['entrap','Web App Entra app (X3.14)','gobirudo-dashgamer-paas']]],
+ ['Blueprint on Cloudflare Pages (13.2)',[['pages','Pages project','gobirudo-blueprint'],['bpsub','Blueprint subdomain','blueprint','(?<![A-Za-z0-9_])blueprint(?=\\.gobirudo\\.online)']]],
+ ['Local Track (Hyper-V)',[['lnet','Lab network (first 3 numbers)','192.168.50','(?<![0-9.])192\\.168\\.50(?=\\.)',null],['lsw','Hyper-V switch','LAB-INT'],['lnat','Windows NAT','LAB-NAT'],['ltpl','Template VM','TPL-UBUNTU'],['ldir','VM folder on the PC','C:\\HyperV'],['lbk','Backup folder on the PC','C:\\backup-lab']]],
 ];
 let mv={};try{mv=JSON.parse(localStorage.getItem(MLK)||'{}')}catch(e){}
 const reEsc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
@@ -6853,6 +7210,8 @@ const go=o=>{try{o?localStorage.setItem(MLK,JSON.stringify(o)):localStorage.remo
 document.getElementById('mlOk').addEventListener('click',()=>{const o={};new FormData(document.getElementById('mlF')).forEach((v,k)=>{v=v.trim();if(v)o[k]=v});go(o)});
 document.getElementById('mlF').addEventListener('submit',ev=>{ev.preventDefault();document.getElementById('mlOk').click()});
 document.getElementById('mlR').addEventListener('click',()=>go(null));
+/* botoes que preenchem o Meu lab (ex.: IPs da Trilha Local) */
+document.querySelectorAll('[data-mlset]').forEach(b=>b.addEventListener('click',()=>{const o=Object.assign({},mv),z=JSON.parse(b.dataset.mlset),ln=(mv.lnet||'').trim();for(const k in z){let v=z[k];if(v&&ln)v=v.replace(/^192\.168\.50(?=\.)/,ln);if(v)o[k]=v;else delete o[k]}go(Object.keys(o).length?o:null)}));
 }
 
 /* ---------- "Por que assim" vira caixa recolhida ---------- */
@@ -7433,6 +7792,6 @@ else if(saved&&document.getElementById(saved))openE(saved,{scroll:false});
 }
 </script>
 <script>{const b=document.getElementById('bLang');b&&b.addEventListener('click',ev=>{ev.preventDefault();try{localStorage.setItem('bp13.lang',b.dataset.l)}catch(e){}location.href=b.getAttribute('href')+location.hash})}</script>
-<script>{const d=document.getElementById('bDown');d&&d.addEventListener('click',async()=>{let t;try{const r=await fetch(location.href.split('#')[0],{cache:'no-store'});if(!r.ok)throw 0;t=await r.text()}catch(e){t='<!DOCTYPE html>\n'+document.documentElement.outerHTML}t=t.replace(/<script id="lxRedir">[\s\S]*?<\/script>\n?/,'').replace('href="en/index.html"','href="https://blueprint.gobirudo.online/en/index.html"').replace('href="../index.html"','href="https://blueprint.gobirudo.online/index.html"');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/html'}));a.download='blueprint-v13.2-en.html';document.body.appendChild(a);a.click();a.remove()})}</script>
+<script>{const d=document.getElementById('bDown');d&&d.addEventListener('click',async()=>{let t;try{const r=await fetch(location.href.split('#')[0],{cache:'no-store'});if(!r.ok)throw 0;t=await r.text()}catch(e){t='<!DOCTYPE html>\n'+document.documentElement.outerHTML}t=t.replace(/<script id="lxRedir">[\s\S]*?<\/script>\n?/,'').replace('href="en/index.html"','href="https://blueprint.gobirudo.online/en/index.html"').replace('href="../index.html"','href="https://blueprint.gobirudo.online/index.html"');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/html'}));a.download='blueprint-v13.3-en.html';document.body.appendChild(a);a.click();a.remove()})}</script>
 </body>
 </html>
