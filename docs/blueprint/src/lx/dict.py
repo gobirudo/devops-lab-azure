@@ -190,6 +190,13 @@ D = {
 # ================= BANCO =================
 "mariadb": dict(g="L",t="db",d="Cliente do banco MariaDB. Com sudo entra como root pelo socket (sem senha).",f={"-e":"roda o SQL entre aspas e sai","-u":"usuário","-p":"senha (colada no -p, sem espaço)"},
   ex="sudo mariadb -e 'SHOW DATABASES'",a="O SQL Server Management Studio em modo texto."),
+"php": dict(g="L",t="sis",d="Roda o PHP pela linha de comando (fora do Apache).",f={"-m":"lista os módulos (extensões) instalados","-v":"mostra a versão","-l":"confere a sintaxe de um arquivo sem rodar"},ex="php -m | grep -i sqlsrv",e="php: command not found = falta o pacote php-cli."),
+"env": dict(g="L",t="sh",d="Mostra as variáveis de ambiente do processo atual.",a="A lista de recados que o sistema entrega a cada programa.",ex="env | grep DB_"),
+"CREATE USER": dict(g="L",t="db",n="CREATE USER (T-SQL)",d="Cria um usuário. Com WITH PASSWORD no Azure SQL, vira um contained user: existe só dentro deste banco.",ex="CREATE USER app_dashgamer WITH PASSWORD = 'Senha#Forte1';",e="Password validation failed = senha fraca (8+ caracteres, 3 dos 4 tipos)."),
+"ALTER ROLE": dict(g="L",t="db",n="ALTER ROLE (T-SQL)",d="Põe (ou tira) um usuário de um papel do banco.",f={"db_datareader":"pode ler todas as tabelas","db_datawriter":"pode inserir, alterar e apagar linhas","db_owner":"pode tudo no banco (não dê ao app)","ADD":"acrescenta o membro","DROP":"tira o membro"},ex="ALTER ROLE db_datareader ADD MEMBER app_dashgamer;"),
+"ALTER USER": dict(g="L",t="db",n="ALTER USER (T-SQL)",d="Muda um usuário que já existe (ex.: trocar a senha).",ex="ALTER USER app_dashgamer WITH PASSWORD = 'NovaSenha#2026';"),
+"SELECT": dict(g="L",t="db",n="SELECT (SQL)",d="Consulta: lê linhas de uma ou mais tabelas.",f={"FROM":"de qual tabela","WHERE":"filtro","COUNT(*)":"conta as linhas"},ex="SELECT COUNT(*) FROM dbo.jogos;"),
+"DELETE": dict(g="L",t="db",n="DELETE (SQL)",d="Apaga linhas de uma tabela. Sem WHERE, apaga todas.",ex="DELETE FROM login_tentativas;",e="Esqueceu o WHERE = tabela vazia. Leia antes do Run."),
 "mariadb-dump": dict(g="L",t="db",d="Exporta o banco inteiro em um arquivo .sql (o backup lógico).",f={"--single-transaction":"foto consistente sem travar o site","--routines":"inclui procedures"},ex="sudo mariadb-dump db_games | gzip > db.sql.gz"),
 
 # ================= AZURE CLI =================

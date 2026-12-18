@@ -45,4 +45,10 @@ K = {
           'A castle does not have only one wall: it has a moat, a wall, a gate, a guard and a vault. If the thief gets past one, the others hold. That is defense in depth.'),
 'e12-4': ('Um container é uma marmita: leva a comida e tudo que ela precisa, e funciona igual em qualquer micro-ondas. O compose é a lista de marmitas do almoço inteiro.',
           'A container is a lunchbox: it carries the food and everything it needs, and works the same in any microwave. Compose is the list of lunchboxes for the whole meal.'),
+'ex3-0': ('Morar numa casa (VM) é cuidar de tudo: telhado, encanamento, pintura. Morar num apartamento mobiliado (PaaS) é levar só a sua mala: o prédio cuida do resto. Você troca liberdade por sossego.',
+          'Living in a house (VM) means fixing everything: roof, pipes, paint. Living in a furnished apartment (PaaS) means bringing only your suitcase: the building handles the rest. You trade freedom for peace.'),
+'ex3-2': ('O banco de graça é um funcionário que dorme quando a loja está vazia e acorda quando entra cliente. Ele tem um tanto de horas de trabalho por mês. Se acabar, ele fecha a loja até o mês virar, mas nunca manda conta.',
+          'The free database is a clerk who naps when the shop is empty and wakes up when a customer walks in. He has a set number of work hours per month. If they run out, he closes the shop until the month turns, but never sends a bill.'),
+'ex3-9': ('Quando você chama alguém que está dormindo, ele demora um pouco para responder. Na segunda pergunta, ele já está acordado e responde rápido. A primeira visita ao site é a que acorda.',
+          'When you call someone who is asleep, they take a moment to answer. On the second question they are already awake and answer fast. The first visit to the site is the one that wakes it up.'),
 }

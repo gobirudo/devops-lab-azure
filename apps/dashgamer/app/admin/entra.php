@@ -43,7 +43,7 @@ if (!$conta) {
 }
 
 // Mesma sessao do login normal: o resto do admin nao muda nada
-$pdo->prepare('UPDATE usuarios SET ultimo_login = NOW() WHERE id = ?')->execute([$conta['id']]);
+$pdo->prepare('UPDATE usuarios SET ultimo_login = CURRENT_TIMESTAMP WHERE id = ?')->execute([$conta['id']]);
 entrar($conta['usuario']);
 
 // Nao usa "Location" aqui de proposito: chegamos vindo da Microsoft (outro

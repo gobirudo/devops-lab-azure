@@ -16,9 +16,9 @@ $stmt->execute($args);
 $jogos = $stmt->fetchAll();
 
 $kpi = $pdo->query("SELECT COUNT(*) total,
-                           SUM(imagem IS NOT NULL) com_capa,
-                           SUM(status = 'wishlist') wishlist,
-                           SUM(status = 'dropado') dropados
+                           SUM(CASE WHEN imagem IS NOT NULL THEN 1 ELSE 0 END) com_capa,
+                           SUM(CASE WHEN status = 'wishlist' THEN 1 ELSE 0 END) wishlist,
+                           SUM(CASE WHEN status = 'dropado' THEN 1 ELSE 0 END) dropados
                     FROM jogos")->fetch();
 
 $titulo = 'Jogos';

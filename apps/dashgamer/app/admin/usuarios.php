@@ -92,7 +92,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$contas = $pdo->query('SELECT id, usuario, email_entra, senha_hash <> \'\' AS tem_senha, ultimo_login FROM usuarios ORDER BY id')->fetchAll();
+$contas = $pdo->query('SELECT id, usuario, email_entra, CASE WHEN senha_hash <> \'\' THEN 1 ELSE 0 END AS tem_senha, ultimo_login FROM usuarios ORDER BY id')->fetchAll();
 
 $titulo = 'Usuários';
 $ativo  = 'usuarios';

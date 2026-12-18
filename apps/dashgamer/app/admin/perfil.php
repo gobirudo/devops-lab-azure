@@ -16,10 +16,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (!$erros) {
-        $pdo->prepare('INSERT INTO perfil (id, nome, cargo, bio, tags, linkedin, github) VALUES (1, ?, ?, ?, ?, ?, ?)
-                       ON DUPLICATE KEY UPDATE nome = VALUES(nome), cargo = VALUES(cargo), bio = VALUES(bio),
-                       tags = VALUES(tags), linkedin = VALUES(linkedin), github = VALUES(github)')
-            ->execute([$p['nome'], $p['cargo'], $p['bio'], $p['tags'], $p['linkedin'] ?: null, $p['github'] ?: null]);
+        // UPDATE se a linha 1 ja existe, senao INSERT (funciona no MariaDB e no SQL Server;
+        // o antigo ON DUPLICATE KEY UPDATE so existe no MySQL/MariaDB)
+        $dados  = [$p['nome'], $p['cargo'], $p['bio'], $p['tags'], $p['linkedin'] ?: null, $p['github'] ?: null];
+        $existe = (int) $pdo->query('SELECT COUNT(*) FROM perfil WHERE id = 1')->fetchColumn();
+        $sql    = $existe
+            ? 'UPDATE perfil SET nome = ?, cargo = ?, bio = ?, tags = ?, linkedin = ?, github = ? WHERE id = 1'
+            : 'INSERT INTO perfil (id, nome, cargo, bio, tags, linkedin, github) VALUES (1, ?, ?, ?, ?, ?, ?)';
+        $pdo->prepare($sql)->execute($dados);
         aviso('ok', 'Bio atualizada.');
         voltar('/admin/perfil.php');
     }

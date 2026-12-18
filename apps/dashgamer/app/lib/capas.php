@@ -1,10 +1,12 @@
 <?php
 /*
  * Recebe a capa (arquivo enviado ou URL), valida que é imagem de verdade
- * e salva com nome aleatório em /var/www/uploads_loja.
+ * e salva com nome aleatório em /var/www/uploads_loja (VMs).
+ * No App Service (PaaS) a pasta vem da variavel UPLOADS_DIR
+ * (ex.: /home/site/wwwroot/uploads, que e persistente e ja e servida em /uploads).
  */
 
-const DIR_UPLOADS   = '/var/www/uploads_loja';
+define('DIR_UPLOADS', getenv('UPLOADS_DIR') ?: '/var/www/uploads_loja');
 const CAPA_MAX_MB   = 2;
 const TIPOS_IMAGEM  = [
     'image/jpeg' => 'jpg',
