@@ -54,7 +54,7 @@ Se aparecer `UI EN nao encontrado`, um texto da interface mudou em PT e falta o 
 - **Conferir antes do commit que nao vazou segredo:**
   `grep -rnE 'ssh-ed25519 AAAAC3NzaC1|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}' arquivos ../index.html ../en/index.html`
   (nao pode aparecer nada).
-- **Publicar:** commit + PR para a develop. Com o Cloudflare Pages ligado (Etapa 13.2: output `docs/blueprint`, branch `develop`), o merge publica sozinho. Sem ele: copie `index.html` e a pasta `en/` para o EDGE.
+- **Publicar:** commit + PR para a develop. Com o Cloudflare Pages ligado (Etapa 13.2: output `docs/blueprint`, branch `main`), o site muda quando o PR develop → main for mergeado. Sem ele: copie `index.html` e a pasta `en/` para o EDGE.
 
 ## Usar offline
 
