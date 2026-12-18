@@ -6,7 +6,7 @@
 <h3>Step 13.1 · Final check of the core</h3>
 <div class="cmd"><div class="lab">SRV-MGMT, in ~/devops-lab-azure/ansible</div><pre><code>ansible prd,dev -m ping
 ansible-playbook playbooks/site.yml --limit 'prd,dev' --check
-for s in dashgamer financas dev-gamepage dev-financeiro; do curl -s -o /dev/null -w "$s %{http_code}\n" https://$s.gobirudo.online/; done</code></pre>
+for s in gamepage financeiro dev-gamepage dev-financeiro; do curl -s -o /dev/null -w "$s %{http_code}\n" https://$s.gobirudo.online/; done</code></pre>
 <div class="ler"><b>You should see:</b> <code>pong</code> on all of them, the check with <code>changed=0</code> (or close) and <code>200</code> on the 4 sites.</div></div>
 <table class="stack"><thead><tr><th>Item</th><th>How to know it is ok</th><th>Ok?</th></tr></thead><tbody>
 <tr><td>Closed network</td><td>Portal → Virtual machines: only SRV-MGMT and SRV-EDGE with a public IP</td><td></td></tr>
@@ -27,8 +27,10 @@ for s in dashgamer financas dev-gamepage dev-financeiro; do curl -s -o /dev/null
 <tr><td>The <code>gobirudo-login</code> app in Entra and the admin user</td><td><b>Stay</b></td><td>The tenant does not go away with the RGs</td></tr>
 <tr><td>DNS records</td><td>Stay (update the EDGE IP if it changes)</td><td>Use a Static PIP so it does not change</td></tr>
 <tr><td>Vault password</td><td><b>In the password manager</b></td><td>Without it the vault never opens again</td></tr>
+<tr><td>This blueprint (blueprint.gobirudo.online lives on SRV-EDGE!)</td><td><b>Download first</b></td><td><b>⬇ Download</b> button at the top (PT and EN)</td></tr>
 <tr><td>RG-001, RG-002, RG-004 (and 003/005 if you have them)</td><td>Delete</td><td>Resource groups → RG → <b>Delete resource group</b> → type the name</td></tr>
 </tbody></table>
+<div class="aviso"><b>Moving to ANOTHER trial (new subscription or tenant)?</b> Then nothing in Azure "stays": RG-006, the <code>gobirudo-login</code> app, the <code>juan.admin</code> user and the tenant go away with the old subscription. Before deleting: (1) download to the PC the newest dump from <code>SRV-DB/</code> (<code>db_games_*</code> and <code>db_financas_*</code>) and the <code>uploads_*.tar.gz</code> from <code>SRV-APP/</code>: they become the <code>migracao/</code> folder of <a href="#e2-2">2.2</a> in the new lab; (2) note that in the new lab <code>entra_tenant_id</code>, <code>entra_client_id</code>, the client secret and <code>storage_account</code> (if the name is not free) change. The repo and the vault password still work.</div>
 <div class="porque"><b>Before deleting, check three things:</b> (1) today's file is in Blob and on the PC; (2) <code>git status</code> clean on MGMT and everything pushed; (3) you know the vault password. Only then delete.</div>
 </article>
 

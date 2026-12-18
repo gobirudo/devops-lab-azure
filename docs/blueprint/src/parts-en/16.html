@@ -304,7 +304,7 @@ env | grep DB_DRIVER</code></pre>
 <h3>Step X3.12 · Destroy and rebuild from zero</h3>
 <p><b>Resource groups</b> → <code>RG-PROD</code> → <b>Delete resource group</b> → type <code>RG-PROD</code> → Delete. Everything goes together: Web App, plan, server and database. The VMs are not affected.</p>
 <p><b>Rebuilding in a single region:</b> the old free database must be <b>deleted</b> first (deleting the RG does it), or the Free offer will not show up again. Use the region where F1 worked.</p>
-<p><b>Rebuild:</b> X3.1 → X3.2 → X3.3 → X3.4 (just the script and the download) → X3.5 → X3.6 → X3.7 → X3.8 → X3.9. Write down the total time: it is your PaaS RTO.</p>
+<p><b>Rebuild:</b> X3.1 → X3.2 → X3.3 → X3.4 (just the script and the download) → X3.5 → X3.6 → X3.7 → X3.8 → X3.9 → X3.13 (only step 3, change ORIGEM) → X3.14. Write down the total time: it is your PaaS RTO.</p>
 <div class="porque"><b>Why you can delete without fear:</b> the code and the scripts are in Git, and the data comes out of the VMs again through X3.4. Once the VMs no longer exist, keep a recent <code>dados-azure.sql</code> on your PC: it is your backup to rebuild the database.</div>
 <div class="pau">
 <div class="t"><p class="s">The server or Web App name is "already in use" right after deleting</p><p>Azure takes a few minutes to release global names. Wait 10 minutes or use another name (and change it in ⚙ My lab).</p></div>
@@ -335,17 +335,23 @@ export default {
     const pedido = new Request(url, request);           // mesmo metodo, corpo e cabecalhos
     pedido.headers.set('X-Forwarded-Host', dominio);
     const resp = await fetch(pedido, { redirect: 'manual' });
-    // Se o app mandar redirecionar para o azurewebsites, devolve para o seu dominio
+    // Se o app mandar redirecionar PARA o azurewebsites, devolve para o seu dominio.
+    // So troca quando o DESTINO e o Azure: um redirect para a Microsoft (login)
+    // leva o endereco de volta dentro do texto e nao pode ser mexido.
     const loc = resp.headers.get('Location');
-    if (loc &amp;&amp; loc.includes(ORIGEM)) {
-      const nova = new Response(resp.body, resp);
-      nova.headers.set('Location', loc.replace(ORIGEM, dominio));
-      return nova;
+    if (loc) {
+      const destino = new URL(loc, url);
+      if (destino.hostname === ORIGEM) {
+        destino.hostname = dominio;
+        const nova = new Response(resp.body, resp);
+        nova.headers.set('Location', destino.toString());
+        return nova;
+      }
     }
     return resp;
   },
 };</code></pre>
-<div class="ler"><b>What it does:</b> every visit to <code>dashgamer.gobirudo.online</code> becomes the same visit to the Azure address. <code>fetch</code> uses the name in <code>url</code>, so App Service gets a <code>Host</code> it knows. <code>redirect: 'manual'</code> hands the app's redirects (e.g. after login) back to the browser, and the <code>if</code> fixes the ones that point to <code>azurewebsites.net</code>. The admin cookies have no fixed domain: the browser stores them on your domain.</div></div>
+<div class="ler"><b>What it does:</b> every visit to <code>dashgamer.gobirudo.online</code> becomes the same visit to the Azure address. <code>fetch</code> uses the name in <code>url</code>, so App Service gets a <code>Host</code> it knows. <code>redirect: 'manual'</code> hands the app's redirects (e.g. after login) back to the browser, and the <code>if</code> only fixes the ones whose <b>destination</b> is <code>azurewebsites.net</code> (the redirect to Microsoft in X3.14 carries the return address inside its text and stays intact). The admin cookies have no fixed domain: the browser stores them on your domain.</div></div>
 <p><b>4. Attach the domain to the Worker:</b> Worker <code>dashgamer-proxy</code> → <b>Settings</b> → <b>Domains &amp; Routes</b> → <b>+ Add</b> → <b>Custom domain</b> → <code>dashgamer.gobirudo.online</code> → Add domain. Cloudflare creates the DNS record and the certificate by itself (a few minutes).</p>
 <div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>curl -s https://dashgamer.gobirudo.online/health.php
 curl -sI https://dashgamer.gobirudo.online/admin/ | head -5</code></pre>
@@ -362,7 +368,59 @@ curl -sI https://dashgamer.gobirudo.online/admin/ | head -5</code></pre>
 <div class="t"><p class="s">The blueprint or a VM site stopped after the nameserver switch</p><p><b>Cause:</b> that subdomain's record was not imported, or it stayed with the orange cloud. <b>Diagnosis:</b> <code>dig +short blueprint.gobirudo.online</code> must give the EDGE IP. <b>Fix:</b> Cloudflare → DNS → create or fix the A record → <b>DNS only</b>.</p></div>
 <div class="t"><p class="s">Admin login goes back to the login screen</p><p><b>Cause:</b> opened over <code>http://</code>. <b>Fix:</b> Cloudflare → SSL/TLS → Edge Certificates → <b>Always Use HTTPS</b> = On.</p></div>
 <div class="t"><p class="s">"A DNS record already exists" when adding the Custom domain</p><p><b>Cause:</b> the old <code>dashgamer</code> record (the VM's A) is still there. <b>Fix:</b> Cloudflare → DNS → delete the <code>dashgamer</code> record → repeat step 4.</p></div>
+<div class="t real"><p class="s">I used "Routes" (Add route) and the domain does not open</p><p><b>Cause:</b> it happened (12/18). A <b>route</b> only works if there is already an orange-cloud DNS record for that name; without a record the browser never reaches Cloudflare. <b>Fix:</b> delete the route and use <b>+ Add → Custom domain</b> (step 4): it creates the DNS record and the certificate by itself.</p></div>
+<div class="t real"><p class="s">Opens on the phone, the PC says "can't find the address"</p><p><b>Cause:</b> it happened (12/18). The PC asked for the name <b>before</b> it existed and cached the "does not exist" answer (negative cache). <b>Fix:</b> PC PowerShell:</p><pre><code>ipconfig /flushdns
+nslookup dashgamer.gobirudo.online 1.1.1.1</code></pre><p><code>nslookup</code> asks Cloudflare directly: if it answers with IPs and the browser still fails, close and reopen the browser (it has its own cache) or try a private window.</p></div>
 <div class="t"><p class="s">Error 1027</p><p>The free Worker's 100,000 requests for the day ran out. It comes back by itself at midnight UTC (9 pm in Brasília).</p></div>
+</div>
+</article>
+
+<article class="etapa" id="ex3-14" data-m="Portal + Entra + Cloud Shell">
+<h3>Step X3.14 · Microsoft login on the admin (Easy Auth, free)</h3>
+<p><b>What it is:</b> App Service has a built-in "doorman", <b>Authentication</b> (nickname: <b>Easy Auth</b>). It runs the Entra login <b>before</b> the request reaches PHP, and it works on the F1 plan at no cost. It plays the same role as the oauth2-proxy on SRV-EDGE (<a href="#e9-6">9.6</a>), but ready-made. The site stays <b>public</b>; only the "Sign in with Microsoft account" button on <code>/admin/login.php</code> goes through it. The classic password stays as plan B.</p>
+<table class="stack"><thead><tr><th>Piece</th><th>VMs (Part 9)</th><th>PaaS (this step)</th></tr></thead><tbody>
+<tr><td>Who does the login</td><td>oauth2-proxy on SRV-EDGE</td><td>App Service Easy Auth</td></tr>
+<tr><td>Login route</td><td><code>/admin/entra</code> (Nginx asks for login)</td><td><code>/.auth/login/aad</code>, comes back to <code>/admin/entra.php</code></td></tr>
+<tr><td>Header with the e-mail</td><td><code>X-Entra-Email</code>, written by Nginx</td><td><code>X-MS-CLIENT-PRINCIPAL-NAME</code>, written by App Service</td></tr>
+<tr><td>Why it can't be forged</td><td>Nginx removes it on other routes + PHP checks the EDGE IP</td><td>App Service strips that header from every request coming from outside</td></tr>
+<tr><td>Turned on in code by</td><td><code>/etc/gobirudo-games/entra.php</code> (Ansible)</td><td>Variable <code>ENTRA_MODO=easyauth</code></td></tr>
+</tbody></table>
+<div class="aviso"><b>Before:</b> the new code (the <code>easyauth</code> mode in <code>lib/auth.php</code>, <code>admin/entra.php</code>, <code>admin/login.php</code> and <code>admin/sair.php</code>) must be in the published zip. Did X3.4 and X3.8 before this code reached develop? Redo both after <code>git pull</code> (step 5). And use the <b>new</b> Worker code from <a href="#ex3-13">X3.13</a>: the old one broke the redirect to Microsoft.</div>
+<p><b>1. Turn on Easy Auth:</b> Web App → Settings → <b>Authentication</b> → <b>Add identity provider</b>:</p>
+<ul>
+<li>Identity provider: <b>Microsoft</b> · Tenant type: <b>Workforce configuration (current tenant)</b>.</li>
+<li>App registration type: <b>Create new app registration</b> · Name: <code>gobirudo-dashgamer-paas</code> · Supported account types: <b>Current tenant - Single tenant</b> · Client secret expiration: <b>180 days</b>.</li>
+<li>Additional checks: leave the default (Allow requests only from this application itself).</li>
+<li>App Service authentication settings: <b>Restrict access = Allow unauthenticated access</b> (the site stays open) · <b>Token store</b> checked.</li>
+<li><b>Add</b>.</li>
+</ul>
+<div class="ler"><b>You should see:</b> on the Authentication screen, the <b>Microsoft</b> provider and "Authentication: Enabled" with "Unauthenticated requests: Allow". In Environment variables, <code>MICROSOFT_PROVIDER_AUTHENTICATION_SECRET</code> shows up by itself (the new app's client secret; don't touch it).</div>
+<p><b>2. Return address for your domain:</b> Entra ID → <b>App registrations</b> → <code>gobirudo-dashgamer-paas</code> → <b>Authentication</b> → under Web, <b>Add URI</b> → <code>https://dashgamer.gobirudo.online/.auth/login/aad/callback</code> → <b>Save</b>. The <code>azurewebsites.net</code> one is already there: keep both.</p>
+<p><b>3. Teach Easy Auth to trust the Worker</b> (the only command-line step, because the portal has no such option): the <b>&gt;_</b> icon at the top of the portal → Cloud Shell in <b>Bash</b>:</p>
+<div class="cmd"><div class="lab">Cloud Shell (Bash) · change RG-PROD and gobirudo-dashgamer if yours differ</div><pre><code>az extension add --name authV2 --upgrade --only-show-errors
+az webapp auth update -g RG-PROD -n gobirudo-dashgamer --proxy-convention Standard -o none
+az webapp auth show -g RG-PROD -n gobirudo-dashgamer -o json | grep -A2 forwardProxy</code></pre>
+<div class="ler"><b>What it did:</b> installed the extension that talks to the new authentication config (authV2) and turned on the <b>forward proxy</b> in <b>Standard</b> mode. <b>You should see:</b> <code>"forwardProxy": {</code> and, right below, <code>"convention": "Standard"</code>.</div></div>
+<details class="aula"><summary>Why step 3 exists (Host, X-Forwarded-Host and the Worker)</summary><div>
+<p>The Worker changes the request name to <code>gobirudo-dashgamer-xxxx.REGIAO-01.azurewebsites.net</code> (otherwise F1 returns 404) and passes the original name in the header <code>X-Forwarded-Host: dashgamer.gobirudo.online</code>. Without step 3, Easy Auth builds the login return address with the Azure name: you sign in and land on <code>azurewebsites.net</code>, with the login cookie on the wrong domain. With <b>Standard</b>, it reads <code>X-Forwarded-Host</code> and builds <code>https://dashgamer.gobirudo.online/.auth/login/aad/callback</code>, the address registered in step 2.</p>
+<p>It is the same setting Microsoft tells you to use when App Service sits behind Azure Front Door or an Application Gateway. Interview line: "behind a reverse proxy, the app must trust X-Forwarded-Host to build return URLs; otherwise OAuth breaks on the redirect".</p>
+</div></details>
+<p><b>4. Turn the mode on in code:</b> Web App → Settings → <b>Environment variables</b> → + Add → Name <code>ENTRA_MODO</code> · Value <code>easyauth</code> → <b>Apply</b> → <b>Confirm</b>.</p>
+<p><b>5. Publish the new code:</b> on SRV-MGMT, <code>cd ~/devops-lab-azure &amp;&amp; git switch develop &amp;&amp; git pull</code>, run the <a href="#ex3-4">X3.4</a> script again (it only reads the VMs) and publish the new <code>dashgamer.zip</code> as in <a href="#ex3-8">X3.8</a>. VMs already deleted? Open the old <code>dashgamer.zip</code> on the PC and replace the 4 files inside it (<code>lib/auth.php</code>, <code>admin/entra.php</code>, <code>admin/login.php</code>, <code>admin/sair.php</code>) with the ones from GitHub (Raw button → save), keeping the <code>uploads/</code> folder.</p>
+<p><b>6. Only who you assign gets in:</b> Entra ID → <b>Enterprise applications</b> → <code>gobirudo-dashgamer-paas</code> → Properties → <b>Assignment required? = Yes</b> → Save → <b>Users and groups</b> → Add user/group → <code>juan.admin</code> → Assign. (Same idea as <a href="#e9-4">9.4</a>.)</p>
+<p><b>7. Link the account to the app user:</b> sign in to the admin with the classic login → <b>Usuários</b> → on your user, Conta Entra = <code>juan.admin@YOUR-TENANT.onmicrosoft.com</code> → Salvar.</p>
+<div class="cmd"><div class="lab">SRV-MGMT (or PC PowerShell with curl.exe): check the login path</div><pre><code>curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' https://dashgamer.gobirudo.online/.auth/login/aad</code></pre>
+<div class="ler"><b>How to read:</b> <code>302</code> and a <code>https://login.microsoftonline.com/...</code> address that has, in the middle, <code>redirect_uri=https%3A%2F%2Fdashgamer.gobirudo.online%2F.auth%2Flogin%2Faad%2Fcallback</code>. The <code>%3A%2F%2F</code> is <code>://</code> written to fit in a link. If <code>azurewebsites.net</code> shows up instead, step 3 did not take.</div></div>
+<p><b>8. Browser test (private window):</b> <code>https://dashgamer.gobirudo.online/admin/login.php</code> → <b>Entrar com conta Microsoft</b> → login + MFA → you come back to <code>https://dashgamer.gobirudo.online/admin/</code>, signed in. Then click <b>Sair</b>: it signs out of the admin <b>and</b> of Easy Auth (the next click on the button asks for the account again).</p>
+<div class="porque"><b>Why only on the button and not the whole site:</b> the site is the public portfolio showcase; what needs a door is the admin. "Require authentication" on the whole site would lock visitors out. And the classic password stays as plan B if Entra goes down, same as on the VMs.</div>
+<div class="pau">
+<div class="t"><p class="s">AADSTS50011: The redirect URI ... does not match</p><p><b>Cause:</b> the return address Entra received is not registered. The message shows which one. With <code>dashgamer.gobirudo.online</code>: step 2 is missing. With <code>azurewebsites.net</code>: step 3 is missing (or the Worker is the old one).</p></div>
+<div class="t"><p class="s">I signed in and landed on the azurewebsites.net address</p><p><b>Cause:</b> the forward proxy is not Standard. Run the 3 commands of step 3 again and check <code>"convention": "Standard"</code>. Then use a fresh private window.</p></div>
+<div class="t"><p class="s">"Login Microsoft indisponível. Use usuário e senha."</p><p><b>Cause:</b> <code>admin/entra.php</code> did not get the e-mail from Easy Auth: <code>ENTRA_MODO</code> missing or misspelled, or Easy Auth is off. <b>Diagnosis:</b> signed in through the button, open <code>https://dashgamer.gobirudo.online/.auth/me</code>: it must show JSON with <code>"provider_name":"aad"</code> and your <code>user_id</code>. Empty (<code>[]</code>) = you are not signed in to Easy Auth. In Log stream (<a href="#ex3-9">X3.9</a>) look for <code>dashgamer entra: recusado</code>: <code>modo=</code> must be <code>easyauth</code>.</p></div>
+<div class="t"><p class="s">"Essa conta Microsoft não está ligada a nenhum usuário."</p><p><b>Cause:</b> the e-mail from step 7 differs from what Microsoft sent. <code>/.auth/me</code> shows the exact <code>user_id</code> (the UPN): copy it as-is into Admin → Usuários.</p></div>
+<div class="t"><p class="s">AADSTS50105: user is not assigned to a role for the application</p><p>Expected for anyone not in Users and groups (step 6). Assign the user if they should get in.</p></div>
+<div class="t"><p class="s">The whole site now asks for a Microsoft login</p><p><b>Cause:</b> Restrict access was left on "Require authentication". <b>Fix:</b> Authentication → <b>Edit</b> (next to Authentication settings) → <b>Allow unauthenticated access</b> → Save.</p></div>
+<div class="t"><p class="s">The Microsoft button goes to the home page (or 404) instead of the login</p><p><b>Cause:</b> the published zip is still the old one (the button points to <code>/admin/entra</code>, a route that only exists on the VMs). <b>Fix:</b> step 5.</p></div>
 </div>
 </article>
 

@@ -6,6 +6,9 @@
 # Storage Account e container do backup (Parte 2)
 storage_account: gobirudobackupprd
 backup_container: backups
+# Trilha LOCAL (Hyper-V, sem Azure): descomente a linha abaixo.
+# A role backup deixa de usar o Blob e copia para /home/labadmin/backups-copia
+# backup_blob: false
 
 # Sites que o EDGE publica (role nginx)
 # backend     = VM que atende

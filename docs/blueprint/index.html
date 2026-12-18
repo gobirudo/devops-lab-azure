@@ -1005,7 +1005,7 @@ git push</code></pre>
 <div class="ler"><b>Deve aparecer:</b> <code>remote: error: GH013: Repository rule violations found</code> e <code>Changes must be made through a pull request</code>. Isso é sucesso. Desfaça o commit local com <code>git reset --hard origin/main</code> e volte com <code>git switch develop</code>.</div></div>
 <div class="porque"><b>Por que:</b> a main é produção. Proteção de branch transforma "combinado de time" em regra técnica: nem o dono do repo publica sem PR. Em empresa, soma-se <b>required status checks</b> (o CI tem que passar) e <b>CODEOWNERS</b> (quem precisa aprovar cada pasta).</div>
 <div class="pau">
-<div class="t"><p class="s">A regra foi criada mas o push na main passou</p><p><b>Causa:</b> em repo <b>privado</b> com conta Free, rulesets e proteção de branch podem aparecer mas não ser aplicados (são recursos de planos pagos para repo privado).</p><p><b>Correção:</b> confira o aviso amarelo no topo da tela de Rules. Sem plano pago, siga o combinado à mão e conte isso na entrevista: "em empresa eu ativaria ruleset com PR obrigatório e status check do CI".</p></div>
+<div class="t"><p class="s">A regra foi criada mas o push na main passou</p><p><b>Hoje:</b> o devops-lab-azure é <b>público</b>, e em repo público o ruleset vale de verdade mesmo na conta Free. Se o push passou, confira se o <b>Enforcement</b> está <b>Active</b> e se o <b>Target</b> pegou a <code>main</code>.</p><p><b>Causa clássica:</b> em repo <b>privado</b> com conta Free, rulesets e proteção de branch podem aparecer mas não ser aplicados (são recursos de planos pagos para repo privado).</p><p><b>Correção:</b> confira o aviso amarelo no topo da tela de Rules. Sem plano pago, siga o combinado à mão e conte isso na entrevista: "em empresa eu ativaria ruleset com PR obrigatório e status check do CI".</p></div>
 </div>
 </article>
 
@@ -1300,7 +1300,7 @@ ansible SRV-APP -m ping -vvv | tail -20</code></pre><p><b>Como ler:</b> <code>Co
 
 <article class="etapa" id="e5-3" data-m="SRV-MGMT">
 <h3>Etapa 5.3 · Variáveis: all, prd e dev</h3>
-<details class="aula arq"><summary>Arquivo completo: ansible/inventories/group_vars/all/vars.yml (44 linhas)</summary><div><pre><code># =====================================================
+<details class="aula arq"><summary>Arquivo completo: ansible/inventories/group_vars/all/vars.yml (47 linhas)</summary><div><pre><code># =====================================================
 # all/vars.yml - variaveis SEM segredo, valem para todos
 # Senhas NAO ficam aqui: ficam no vault.yml (criptografado)
 # =====================================================
@@ -1308,6 +1308,9 @@ ansible SRV-APP -m ping -vvv | tail -20</code></pre><p><b>Como ler:</b> <code>Co
 # Storage Account e container do backup (Parte 2)
 storage_account: gobirudobackupprd
 backup_container: backups
+# Trilha LOCAL (Hyper-V, sem Azure): descomente a linha abaixo.
+# A role backup deixa de usar o Blob e copia para /home/labadmin/backups-copia
+# backup_blob: false
 
 # Sites que o EDGE publica (role nginx)
 # backend     = VM que atende
@@ -1354,6 +1357,9 @@ cat &gt; ~/devops-lab-azure/ansible/inventories/group_vars/all/vars.yml &lt;&lt;
 # Storage Account e container do backup (Parte 2)
 storage_account: gobirudobackupprd
 backup_container: backups
+# Trilha LOCAL (Hyper-V, sem Azure): descomente a linha abaixo.
+# A role backup deixa de usar o Blob e copia para /home/labadmin/backups-copia
+# backup_blob: false
 
 # Sites que o EDGE publica (role nginx)
 # backend     = VM que atende
@@ -2665,14 +2671,14 @@ gunzip -c /tmp/db_games.sql.gz | sudo mariadb db_games</code></pre></div>
 
 <article class="etapa" id="e6-1" data-m="Leitura">
 <h3>Etapa 6.1 · Como um pedido chega ao site</h3>
-<div class="diag"><svg viewBox="0 0 920 200" width="920" role="img" aria-label="Caminho do pedido"><style>.eb6{fill:var(--pn2);stroke:var(--ink);stroke-width:1.5}.et6{fill:var(--ink);font:600 14px Geist,sans-serif}.es6{fill:var(--mut);font:12px "Geist Mono",monospace}.ea6{stroke:#ff4f00;stroke-width:2.5;marker-end:url(#ea6)}</style><defs><marker id="ea6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff4f00"/></marker></defs>
-<rect class="eb6" x="5" y="70" width="130" height="70" rx="8"/><text class="et6" x="18" y="100">Navegador</text><text class="es6" x="18" y="120">gamepage...</text>
-<rect class="eb6" x="150" y="5" width="200" height="58" rx="8"/><text class="et6" x="164" y="29">1 DNS</text><text class="es6" x="164" y="48">nome → IP do EDGE</text>
-<rect class="eb6" x="270" y="70" width="230" height="95" rx="8"/><text class="et6" x="284" y="98">2 SRV-EDGE · Nginx</text><text class="es6" x="284" y="120">TLS (cadeado) · headers</text><text class="es6" x="284" y="140">Entra nas rotas marcadas</text>
-<rect class="eb6" x="580" y="70" width="140" height="70" rx="8"/><text class="et6" x="594" y="100">3 Apache</text><text class="es6" x="594" y="120">ServerName</text>
-<rect class="eb6" x="770" y="70" width="140" height="70" rx="8"/><text class="et6" x="784" y="100">4 MariaDB</text><text class="es6" x="784" y="120">3306</text>
-<line class="ea6" x1="80" y1="68" x2="146" y2="48"/><line class="ea6" x1="135" y1="105" x2="266" y2="105"/><line class="ea6" x1="500" y1="105" x2="576" y2="105"/><line class="ea6" x1="720" y1="105" x2="766" y2="105"/>
-<text class="es6" x="150" y="98">443 HTTPS</text><text class="es6" x="538" y="188" text-anchor="middle">80 HTTP interno</text>
+<div class="diag"><svg viewBox="0 0 960 200" width="960" role="img" aria-label="Caminho do pedido"><style>.eb6{fill:var(--pn2);stroke:var(--ink);stroke-width:1.5}.et6{fill:var(--ink);font:600 14px Geist,sans-serif}.es6{fill:var(--mut);font:12px "Geist Mono",monospace}.ea6{stroke:#ff4f00;stroke-width:2.5;marker-end:url(#ea6)}</style><defs><marker id="ea6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff4f00"/></marker></defs>
+<rect class="eb6" x="10" y="5" width="330" height="56" rx="8"/><text class="et6" x="24" y="28">1 DNS</text><text class="es6" x="24" y="48">gamepage.gobirudo.online → IP do EDGE</text>
+<rect class="eb6" x="10" y="100" width="150" height="80" rx="8"/><text class="et6" x="24" y="132">Navegador</text><text class="es6" x="24" y="154">gamepage...</text>
+<rect class="eb6" x="235" y="100" width="270" height="90" rx="8"/><text class="et6" x="249" y="126">2 SRV-EDGE · Nginx</text><text class="es6" x="249" y="148">TLS (cadeado) · headers</text><text class="es6" x="249" y="168">login Entra nas rotas marcadas</text>
+<rect class="eb6" x="585" y="100" width="150" height="80" rx="8"/><text class="et6" x="599" y="132">3 Apache</text><text class="es6" x="599" y="154">ServerName</text>
+<rect class="eb6" x="800" y="100" width="150" height="80" rx="8"/><text class="et6" x="814" y="132">4 MariaDB</text><text class="es6" x="814" y="154">banco do app</text>
+<line class="ea6" x1="85" y1="98" x2="85" y2="66"/><line class="ea6" x1="160" y1="140" x2="231" y2="140"/><line class="ea6" x1="505" y1="140" x2="581" y2="140"/><line class="ea6" x1="735" y1="140" x2="796" y2="140"/>
+<text class="es6" x="197" y="128" text-anchor="middle">443</text><text class="es6" x="543" y="128" text-anchor="middle">80</text><text class="es6" x="767" y="128" text-anchor="middle">3306</text>
 </svg></div>
 <details class="aula"><summary>DNS, TLS e proxy reverso em linguagem humana</summary><div>
 <p><b>DNS</b> é a lista telefônica: o registro <b>A</b> diz "gamepage.gobirudo.online fica no IP X". O <b>TTL</b> é por quanto tempo os outros podem guardar a resposta em cache (300 = 5 min; baixo ajuda quando você está mudando coisas).</p>
@@ -2683,7 +2689,8 @@ gunzip -c /tmp/db_games.sql.gz | sudo mariadb db_games</code></pre></div>
 
 <article class="etapa" id="e6-2" data-m="Painel do domínio">
 <h3>Etapa 6.2 · DNS: os 4 nomes apontando para o EDGE</h3>
-<p>No painel do registrador do <code>gobirudo.online</code>, crie (ou altere) 4 registros <b>A</b> com o <b>IP público do SRV-EDGE</b> e TTL 300: <code>gamepage</code>, <code>financeiro</code>, <code>dev-gamepage</code>, <code>dev-financeiro</code>.</p>
+<p>No painel de DNS do <code>gobirudo.online</code>, crie (ou altere) 4 registros <b>A</b> com o <b>IP público do SRV-EDGE</b> e TTL 300: <code>gamepage</code>, <code>financeiro</code>, <code>dev-gamepage</code>, <code>dev-financeiro</code>.</p>
+<div class="aviso"><b>Onde fica o DNS hoje:</b> desde a <a href="#ex3-13">X3.13</a> os nameservers do <code>gobirudo.online</code> estão no <b>Cloudflare</b>. Então os registros se criam em <b>dash.cloudflare.com → gobirudo.online → DNS → Records → + Add record</b> (Type A, Name <code>gamepage</code>, IPv4 do EDGE), sempre com a nuvem <b>cinza (DNS only)</b>. Nuvem laranja põe o Cloudflare no meio: o certbot e o Nginx do EDGE deixam de ver o visitante direto. Não fez a X3.13? Use o painel do registrador (Hostinger), igual.</div>
 <div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>for n in gamepage financeiro dev-gamepage dev-financeiro; do echo -n "$n -&gt; "; dig +short $n.gobirudo.online; done
 dig +short @1.1.1.1 gamepage.gobirudo.online</code></pre>
 <div class="ler"><b>Como ler:</b> cada nome deve mostrar o IP do EDGE. O segundo comando pergunta direto a um servidor público (Cloudflare) e ignora o cache da sua rede. Vazio = registro não criado ou ainda propagando. <b>Só siga quando os 4 aparecerem</b>: o certbot da próxima etapa pede certificado para todos.</div></div>
@@ -3202,7 +3209,7 @@ git status</code></pre>
 <article class="etapa" id="e6-7" data-m="SRV-MGMT">
 <h3>Etapa 6.7 · (Opcional) Painel de visitas: stats.gobirudo.online</h3>
 <div class="porque"><b>Opcional, pode pular.</b> Não faz parte do núcleo do lab. É um painel (GoAccess) que conta as visitas de cada site a partir do log do Nginx e abre em <code>stats.gobirudo.online</code>, atrás do login Microsoft. Faça <b>depois da Parte 9</b> (precisa do Entra), e só se quiser o extra.</div>
-<p><b>6.7.1 DNS primeiro.</b> O Nginx pede certificado para <code>stats</code> assim que o site entra na lista: se o nome não existir no DNS, o certbot falha com <code>NXDOMAIN</code>. No painel do registrador, crie o registro <b>A</b> <code>stats</code> com o IP público do SRV-EDGE (TTL 300) e confira:</p>
+<p><b>6.7.1 DNS primeiro.</b> O Nginx pede certificado para <code>stats</code> assim que o site entra na lista: se o nome não existir no DNS, o certbot falha com <code>NXDOMAIN</code>. No painel de DNS (Cloudflare, nuvem cinza), crie o registro <b>A</b> <code>stats</code> com o IP público do SRV-EDGE (TTL 300) e confira:</p>
 <div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>dig +short stats.gobirudo.online</code></pre>
 <div class="ler"><b>Deve aparecer:</b> o IP do EDGE. Vazio = ainda não propagou: espere.</div></div>
 <p><b>6.7.2 A role.</b> Crie os 3 arquivos abaixo; a caixa do primeiro (tasks) também liga a role no play do EDGE e acrescenta o site <code>stats</code> na lista <code>sites</code>.</p>
@@ -3500,7 +3507,7 @@ ssh labadmin@SRV-EDGE "sudo /usr/local/bin/painel-visitas.sh; ls /var/www/stats"
 curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" https://stats.gobirudo.online/</code></pre>
 <div class="ler"><b>Deve aparecer:</b> <code>failed=0</code>; no <code>ls</code>, o <code>index.html</code> e um HTML por site; e o curl dando <code>302</code> para <code>login.microsoftonline.com</code> (o painel está protegido). Visitas aparecem depois que alguém acessa os sites; o painel se atualiza a cada 10 min.</div></div>
 <div class="pau">
-<div class="t real"><p class="s">certbot: NXDOMAIN para stats.gobirudo.online</p><p><b>Causa:</b> o registro A <code>stats</code> não existe (a 6.7.1 foi pulada).</p><pre><code>dig stats.gobirudo.online</code></pre><p>Crie o A no registrador, espere responder e rode o deploy do EDGE de novo.</p></div>
+<div class="t real"><p class="s">certbot: NXDOMAIN para stats.gobirudo.online</p><p><b>Causa:</b> o registro A <code>stats</code> não existe (a 6.7.1 foi pulada).</p><pre><code>dig stats.gobirudo.online</code></pre><p>Crie o A no painel de DNS, espere responder e rode o deploy do EDGE de novo.</p></div>
 <div class="t"><p class="s">stats abre sem pedir login</p><p><b>Causa:</b> a linha do <code>stats</code> está sem <code>entra: true</code>. O painel mostra IPs de visitantes: não deixe público.</p><pre><code>grep -n "nome: stats" inventories/group_vars/all/vars.yml</code></pre></div>
 <div class="t"><p class="s">502 no stats</p><p><b>Causa:</b> o servidor local do painel (127.0.0.1:8090) não existe: a role goaccess não rodou, ou o login (Parte 9) ainda não foi feito.</p><pre><code>ssh labadmin@SRV-EDGE "ss -tlnp | grep 8090"</code></pre></div>
 </div>
@@ -4404,11 +4411,18 @@ curl -s -o /dev/null -w "%{http_code}\n" https://dev-financeiro.gobirudo.online/
 
 <article class="etapa" id="e10-1" data-m="Leitura">
 <h3>Etapa 10.1 · A estratégia em uma tela</h3>
-<details class="aula arq"><summary>Arquivo completo: ansible/roles/backup/tasks/main.yml (113 linhas)</summary><div><pre><code>---
+<details class="aula arq"><summary>Arquivo completo: ansible/roles/backup/tasks/main.yml (138 linhas)</summary><div><pre><code>---
 # =====================================================
 # role backup - SRV-APP e SRV-DB (so producao)
 # Dump dos bancos + uploads -&gt; Azure Blob via Managed Identity
 # Sem senha nem chave no disco: az login --identity
+#
+# Trilha LOCAL (Hyper-V, sem Azure): no group_vars/all/vars.yml
+#   backup_blob: false
+#   -&gt; nao instala o az e nao sobe para o Blob; em vez disso copia os
+#      arquivos para /home/&lt;backup_copia_dono&gt;/backups-copia, de onde a
+#      Tarefa Agendada do Windows busca por scp (Etapa L.7 do guia)
+# Sem a variavel = true (Azure, como sempre foi)
 # =====================================================
 
 # 1) Pasta local (so root le)
@@ -4422,6 +4436,7 @@ curl -s -o /dev/null -w "%{http_code}\n" https://dev-financeiro.gobirudo.online/
 
 # 2) Pre-requisitos do repositorio da Microsoft
 - name: Instalar dependencias basicas
+  when: backup_blob | default(true) | bool
   ansible.builtin.apt:
     name:
       - ca-certificates
@@ -4434,6 +4449,7 @@ curl -s -o /dev/null -w "%{http_code}\n" https://dev-financeiro.gobirudo.online/
 
 # 3) Azure CLI do repositorio oficial (creates = so 1 vez)
 - name: Chave e repositorio oficial do Azure CLI
+  when: backup_blob | default(true) | bool
   ansible.builtin.shell:
     executable: /bin/bash
     cmd: |
@@ -4452,6 +4468,13 @@ curl -s -o /dev/null -w "%{http_code}\n" https://dev-financeiro.gobirudo.online/
       REPO
       apt-get update -y &amp;&amp; apt-get install -y azure-cli
     creates: /usr/bin/az
+
+# 3b) Trilha LOCAL: rsync para a copia que o Windows busca
+- name: Instalar rsync (trilha LOCAL)
+  ansible.builtin.apt:
+    name: rsync
+    state: present
+  when: not (backup_blob | default(true) | bool)
 
 # 4) O script (nome do storage vem do vars.yml)
 - name: Script de backup para Azure Blob
@@ -4495,6 +4518,7 @@ curl -s -o /dev/null -w "%{http_code}\n" https://dev-financeiro.gobirudo.online/
       REMOVIDOS=$(find &quot;$PASTA&quot; -type f -mtime +&quot;$DIAS_LOCAL&quot; -print -delete | wc -l)
       echo &quot;  [INFO] Retencao local (${DIAS_LOCAL}d): ${REMOVIDOS} arquivo(s) removido(s)&quot;
 
+      {% if backup_blob | default(true) | bool %}
       az login --identity --only-show-errors &gt;/dev/null
       az storage blob upload-batch \
         --account-name &quot;$STORAGE_ACCOUNT&quot; \
@@ -4506,6 +4530,14 @@ curl -s -o /dev/null -w "%{http_code}\n" https://dev-financeiro.gobirudo.online/
         --only-show-errors &gt;/dev/null
 
       echo &quot;  [OK] BLOB -&gt; $STORAGE_ACCOUNT/$CONTAINER/$MAQUINA&quot;
+      {% else %}
+      # Trilha LOCAL: copia para a pasta do usuario comum (o scp do Windows le dali)
+      COPIA=&quot;/home/{{ backup_copia_dono | default(&#x27;labadmin&#x27;) }}/backups-copia&quot;
+      install -d -m 0700 -o &quot;{{ backup_copia_dono | default(&#x27;labadmin&#x27;) }}&quot; &quot;$COPIA&quot;
+      rsync -a --delete &quot;$PASTA&quot;/ &quot;$COPIA&quot;/
+      chown -R &quot;{{ backup_copia_dono | default(&#x27;labadmin&#x27;) }}:&quot; &quot;$COPIA&quot;
+      echo &quot;  [OK] COPIA -&gt; $COPIA (o Windows busca as 23h30)&quot;
+      {% endif %}
       echo &quot;[$(date &#x27;+%Y-%m-%d %H:%M:%S&#x27;)] BACKUP FINALIZADO&quot;
       echo &quot;==========================================&quot;
 
@@ -4524,6 +4556,13 @@ cat &gt; ~/devops-lab-azure/ansible/roles/backup/tasks/main.yml &lt;&lt;&#x27;EO
 # role backup - SRV-APP e SRV-DB (so producao)
 # Dump dos bancos + uploads -&gt; Azure Blob via Managed Identity
 # Sem senha nem chave no disco: az login --identity
+#
+# Trilha LOCAL (Hyper-V, sem Azure): no group_vars/all/vars.yml
+#   backup_blob: false
+#   -&gt; nao instala o az e nao sobe para o Blob; em vez disso copia os
+#      arquivos para /home/&lt;backup_copia_dono&gt;/backups-copia, de onde a
+#      Tarefa Agendada do Windows busca por scp (Etapa L.7 do guia)
+# Sem a variavel = true (Azure, como sempre foi)
 # =====================================================
 
 # 1) Pasta local (so root le)
@@ -4537,6 +4576,7 @@ cat &gt; ~/devops-lab-azure/ansible/roles/backup/tasks/main.yml &lt;&lt;&#x27;EO
 
 # 2) Pre-requisitos do repositorio da Microsoft
 - name: Instalar dependencias basicas
+  when: backup_blob | default(true) | bool
   ansible.builtin.apt:
     name:
       - ca-certificates
@@ -4549,6 +4589,7 @@ cat &gt; ~/devops-lab-azure/ansible/roles/backup/tasks/main.yml &lt;&lt;&#x27;EO
 
 # 3) Azure CLI do repositorio oficial (creates = so 1 vez)
 - name: Chave e repositorio oficial do Azure CLI
+  when: backup_blob | default(true) | bool
   ansible.builtin.shell:
     executable: /bin/bash
     cmd: |
@@ -4567,6 +4608,13 @@ cat &gt; ~/devops-lab-azure/ansible/roles/backup/tasks/main.yml &lt;&lt;&#x27;EO
       REPO
       apt-get update -y &amp;&amp; apt-get install -y azure-cli
     creates: /usr/bin/az
+
+# 3b) Trilha LOCAL: rsync para a copia que o Windows busca
+- name: Instalar rsync (trilha LOCAL)
+  ansible.builtin.apt:
+    name: rsync
+    state: present
+  when: not (backup_blob | default(true) | bool)
 
 # 4) O script (nome do storage vem do vars.yml)
 - name: Script de backup para Azure Blob
@@ -4610,6 +4658,7 @@ cat &gt; ~/devops-lab-azure/ansible/roles/backup/tasks/main.yml &lt;&lt;&#x27;EO
       REMOVIDOS=$(find &quot;$PASTA&quot; -type f -mtime +&quot;$DIAS_LOCAL&quot; -print -delete | wc -l)
       echo &quot;  [INFO] Retencao local (${DIAS_LOCAL}d): ${REMOVIDOS} arquivo(s) removido(s)&quot;
 
+      {% if backup_blob | default(true) | bool %}
       az login --identity --only-show-errors &gt;/dev/null
       az storage blob upload-batch \
         --account-name &quot;$STORAGE_ACCOUNT&quot; \
@@ -4621,6 +4670,14 @@ cat &gt; ~/devops-lab-azure/ansible/roles/backup/tasks/main.yml &lt;&lt;&#x27;EO
         --only-show-errors &gt;/dev/null
 
       echo &quot;  [OK] BLOB -&gt; $STORAGE_ACCOUNT/$CONTAINER/$MAQUINA&quot;
+      {% else %}
+      # Trilha LOCAL: copia para a pasta do usuario comum (o scp do Windows le dali)
+      COPIA=&quot;/home/{{ backup_copia_dono | default(&#x27;labadmin&#x27;) }}/backups-copia&quot;
+      install -d -m 0700 -o &quot;{{ backup_copia_dono | default(&#x27;labadmin&#x27;) }}&quot; &quot;$COPIA&quot;
+      rsync -a --delete &quot;$PASTA&quot;/ &quot;$COPIA&quot;/
+      chown -R &quot;{{ backup_copia_dono | default(&#x27;labadmin&#x27;) }}:&quot; &quot;$COPIA&quot;
+      echo &quot;  [OK] COPIA -&gt; $COPIA (o Windows busca as 23h30)&quot;
+      {% endif %}
       echo &quot;[$(date &#x27;+%Y-%m-%d %H:%M:%S&#x27;)] BACKUP FINALIZADO&quot;
       echo &quot;==========================================&quot;
 
@@ -5363,7 +5420,7 @@ sozinhos.</p>
 <h3>Etapa 13.1 · Conferência final do núcleo</h3>
 <div class="cmd"><div class="lab">SRV-MGMT, em ~/devops-lab-azure/ansible</div><pre><code>ansible prd,dev -m ping
 ansible-playbook playbooks/site.yml --limit 'prd,dev' --check
-for s in dashgamer financas dev-gamepage dev-financeiro; do curl -s -o /dev/null -w "$s %{http_code}\n" https://$s.gobirudo.online/; done</code></pre>
+for s in gamepage financeiro dev-gamepage dev-financeiro; do curl -s -o /dev/null -w "$s %{http_code}\n" https://$s.gobirudo.online/; done</code></pre>
 <div class="ler"><b>Deve aparecer:</b> <code>pong</code> em todas, o check com <code>changed=0</code> (ou quase) e <code>200</code> nos 4 sites.</div></div>
 <table class="stack"><thead><tr><th>Item</th><th>Como saber que está ok</th><th>Ok?</th></tr></thead><tbody>
 <tr><td>Rede fechada</td><td>Portal → Virtual machines: só SRV-MGMT e SRV-EDGE com IP público</td><td></td></tr>
@@ -5384,8 +5441,10 @@ for s in dashgamer financas dev-gamepage dev-financeiro; do curl -s -o /dev/null
 <tr><td>App <code>gobirudo-login</code> no Entra e o usuário admin</td><td><b>Ficam</b></td><td>O tenant não vai junto com os RGs</td></tr>
 <tr><td>Registros DNS</td><td>Ficam (atualize o IP do EDGE se mudar)</td><td>Use PIP Static para não mudar</td></tr>
 <tr><td>Senha do cofre</td><td><b>No gerenciador de senhas</b></td><td>Sem ela o vault não abre nunca mais</td></tr>
+<tr><td>Este blueprint (blueprint.gobirudo.online mora no SRV-EDGE!)</td><td><b>Baixar antes</b></td><td>Botão <b>⬇ Baixar</b> no topo (PT e EN)</td></tr>
 <tr><td>RG-001, RG-002, RG-004 (e 003/005 se tiver)</td><td>Apagar</td><td>Resource groups → RG → <b>Delete resource group</b> → digite o nome</td></tr>
 </tbody></table>
+<div class="aviso"><b>Vai para OUTRA trial (assinatura ou tenant novo)?</b> Aí nada do Azure "fica": RG-006, o app <code>gobirudo-login</code>, o usuário <code>juan.admin</code> e o tenant somem com a assinatura antiga. Antes de apagar: (1) baixe para o PC o dump mais novo de <code>SRV-DB/</code> (<code>db_games_*</code> e <code>db_financas_*</code>) e o <code>uploads_*.tar.gz</code> de <code>SRV-APP/</code>: eles viram a pasta <code>migracao/</code> da <a href="#e2-2">2.2</a> no lab novo; (2) anote que no lab novo mudam <code>entra_tenant_id</code>, <code>entra_client_id</code>, o client secret e o <code>storage_account</code> (se o nome não estiver livre). O repo e a senha do cofre continuam valendo.</div>
 <div class="porque"><b>Antes de apagar, confira três coisas:</b> (1) o arquivo de hoje está no Blob e no PC; (2) <code>git status</code> limpo no MGMT e tudo pushado; (3) você sabe a senha do cofre. Só então apague.</div>
 </article>
 
@@ -6176,7 +6235,7 @@ env | grep DB_DRIVER</code></pre>
 <h3>Etapa X3.12 · Destruir e refazer do zero</h3>
 <p><b>Resource groups</b> → <code>RG-PROD</code> → <b>Delete resource group</b> → digite <code>RG-PROD</code> → Delete. Some tudo junto: Web App, plano, servidor e banco. As VMs não são afetadas.</p>
 <p><b>Refazer numa região só:</b> o banco free antigo precisa estar <b>apagado</b> antes (apagar o RG resolve), senão a oferta Free não aparece de novo. Use a região onde o F1 funcionou.</p>
-<p><b>Refazer:</b> X3.1 → X3.2 → X3.3 → X3.4 (só o script e o download) → X3.5 → X3.6 → X3.7 → X3.8 → X3.9. Anote o tempo total: é o seu RTO do PaaS.</p>
+<p><b>Refazer:</b> X3.1 → X3.2 → X3.3 → X3.4 (só o script e o download) → X3.5 → X3.6 → X3.7 → X3.8 → X3.9 → X3.13 (só o passo 3, trocar a ORIGEM) → X3.14. Anote o tempo total: é o seu RTO do PaaS.</p>
 <div class="porque"><b>Por que dá para apagar sem medo:</b> o código e os scripts estão no Git, e os dados saem de novo das VMs pela X3.4. Quando as VMs não existirem mais, guarde um <code>dados-azure.sql</code> recente no PC: ele é o seu backup para recriar o banco.</div>
 <div class="pau">
 <div class="t"><p class="s">O nome do servidor ou do Web App "já está em uso" logo depois de apagar</p><p>O Azure demora alguns minutos para liberar nomes globais. Espere 10 minutos ou use outro nome (e troque no ⚙ Meu lab).</p></div>
@@ -6207,17 +6266,23 @@ export default {
     const pedido = new Request(url, request);           // mesmo metodo, corpo e cabecalhos
     pedido.headers.set('X-Forwarded-Host', dominio);
     const resp = await fetch(pedido, { redirect: 'manual' });
-    // Se o app mandar redirecionar para o azurewebsites, devolve para o seu dominio
+    // Se o app mandar redirecionar PARA o azurewebsites, devolve para o seu dominio.
+    // So troca quando o DESTINO e o Azure: um redirect para a Microsoft (login)
+    // leva o endereco de volta dentro do texto e nao pode ser mexido.
     const loc = resp.headers.get('Location');
-    if (loc &amp;&amp; loc.includes(ORIGEM)) {
-      const nova = new Response(resp.body, resp);
-      nova.headers.set('Location', loc.replace(ORIGEM, dominio));
-      return nova;
+    if (loc) {
+      const destino = new URL(loc, url);
+      if (destino.hostname === ORIGEM) {
+        destino.hostname = dominio;
+        const nova = new Response(resp.body, resp);
+        nova.headers.set('Location', destino.toString());
+        return nova;
+      }
     }
     return resp;
   },
 };</code></pre>
-<div class="ler"><b>O que faz:</b> cada visita a <code>dashgamer.gobirudo.online</code> vira uma visita igual ao endereço do Azure. O <code>fetch</code> usa o nome de <code>url</code>, então o App Service recebe o <code>Host</code> que ele conhece. <code>redirect: 'manual'</code> devolve os redirecionamentos do app (ex.: depois do login) para o navegador, e o <code>if</code> corrige os que apontarem para o <code>azurewebsites.net</code>. Os cookies do admin não têm domínio fixo: o navegador guarda no seu domínio.</div></div>
+<div class="ler"><b>O que faz:</b> cada visita a <code>dashgamer.gobirudo.online</code> vira uma visita igual ao endereço do Azure. O <code>fetch</code> usa o nome de <code>url</code>, então o App Service recebe o <code>Host</code> que ele conhece. <code>redirect: 'manual'</code> devolve os redirecionamentos do app (ex.: depois do login) para o navegador, e o <code>if</code> corrige só os que têm o <code>azurewebsites.net</code> como <b>destino</b> (o redirect para a Microsoft na X3.14 leva o endereço de volta no meio do texto e fica intacto). Os cookies do admin não têm domínio fixo: o navegador guarda no seu domínio.</div></div>
 <p><b>4. Ligar o domínio no Worker:</b> Worker <code>dashgamer-proxy</code> → <b>Settings</b> → <b>Domains &amp; Routes</b> → <b>+ Add</b> → <b>Custom domain</b> → <code>dashgamer.gobirudo.online</code> → Add domain. O Cloudflare cria o registro DNS e o certificado sozinho (uns minutos).</p>
 <div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>curl -s https://dashgamer.gobirudo.online/health.php
 curl -sI https://dashgamer.gobirudo.online/admin/ | head -5</code></pre>
@@ -6234,7 +6299,59 @@ curl -sI https://dashgamer.gobirudo.online/admin/ | head -5</code></pre>
 <div class="t"><p class="s">O blueprint ou um site das VMs parou depois da troca de nameservers</p><p><b>Causa:</b> o registro daquele subdomínio não foi importado, ou ficou com nuvem laranja. <b>Diagnóstico:</b> <code>dig +short blueprint.gobirudo.online</code> tem que dar o IP do EDGE. <b>Correção:</b> Cloudflare → DNS → crie ou ajuste o registro A → <b>DNS only</b>.</p></div>
 <div class="t"><p class="s">Login do admin volta para a tela de login</p><p><b>Causa:</b> abriu por <code>http://</code>. <b>Correção:</b> Cloudflare → SSL/TLS → Edge Certificates → <b>Always Use HTTPS</b> = On.</p></div>
 <div class="t"><p class="s">"A DNS record already exists" ao pôr o Custom domain</p><p><b>Causa:</b> sobrou o registro antigo <code>dashgamer</code> (A da VM). <b>Correção:</b> Cloudflare → DNS → apague o registro <code>dashgamer</code> → repita o passo 4.</p></div>
+<div class="t real"><p class="s">Pus em "Rotas" (Adicionar rota) e o domínio não abre</p><p><b>Causa:</b> já aconteceu (18/12). Uma <b>rota</b> só funciona se já existir um registro DNS com nuvem laranja para aquele nome; sem registro, o navegador nem chega ao Cloudflare. <b>Correção:</b> apague a rota e use <b>+ Add → Custom domain</b> (passo 4): ele cria o registro DNS e o certificado sozinho.</p></div>
+<div class="t real"><p class="s">No celular abre, no PC dá "não foi possível encontrar o endereço"</p><p><b>Causa:</b> já aconteceu (18/12). O PC perguntou o nome <b>antes</b> dele existir e guardou a resposta "não existe" (cache negativo). <b>Correção:</b> PowerShell do PC:</p><pre><code>ipconfig /flushdns
+nslookup dashgamer.gobirudo.online 1.1.1.1</code></pre><p>O <code>nslookup</code> pergunta direto ao Cloudflare: se ele responde com IPs e o navegador não abre, feche e abra o navegador (ele tem cache próprio) ou teste numa aba anônima.</p></div>
 <div class="t"><p class="s">Error 1027</p><p>Acabaram os 100.000 pedidos do dia do Worker grátis. Volta sozinho à meia-noite UTC (21h em Brasília).</p></div>
+</div>
+</article>
+
+<article class="etapa" id="ex3-14" data-m="Portal + Entra + Cloud Shell">
+<h3>Etapa X3.14 · Login Microsoft no admin (Easy Auth, de graça)</h3>
+<p><b>O que é:</b> o App Service tem um "porteiro" embutido, o <b>Authentication</b> (apelido: <b>Easy Auth</b>). Ele faz o login no Entra <b>antes</b> do pedido chegar ao PHP, e funciona no plano F1 sem custo. É o mesmo papel do oauth2-proxy do SRV-EDGE (<a href="#e9-6">9.6</a>), só que pronto. O site continua <b>público</b>; só o botão "Entrar com conta Microsoft" do <code>/admin/login.php</code> passa por ele. A senha clássica continua como plano B.</p>
+<table class="stack"><thead><tr><th>Peça</th><th>VMs (Parte 9)</th><th>PaaS (esta etapa)</th></tr></thead><tbody>
+<tr><td>Quem faz o login</td><td>oauth2-proxy no SRV-EDGE</td><td>Easy Auth do App Service</td></tr>
+<tr><td>Rota do login</td><td><code>/admin/entra</code> (Nginx pede o login)</td><td><code>/.auth/login/aad</code> e volta em <code>/admin/entra.php</code></td></tr>
+<tr><td>Cabeçalho com o e-mail</td><td><code>X-Entra-Email</code>, escrito pelo Nginx</td><td><code>X-MS-CLIENT-PRINCIPAL-NAME</code>, escrito pelo App Service</td></tr>
+<tr><td>Por que não dá para falsificar</td><td>Nginx apaga nas outras rotas + PHP confere o IP do EDGE</td><td>O App Service apaga esse cabeçalho de todo pedido que chega de fora</td></tr>
+<tr><td>Liga no código</td><td><code>/etc/gobirudo-games/entra.php</code> (Ansible)</td><td>Variável <code>ENTRA_MODO=easyauth</code></td></tr>
+</tbody></table>
+<div class="aviso"><b>Antes:</b> o código novo (o modo <code>easyauth</code> em <code>lib/auth.php</code>, <code>admin/entra.php</code>, <code>admin/login.php</code> e <code>admin/sair.php</code>) tem que estar no zip publicado. Fez a X3.4 e a X3.8 antes deste código chegar à develop? Refaça as duas depois do <code>git pull</code> (passo 5). E use o código <b>novo</b> do Worker da <a href="#ex3-13">X3.13</a>: o antigo estragava o redirect para a Microsoft.</div>
+<p><b>1. Ligar o Easy Auth:</b> Web App → Settings → <b>Authentication</b> → <b>Add identity provider</b>:</p>
+<ul>
+<li>Identity provider: <b>Microsoft</b> · Tenant type: <b>Workforce configuration (current tenant)</b>.</li>
+<li>App registration type: <b>Create new app registration</b> · Name: <code>gobirudo-dashgamer-paas</code> · Supported account types: <b>Current tenant - Single tenant</b> · Client secret expiration: <b>180 days</b>.</li>
+<li>Additional checks: deixe o padrão (Allow requests only from this application itself).</li>
+<li>App Service authentication settings: <b>Restrict access = Allow unauthenticated access</b> (o site continua aberto) · <b>Token store</b> marcado.</li>
+<li><b>Add</b>.</li>
+</ul>
+<div class="ler"><b>Deve aparecer:</b> na tela Authentication, o provedor <b>Microsoft</b> e "Authentication: Enabled" com "Unauthenticated requests: Allow". Em Environment variables surge sozinha a <code>MICROSOFT_PROVIDER_AUTHENTICATION_SECRET</code> (o client secret do app novo; não mexa nela).</div>
+<p><b>2. Endereço de volta do seu domínio:</b> Entra ID → <b>App registrations</b> → <code>gobirudo-dashgamer-paas</code> → <b>Authentication</b> → em Web, <b>Add URI</b> → <code>https://dashgamer.gobirudo.online/.auth/login/aad/callback</code> → <b>Save</b>. O do <code>azurewebsites.net</code> já veio cadastrado: deixe os dois.</p>
+<p><b>3. Ensinar o Easy Auth a confiar no Worker</b> (o único passo por linha de comando, porque o portal não tem essa opção): ícone <b>&gt;_</b> no topo do portal → Cloud Shell em <b>Bash</b>:</p>
+<div class="cmd"><div class="lab">Cloud Shell (Bash) · troque RG-PROD e gobirudo-dashgamer se os seus forem outros</div><pre><code>az extension add --name authV2 --upgrade --only-show-errors
+az webapp auth update -g RG-PROD -n gobirudo-dashgamer --proxy-convention Standard -o none
+az webapp auth show -g RG-PROD -n gobirudo-dashgamer -o json | grep -A2 forwardProxy</code></pre>
+<div class="ler"><b>O que fez:</b> instalou a extensão que conversa com a config nova de autenticação (authV2) e ligou o <b>forward proxy</b> no modo <b>Standard</b>. <b>Deve aparecer:</b> <code>"forwardProxy": {</code> e, logo abaixo, <code>"convention": "Standard"</code>.</div></div>
+<details class="aula"><summary>Por que o passo 3 existe (Host, X-Forwarded-Host e o Worker)</summary><div>
+<p>O Worker troca o nome do pedido para <code>gobirudo-dashgamer-xxxx.REGIAO-01.azurewebsites.net</code> (senão o F1 dá 404) e avisa o nome original no cabeçalho <code>X-Forwarded-Host: dashgamer.gobirudo.online</code>. Sem o passo 3, o Easy Auth monta o endereço de volta do login com o nome do Azure: você loga e cai no <code>azurewebsites.net</code>, com o cookie do login no domínio errado. Com <b>Standard</b>, ele lê o <code>X-Forwarded-Host</code> e monta <code>https://dashgamer.gobirudo.online/.auth/login/aad/callback</code>, que é o endereço cadastrado no passo 2.</p>
+<p>É a mesma configuração que a Microsoft manda fazer quando o App Service fica atrás do Azure Front Door ou de um Application Gateway. Frase de entrevista: "atrás de proxy reverso, o app precisa confiar no X-Forwarded-Host para montar URLs de retorno; senão o OAuth quebra no redirect".</p>
+</div></details>
+<p><b>4. Ligar o modo no código:</b> Web App → Settings → <b>Environment variables</b> → + Add → Name <code>ENTRA_MODO</code> · Value <code>easyauth</code> → <b>Apply</b> → <b>Confirm</b>.</p>
+<p><b>5. Publicar o código novo:</b> no SRV-MGMT, <code>cd ~/devops-lab-azure &amp;&amp; git switch develop &amp;&amp; git pull</code>, rode de novo o script da <a href="#ex3-4">X3.4</a> (ele só lê as VMs) e publique o <code>dashgamer.zip</code> novo como na <a href="#ex3-8">X3.8</a>. VMs já apagadas? Abra o <code>dashgamer.zip</code> antigo no PC e troque dentro dele os 4 arquivos (<code>lib/auth.php</code>, <code>admin/entra.php</code>, <code>admin/login.php</code>, <code>admin/sair.php</code>) pelos do GitHub (botão Raw → salvar), mantendo a pasta <code>uploads/</code>.</p>
+<p><b>6. Só quem você atribuir entra:</b> Entra ID → <b>Enterprise applications</b> → <code>gobirudo-dashgamer-paas</code> → Properties → <b>Assignment required? = Yes</b> → Save → <b>Users and groups</b> → Add user/group → <code>juan.admin</code> → Assign. (Mesma ideia da <a href="#e9-4">9.4</a>.)</p>
+<p><b>7. Ligar a conta ao usuário do app:</b> entre no admin pelo login clássico → <b>Usuários</b> → no seu usuário, Conta Entra = <code>juan.admin@SEU-TENANT.onmicrosoft.com</code> → Salvar.</p>
+<div class="cmd"><div class="lab">SRV-MGMT (ou PowerShell do PC com curl.exe): conferir o caminho do login</div><pre><code>curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' https://dashgamer.gobirudo.online/.auth/login/aad</code></pre>
+<div class="ler"><b>Como ler:</b> <code>302</code> e um endereço <code>https://login.microsoftonline.com/...</code> que tem, no meio, <code>redirect_uri=https%3A%2F%2Fdashgamer.gobirudo.online%2F.auth%2Flogin%2Faad%2Fcallback</code>. O <code>%3A%2F%2F</code> é o <code>://</code> escrito para caber num link. Se no lugar aparecer <code>azurewebsites.net</code>, o passo 3 não pegou.</div></div>
+<p><b>8. Teste no navegador (aba anônima):</b> <code>https://dashgamer.gobirudo.online/admin/login.php</code> → <b>Entrar com conta Microsoft</b> → login + MFA → você volta em <code>https://dashgamer.gobirudo.online/admin/</code>, logado. Depois clique em <b>Sair</b>: ele sai do admin <b>e</b> do Easy Auth (o próximo clique no botão pede a conta de novo).</p>
+<div class="porque"><b>Por que só no botão e não no site inteiro:</b> o site é a vitrine pública do portfólio; o que precisa de porta é o admin. "Require authentication" no site todo trancaria os visitantes. E a senha clássica fica como plano B se o Entra cair, igual às VMs.</div>
+<div class="pau">
+<div class="t"><p class="s">AADSTS50011: The redirect URI ... does not match</p><p><b>Causa:</b> o endereço de volta que o Entra recebeu não está cadastrado. A mensagem mostra qual foi. Com <code>dashgamer.gobirudo.online</code>: faltou o passo 2. Com <code>azurewebsites.net</code>: faltou o passo 3 (ou o Worker é o antigo).</p></div>
+<div class="t"><p class="s">Loguei e caí no endereço azurewebsites.net</p><p><b>Causa:</b> o forward proxy não está em Standard. Rode de novo os 3 comandos do passo 3 e confira o <code>"convention": "Standard"</code>. Depois, aba anônima nova.</p></div>
+<div class="t"><p class="s">"Login Microsoft indisponível. Use usuário e senha."</p><p><b>Causa:</b> o <code>admin/entra.php</code> não recebeu o e-mail do Easy Auth: <code>ENTRA_MODO</code> faltando ou com erro, ou o Easy Auth não está ligado. <b>Diagnóstico:</b> logado pelo botão, abra <code>https://dashgamer.gobirudo.online/.auth/me</code>: tem que mostrar um JSON com <code>"provider_name":"aad"</code> e o seu <code>user_id</code>. Vazio (<code>[]</code>) = você não está logado no Easy Auth. No Log stream (<a href="#ex3-9">X3.9</a>) procure <code>dashgamer entra: recusado</code>: o <code>modo=</code> tem que ser <code>easyauth</code>.</p></div>
+<div class="t"><p class="s">"Essa conta Microsoft não está ligada a nenhum usuário."</p><p><b>Causa:</b> o e-mail do passo 7 é diferente do que a Microsoft mandou. O <code>/.auth/me</code> mostra o <code>user_id</code> exato (é o UPN): copie igual no Admin → Usuários.</p></div>
+<div class="t"><p class="s">AADSTS50105: user is not assigned to a role for the application</p><p>Esperado para quem não está em Users and groups (passo 6). Atribua o usuário se ele deve entrar.</p></div>
+<div class="t"><p class="s">O site inteiro passou a pedir login da Microsoft</p><p><b>Causa:</b> Restrict access ficou em "Require authentication". <b>Correção:</b> Authentication → <b>Edit</b> (ao lado de Authentication settings) → <b>Allow unauthenticated access</b> → Save.</p></div>
+<div class="t"><p class="s">O botão Microsoft leva para a home (ou 404) em vez do login</p><p><b>Causa:</b> o zip publicado ainda é o antigo (o botão aponta para <code>/admin/entra</code>, rota que só existe nas VMs). <b>Correção:</b> passo 5.</p></div>
 </div>
 </article>
 
