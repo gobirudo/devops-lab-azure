@@ -3,6 +3,12 @@
 Daqui sai a pagina `docs/blueprint/index.html` (PT) e `docs/blueprint/en/index.html` (EN).
 Edite os arquivos desta pasta e rode o build; nunca edite o `index.html` gerado direto.
 
+## Versao (regra)
+
+A versao aparece no topo (PT e EN), no titulo da aba e no nome do arquivo do botao Baixar. Ela mora no arquivo `VERSION`.
+**Todo PR que muda o blueprint sobe a versao**: 13.1 -> 13.2 -> 13.3 ... (`echo 13.2 > VERSION` e `./build.sh`).
+Assim da para saber, olhando o site, se a publicacao no EDGE pegou mesmo.
+
 ## Gerar a pagina
 
 ```bash
