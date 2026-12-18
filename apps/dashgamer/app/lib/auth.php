@@ -108,6 +108,14 @@ function validarCsrf(): void
 function ipCliente(): string
 {
     $ip = $_SERVER['REMOTE_ADDR'] ?? '0.0.0.0';
+    // App Service (PaaS): o balanceador da Azure fica na frente e poe o IP real
+    // do visitante no FIM do X-Forwarded-For, as vezes com porta ("1.2.3.4:5678").
+    // Ligado so com CONFIAR_XFF=1 nas Application Settings.
+    if (getenv('CONFIAR_XFF') === '1' && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+        $lista = explode(',', $_SERVER['HTTP_X_FORWARDED_FOR']);
+        $real  = preg_replace('/:\d+$/', '', trim(end($lista)));
+        if (filter_var($real, FILTER_VALIDATE_IP)) return $real;
+    }
     // Só confia no cabeçalho se a requisição veio do nosso Nginx
     $proxy = configEntra()['edge_ip'] ?: PROXY_CONFIAVEL;
     if ($ip === $proxy && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
@@ -120,8 +128,8 @@ function ipCliente(): string
 
 function loginBloqueado(PDO $pdo, string $ip): bool
 {
-    $stmt = $pdo->prepare('SELECT COUNT(*) FROM login_tentativas WHERE ip = ? AND criado_em > NOW() - INTERVAL ? MINUTE');
-    $stmt->execute([$ip, JANELA_MINUTOS]);
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM login_tentativas WHERE ip = ? AND criado_em > ' . sqlMinutosAtras($pdo, JANELA_MINUTOS));
+    $stmt->execute([$ip]);
     return (int) $stmt->fetchColumn() >= MAX_TENTATIVAS;
 }
 
@@ -132,5 +140,5 @@ function registrarFalha(PDO $pdo, string $ip): void
 
 function limparFalhas(PDO $pdo, string $ip): void
 {
-    $pdo->prepare('DELETE FROM login_tentativas WHERE ip = ? OR criado_em < NOW() - INTERVAL 1 DAY')->execute([$ip]);
+    $pdo->prepare('DELETE FROM login_tentativas WHERE ip = ? OR criado_em < ' . sqlMinutosAtras($pdo, 24 * 60))->execute([$ip]);
 }
