@@ -257,4 +257,11 @@ D = {
 "d:FROM": dict(d="Base image yours starts from."),
 "d:RUN": dict(d="Command executed while building the image (install extensions, create folders)."),
 "d:COPY": dict(d="Copies files from the PC into the image."),
+"php": dict(d="Runs PHP from the command line (outside Apache).",f={"-m":"lists the installed modules (extensions)","-v":"shows the version","-l":"checks a file's syntax without running it"},e="php: command not found = the php-cli package is missing."),
+"env": dict(d="Shows the environment variables of the current process.",a="The list of notes the system hands to every program."),
+"CREATE USER": dict(n="CREATE USER (T-SQL)",d="Creates a user. With WITH PASSWORD on Azure SQL, it becomes a contained user: it exists only inside this database.",e="Password validation failed = weak password (8+ characters, 3 of the 4 kinds)."),
+"ALTER ROLE": dict(n="ALTER ROLE (T-SQL)",d="Adds (or removes) a user to a database role.",f={"db_datareader":"can read every table","db_datawriter":"can insert, update and delete rows","db_owner":"can do anything in the database (do not give it to the app)","ADD":"adds the member","DROP":"removes the member"}),
+"ALTER USER": dict(n="ALTER USER (T-SQL)",d="Changes an existing user (e.g. changing the password)."),
+"SELECT": dict(n="SELECT (SQL)",d="Query: reads rows from one or more tables.",f={"FROM":"from which table","WHERE":"filter","COUNT(*)":"counts the rows"}),
+"DELETE": dict(n="DELETE (SQL)",d="Deletes rows from a table. Without WHERE, it deletes all of them.",e="Forgot the WHERE = empty table. Read before Run."),
 }

@@ -1,0 +1,322 @@
+<section class="parte opt" id="px3" data-n="Extra 3" data-s="PaaS">
+<h2>Opcional: modernização PaaS gratuita (App Service + Azure SQL)</h2>
+<p class="lead">O mesmo Dashboard Gamer sai das 3 VMs e vai para serviços gerenciados que ficam de graça para sempre: App Service F1 no lugar do EDGE e do APP, e Azure SQL Database Free no lugar do MariaDB. As VMs não mudam nada. É um case de evolução de arquitetura (IaaS → PaaS) e de FinOps.</p>
+<div class="porque"><p><strong>Para que serve:</strong> mostrar que você sabe
+<strong>quando não usar VM</strong>. Três VMs ligadas custam dinheiro e
+dão trabalho: patch, SSH, Nginx, certificado, backup. No PaaS, a
+Microsoft cuida do sistema operacional, do HTTPS e do banco. Você entrega
+só o código e as configurações.</p>
+<p><strong>Por que assim:</strong> o App Service F1 e a oferta Free do
+Azure SQL não cobram nada dentro dos limites. O banco <b>pausa
+sozinho</b> quando ninguém usa e para no fim da cota do mês em vez de
+cobrar. O código é o mesmo das VMs: um só arquivo
+(<code>lib/conexao.php</code>) decide qual banco usar, lendo uma variável
+de ambiente.</p>
+</div><div class="scroll"><table class="stack">
+<thead><tr><th>Peça</th><th>Antes (IaaS, Partes 1 a 10)</th><th>Depois (PaaS, esta Extra)</th></tr></thead>
+<tbody>
+<tr><td>Borda e HTTPS</td><td>SRV-EDGE: Nginx + Let's Encrypt</td><td>App Service: HTTPS pronto em <code>*.azurewebsites.net</code></td></tr>
+<tr><td>App</td><td>SRV-APP: Apache + PHP-FPM 8.3</td><td>App Service Linux, PHP 8.3, plano <b>F1 (Free)</b></td></tr>
+<tr><td>Banco</td><td>SRV-DB: MariaDB 10.11</td><td>Azure SQL Database <b>Free</b> (serverless, pausa sozinho)</td></tr>
+<tr><td>Senha do banco</td><td>Ansible Vault → <code>/etc/gobirudo-games/db.php</code></td><td>Application Settings (variáveis de ambiente)</td></tr>
+<tr><td>Deploy</td><td>Jenkins + Ansible</td><td>Zip pelo portal (Deployment Center)</td></tr>
+<tr><td>Patch do sistema</td><td>Você (apt, role common)</td><td>Microsoft</td></tr>
+<tr><td>Custo</td><td>3 VMs ligadas</td><td>US$ 0,00 dentro dos limites</td></tr>
+</tbody></table></div>
+<div class="aviso"><b>Antes de começar:</b> o código desta Extra precisa estar na <code>develop</code> (pasta <code>apps/dashgamer/sql-azure/</code> e o <code>conexao.php</code> novo). Tudo do Azure aqui é <b>pelo portal</b>. Comandos, só no SRV-MGMT. Os nomes abaixo (RG, servidor, banco, Web App) são os do lab: se você usou outros, ponha os seus no <b>⚙ Meu lab</b>.</div>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Recurso</th><th>Nome no lab</th><th>Onde aparece</th></tr></thead>
+<tbody>
+<tr><td>Resource group</td><td><code>RG-PROD</code></td><td>X3.1</td></tr>
+<tr><td>Servidor SQL (lógico)</td><td><code>sqlsrvprodapp</code></td><td>X3.2</td></tr>
+<tr><td>Banco</td><td><code>free-sql-db-6206065</code></td><td>X3.2</td></tr>
+<tr><td>Web App</td><td><code>gobirudo-dashgamer</code></td><td>X3.6</td></tr>
+<tr><td>Plano do App Service</td><td><code>ASP-PROD-F1</code></td><td>X3.6</td></tr>
+<tr><td>Região (tudo igual)</td><td><b>Central US</b></td><td>X3.1 a X3.6</td></tr>
+</tbody></table></div>
+
+<article class="etapa" id="ex3-0" data-m="Leitura">
+<h3>Etapa X3.0 · O que mudou no código (e por quê)</h3>
+<p>Você não precisa editar nada: o código já está no repo. Esta etapa é para você saber explicar a migração na entrevista.</p>
+<table class="stack"><thead><tr><th>Arquivo</th><th>Mudança</th></tr></thead><tbody>
+<tr><td><code>app/lib/conexao.php</code></td><td>Com <code>DB_DRIVER=sqlsrv</code>, conecta no Azure SQL com <code>pdo_sqlsrv</code> e lê <code>DB_HOST</code>, <code>DB_NAME</code>, <code>DB_USER</code> e <code>DB_PASS</code> das variáveis de ambiente. Sem essa variável, faz como antes: MariaDB, lendo o <code>/etc/gobirudo-games/db.php</code>. Tenta conectar 4 vezes, com 5 s entre as tentativas, para aguentar o banco acordando.</td></tr>
+<tr><td>Queries do admin e das cartas</td><td>Reescritas num SQL que roda nos dois bancos (tabela abaixo).</td></tr>
+<tr><td><code>app/lib/capas.php</code></td><td>Pasta das capas vem de <code>UPLOADS_DIR</code>. No App Service: <code>/home/site/wwwroot/uploads</code>.</td></tr>
+<tr><td><code>app/lib/auth.php</code></td><td>Com <code>CONFIAR_XFF=1</code>, pega o IP real do visitante no fim do <code>X-Forwarded-For</code>.</td></tr>
+<tr><td><code>app/health.php</code></td><td>Mostra <code>"banco": "sqlsrv"</code> ou <code>"mysql"</code>.</td></tr>
+<tr><td><code>sql-azure/</code></td><td>Os scripts 001 a 008 convertidos para T-SQL. A pasta <code>sql/</code> (MariaDB) continua igual.</td></tr>
+<tr><td><code>sql-azure/tools/</code></td><td><code>exportar_dados.php</code> (dados do MariaDB em T-SQL) e <code>preparar_migracao.sh</code> (junta dados, capas e o zip do deploy).</td></tr>
+</tbody></table>
+<details class="aula"><summary>MariaDB x SQL Server: o que muda na escrita do SQL</summary><div>
+<p>Os dois falam SQL, mas cada um tem o seu "sotaque". O do SQL Server se chama <b>T-SQL</b>.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>MariaDB</th><th>SQL Server (T-SQL)</th></tr></thead><tbody>
+<tr><td><code>CREATE TABLE IF NOT EXISTS</code></td><td><code>IF OBJECT_ID(N'dbo.jogos', N'U') IS NULL CREATE TABLE ...</code></td></tr>
+<tr><td><code>INT UNSIGNED AUTO_INCREMENT</code></td><td><code>INT IDENTITY(1,1)</code> (não existe UNSIGNED)</td></tr>
+<tr><td><code>VARCHAR</code> e <code>TEXT</code> em utf8mb4</td><td><code>NVARCHAR</code> e <code>NVARCHAR(MAX)</code>, textos com <code>N'...'</code></td></tr>
+<tr><td><code>ENUM('zerado','jogando',...)</code></td><td><code>NVARCHAR</code> + <code>CHECK (status IN (...))</code></td></tr>
+<tr><td><code>ON UPDATE CURRENT_TIMESTAMP</code></td><td>Trigger <code>trg_jogos_atualizado</code></td></tr>
+<tr><td><code>ADD COLUMN IF NOT EXISTS</code></td><td><code>IF COL_LENGTH(...) IS NULL ALTER TABLE ... ADD</code></td></tr>
+<tr><td><code>INSERT IGNORE</code></td><td><code>IF NOT EXISTS (...) INSERT</code></td></tr>
+<tr><td><code>ON DUPLICATE KEY UPDATE</code></td><td>Primeiro <code>SELECT COUNT</code>, depois <code>UPDATE</code> ou <code>INSERT</code></td></tr>
+<tr><td><code>NOW() - INTERVAL 15 MINUTE</code></td><td><code>DATEADD(MINUTE, -15, CURRENT_TIMESTAMP)</code></td></tr>
+<tr><td><code>SUM(imagem IS NOT NULL)</code></td><td><code>SUM(CASE WHEN imagem IS NOT NULL THEN 1 ELSE 0 END)</code></td></tr>
+</tbody></table></div>
+<p><b>Pegadinha 1:</b> o SQL Server lê o arquivo inteiro antes de rodar. Se o arquivo cria uma coluna e, logo depois, faz <code>UPDATE</code> nela, ele reclama "Invalid column name": no momento da leitura, a coluna ainda não existia. Por isso esses comandos vão dentro de <code>EXEC(N'...')</code>, que só é lido na hora de rodar.</p>
+<p><b>Pegadinha 2:</b> no SQL Server, um <code>UNIQUE</code> comum aceita <b>um</b> NULL só. O MariaDB aceita vários. A coluna <code>email_entra</code> fica NULL em todo usuário sem conta Microsoft. Por isso o índice é <b>filtrado</b>: <code>WHERE email_entra IS NOT NULL</code>.</p>
+<p><b>Horários:</b> no Azure SQL tudo fica em <b>UTC</b> (3 h a mais que Brasília).</p>
+</div></details>
+<details class="aula"><summary>IaaS, PaaS e SaaS em uma imagem</summary><div>
+<p><b>IaaS</b> (Partes 1 a 10): você aluga o terreno e a casa vazia (a VM) e cuida de tudo dentro: sistema, Nginx, PHP, MariaDB, patch. <b>PaaS</b> (esta Extra): você aluga um apartamento mobiliado. Leva só as suas coisas (o código), e o síndico (a Microsoft) cuida do prédio. <b>SaaS</b>: você só usa o serviço pronto, como o Outlook.</p>
+<p><b>O que você ganha no PaaS:</b> nada de SSH, patch ou certificado. <b>O que você perde:</b> controle. Não dá para instalar o que quiser, o F1 tem limites de CPU e não roda o tempo todo, e o banco dorme. Para um lab ou um portfólio, essa troca vale a pena.</p>
+</div></details>
+</article>
+
+<article class="etapa" id="ex3-1" data-m="Portal">
+<h3>Etapa X3.1 · Resource group RG-PROD</h3>
+<p><b>Resource groups</b> → <b>+ Create</b> → Subscription: a do lab · Resource group: <code>RG-PROD</code> · Region: <b>Central US</b> → <b>Review + create</b> → <b>Create</b>.</p>
+<div class="porque"><b>Por que um RG só para isto:</b> tudo da Extra 3 (banco, servidor, plano e Web App) fica nesta caixa. Para testar de novo do zero, você apaga o RG e some tudo junto, sem encostar nas VMs (RG-001 a RG-006).</div>
+<div class="pau">
+<div class="t"><p class="s">A região Central US não aparece ou dá erro de cota</p><p><b>Causa:</b> algumas assinaturas trial limitam regiões. Use outra (ex.: East US 2), mas use a <b>mesma</b> no banco e no Web App, e troque no ⚙ Meu lab.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="ex3-2" data-m="Portal">
+<h3>Etapa X3.2 · Azure SQL Database com a oferta Free</h3>
+<ol>
+<li><b>SQL databases</b> → <b>+ Create</b>. No banner azul <i>"Want to try Azure SQL Database for free?"</i> clique <b>Apply offer</b>. O resumo da direita deve mostrar <b>Free</b> (custo estimado 0).</li>
+<li><b>Basics:</b> Resource group <code>RG-PROD</code> · Database name: deixe o sugerido (no lab: <code>free-sql-db-6206065</code>) · Server → <b>Create new</b>: nome <code>sqlsrvprodapp</code> (único no mundo), Location <b>Central US</b>, Authentication method <b>Use SQL authentication</b>, Server admin login <code>sqladmin</code> + senha forte → OK.</li>
+<li><b>Behavior when free limit reached:</b> <b>Auto-pause the database until next month</b>. É essa opção que garante US$ 0,00.</li>
+<li><b>Networking:</b> Connectivity method <b>Public endpoint</b> · <b>Allow Azure services and resources to access this server = Yes</b> · <b>Add current client IP address = Yes</b>.</li>
+<li><b>Review + create</b> → <b>Create</b> (uns 3 minutos).</li>
+</ol>
+<div class="ler"><b>Deve aparecer:</b> no Overview do banco, Pricing tier <b>General Purpose - Serverless</b> e o quadro <b>Free amount remaining</b>. Anote a senha do <code>sqladmin</code> no gerenciador de senhas.</div>
+<details class="aula"><summary>Servidor lógico, serverless, vCore-segundo e auto-pause</summary><div>
+<p><b>Servidor lógico</b> (<code>sqlsrvprodapp</code>): não é uma VM. É só o "endereço" e o porteiro: guarda o login de admin e o firewall. O banco mora "dentro" dele.</p>
+<p><b>Serverless:</b> o banco liga quando alguém conecta e <b>pausa sozinho</b> depois de 15 minutos sem uso. Pausado, não gasta CPU.</p>
+<p><b>A cota Free:</b> 100.000 vCore-segundos por mês (1 vCore ligado por 1 segundo = 1 vCore-segundo), 32 GB de dados e 32 GB de backup. Com o mínimo de 0,5 vCore, dá umas 55 horas de banco acordado por mês. Para um portfólio, sobra.</p>
+<p><b>Auto-pause no fim da cota:</b> se a cota acabar, o banco pausa até o mês virar em vez de cobrar. O site fica fora do ar, mas a conta não vem.</p>
+</div></details>
+<details class="aula"><summary>Por que "Allow Azure services" e não rede privada</summary><div>
+<p>No IaaS, o MariaDB só aceitava o SRV-APP pela rede privada (NSG). O App Service <b>F1 não entra em VNet</b> (VNet Integration é só do plano Basic para cima), e os IPs de saída dele são compartilhados e podem mudar. Para ele alcançar o banco, a saída é ligar "Allow Azure services", que libera conexões vindas de dentro do Azure.</p>
+<p><b>O que segura a porta:</b> login com senha forte, TLS obrigatório (<code>Encrypt=yes</code>) e um usuário que só lê e grava dados (X3.5). <b>Em produção de verdade:</b> plano pago com VNet Integration + Private Endpoint e firewall fechado. Ótima pergunta de entrevista.</p>
+</div></details>
+<div class="pau">
+<div class="t"><p class="s">Não aparece o banner "Apply offer"</p><p><b>Causa:</b> a assinatura já usou as bases free disponíveis ou o tipo de assinatura não oferece. <b>Diagnóstico:</b> SQL databases → veja se já existe um banco com "Free" no Pricing tier. Apague um banco free antigo que não usa, ou siga sem a oferta e escolha Serverless com auto-pause (vai cobrar centavos).</p></div>
+<div class="t"><p class="s">"The server name is already in use"</p><p>O nome do servidor é global (vira <code>nome.database.windows.net</code>). Acrescente algo seu (ex.: <code>sqlsrvprodapp-jg</code>) e troque no ⚙ Meu lab.</p></div>
+<div class="t"><p class="s">Escolheu "Continue using database for additional charges" sem querer</p><p>Banco → Settings → <b>Compute + storage</b> → <b>Behavior when free limit reached</b> → Auto-pause → Apply.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="ex3-3" data-m="Portal (Query editor)">
+<h3>Etapa X3.3 · Criar as tabelas (scripts 001 a 008 em T-SQL)</h3>
+<p>Banco <code>free-sql-db-6206065</code> → <b>Query editor (preview)</b> → <b>SQL server authentication</b>: <code>sqladmin</code> + senha → OK.</p>
+<p>Abra cada arquivo no GitHub, em <code>apps/dashgamer/sql-azure/</code>, e use o botão <b>Raw</b> → Ctrl+A → Ctrl+C. Cole no Query editor e clique em <b>Run</b>. Faça <b>um arquivo por vez</b>, nesta ordem:</p>
+<table class="stack"><thead><tr><th>#</th><th>Arquivo</th><th>Deve aparecer em Results / Messages</th></tr></thead><tbody>
+<tr><td>1</td><td><code>001_criar_tabela_jogos.sql</code></td><td>Query succeeded (sem linhas)</td></tr>
+<tr><td>2</td><td><code>002_cartas_iniciais.sql</code></td><td>Query succeeded</td></tr>
+<tr><td>3</td><td><code>003_mais_cartas_e_capas.sql</code></td><td>Query succeeded</td></tr>
+<tr><td>4</td><td><code>004_catalogo_completo.sql</code></td><td><code>total_jogos</code> = 63</td></tr>
+<tr><td>5</td><td><code>005_capas_wikipedia.sql</code></td><td><code>com_capa</code> = 63</td></tr>
+<tr><td>6</td><td><code>006_paginas_e_admin.sql</code></td><td>Contagem por status (wishlist 3, zerado...)</td></tr>
+<tr><td>7</td><td><code>007_jogando_online.sql</code></td><td>Lista dos "jogando", com o PUBG em <code>online</code> = 1</td></tr>
+<tr><td>8</td><td><code>sempre/008_entra.sql</code></td><td>Query succeeded</td></tr>
+</tbody></table>
+<div class="ler"><b>O que fez:</b> criou as tabelas <code>jogos</code>, <code>perfil</code>, <code>musicas</code>, <code>usuarios</code> e <code>login_tentativas</code>, o trigger que carimba <code>atualizado_em</code> e as cartas de exemplo. As cartas de exemplo são trocadas pelos seus dados reais na X3.5. <b>Confira:</b> na esquerda do Query editor, <b>Tables</b> → atualize: aparecem as 5 tabelas com <code>dbo.</code> na frente.</div>
+<div class="porque"><b>Por que rodar os 8 e não só os dados:</b> é a mesma ideia das VMs, onde a role mariadb roda os scripts numerados em ordem. Os scripts constroem a estrutura e o histórico do banco. Os dados reais vêm por cima, com os mesmos <code>id</code>. Assim a pasta <code>sql-azure/</code> sozinha recria o banco do zero.</div>
+<div class="pau">
+<div class="t"><p class="s">Cannot open server 'sqlsrvprodapp' requested by the login. Client with IP address 'x.x.x.x' is not allowed</p><p><b>Causa:</b> o IP de onde você está (casa, trabalho) não está no firewall do servidor. <b>Correção:</b> a própria mensagem tem o link <b>Allowlist IP x.x.x.x on server sqlsrvprodapp</b>: clique. Ou: servidor → Security → <b>Networking</b> → <b>+ Add your client IPv4 address</b> → Save. Cada lugar novo (trabalho, 4G) precisa do seu IP.</p></div>
+<div class="t"><p class="s">Invalid column name 'hype' (ou 'online', 'email_entra')</p><p><b>Causa:</b> você colou só um pedaço do arquivo, ou pulou um arquivo. <b>Correção:</b> rode o arquivo <b>inteiro</b>, na ordem da tabela. Os scripts 001, 006, 007 e 008 podem rodar de novo sem estragar nada.</p></div>
+<div class="t"><p class="s">Violation of PRIMARY KEY ou cartas duplicadas</p><p><b>Causa:</b> rodou o 002 ou o 003 duas vezes. <b>Correção:</b> rode o 004 de novo: ele começa com <code>TRUNCATE TABLE jogos</code> e recria o catálogo. Depois rode o 005, 006 e 007.</p></div>
+<div class="t"><p class="s">CREATE INDEX failed because the following SET options have incorrect settings: 'QUOTED_IDENTIFIER'</p><p>Só acontece fora do portal (ex.: sqlcmd sem <code>-I</code>). O 008 já começa com <code>SET QUOTED_IDENTIFIER ON;</code>: confira se você colou a primeira linha.</p></div>
+<div class="t"><p class="s">O Query editor desconecta ou fica girando</p><p><b>Causa:</b> o banco estava pausado e está acordando. Espere 1 minuto e clique em Run de novo.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="ex3-4" data-m="SRV-MGMT">
+<h3>Etapa X3.4 · Exportar dados reais e capas (das VMs)</h3>
+<p>No MobaXterm, aba do <b>SRV-MGMT</b> (confira o prompt <code>labadmin@SRV-MGMT</code>).</p>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>cd ~/devops-lab-azure
+git switch develop
+git pull
+ls apps/dashgamer/sql-azure/tools/
+bash apps/dashgamer/sql-azure/tools/preparar_migracao.sh SRV-APP</code></pre>
+<div class="ler"><b>O que fez:</b> atualizou o repo e rodou o script que (1) leva o <code>exportar_dados.php</code> para o SRV-APP, roda lá com sudo (ele lê a senha do MariaDB em <code>/etc/gobirudo-games/db.php</code>) e traz o <code>dados-azure.sql</code>; (2) copia as capas de <code>/var/www/uploads_loja</code> por um <code>tar</code> pelo SSH; (3) monta o <code>dashgamer.zip</code> com o app e as capas. Não muda nada nas VMs. <b>Deve aparecer:</b> o <code>ls</code> mostra <code>exportar_dados.php</code> e <code>preparar_migracao.sh</code>. O script pode pedir a senha do sudo do SRV-APP e termina com <code>linhas INSERT</code>, <code>capas</code>, o tamanho dos 2 arquivos e <code>Pronto.</code></div></div>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>ls -lh ~/paas/
+head -5 ~/paas/dados-azure.sql
+grep -c '^INSERT INTO dbo.jogos' ~/paas/dados-azure.sql</code></pre>
+<div class="ler"><b>Como ler:</b> <code>~/paas/</code> tem <code>dados-azure.sql</code>, <code>dashgamer.zip</code> e a pasta <code>zip/</code>. O <code>head</code> mostra a data da exportação, <code>SET NOCOUNT ON;</code> e os <code>DELETE FROM</code>. O <code>grep -c</code> conta as cartas: tem que bater com o <code>/health</code> das VMs.</div></div>
+<p><b>Baixar para o PC:</b> no painel <b>SFTP</b> da esquerda do MobaXterm, entre em <code>/home/labadmin/paas/</code> (clique no ícone de atualizar) → arraste <code>dados-azure.sql</code> e <code>dashgamer.zip</code> para a Área de Trabalho.</p>
+<details class="aula"><summary>O que tem dentro do dados-azure.sql (e por que IDENTITY_INSERT)</summary><div>
+<p>O arquivo apaga as cartas de exemplo (<code>DELETE FROM</code>) e insere as suas, linha por linha, com os <b>mesmos id</b> das VMs. Por isso as capas e o "Jogando agora" continuam batendo.</p>
+<p>Em coluna <code>IDENTITY</code>, o SQL Server escolhe o número sozinho e recusa número vindo de fora. <code>SET IDENTITY_INSERT dbo.jogos ON</code> abre essa exceção só durante a cópia, e o <code>OFF</code> fecha de novo. O próximo jogo novo continua a contagem do maior id.</p>
+<p>Os textos vão como <code>N'...'</code>, com aspas dobradas (<code>Tony Hawk''s</code>). Acento e emoji chegam inteiros. A senha dos usuários vai como <b>hash</b> (o mesmo das VMs): o login continua igual.</p>
+</div></details>
+<div class="pau">
+<div class="t"><p class="s">ls: cannot access 'apps/dashgamer/sql-azure/tools/': No such file or directory</p><p><b>Causa:</b> o código ainda não está na <code>develop</code> (PR não mergeado) ou você está em outra branch. <b>Diagnóstico:</b> <code>git branch --show-current</code> e <code>git log --oneline -3</code>. Mergeie o PR no GitHub e rode o <code>git pull</code> de novo.</p></div>
+<div class="t"><p class="s">ssh: Could not resolve hostname srv-app</p><p>O <code>/etc/hosts</code> do MGMT não tem o nome. Use o IP: <code>bash apps/dashgamer/sql-azure/tools/preparar_migracao.sh 10.20.1.4</code>.</p></div>
+<div class="t"><p class="s">php: command not found (no SRV-APP)</p><p><b>Causa:</b> o SRV-APP não tem o PHP de linha de comando. <b>Correção (MGMT):</b> <code>ssh -t SRV-APP "sudo DEBIAN_FRONTEND=noninteractive apt-get install -y php-cli"</code> e rode o script de novo.</p></div>
+<div class="t"><p class="s">capas: 0</p><p><b>Causa:</b> a pasta de capas do SRV-APP está vazia (restore da 5.10 não feito) ou mudou de lugar. <b>Diagnóstico:</b> <code>ssh SRV-APP "ls /var/www/uploads_loja | wc -l"</code>.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="ex3-5" data-m="Portal (Query editor)">
+<h3>Etapa X3.5 · Importar os dados e criar o usuário do app</h3>
+<p><b>1. Dados:</b> abra o <code>dados-azure.sql</code> no Bloco de Notas → Ctrl+A → Ctrl+C → cole no Query editor → <b>Run</b>.</p>
+<div class="ler"><b>Deve aparecer:</b> no Results, uma linha com <code>jogos</code>, <code>musicas</code> e <code>usuarios</code>. O número de jogos é o mesmo do <code>/health</code> das VMs.</div>
+<p><b>2. Usuário só do app:</b> apague o editor, cole o bloco abaixo, <b>troque a senha</b> (anote: ela vai na X3.7) e rode:</p>
+<div class="cmd"><div class="lab">Query editor (banco free-sql-db-6206065)</div><pre><code>CREATE USER app_dashgamer WITH PASSWORD = 'TroqueEstaSenha#2026';
+ALTER ROLE db_datareader ADD MEMBER app_dashgamer;
+ALTER ROLE db_datawriter ADD MEMBER app_dashgamer;
+SELECT name, type_desc, authentication_type_desc FROM sys.database_principals WHERE name = 'app_dashgamer';</code></pre>
+<div class="ler"><b>O que fez:</b> criou um <b>contained user</b>, um usuário que existe só dentro deste banco, com senha própria. Ele entrou em dois papéis: <code>db_datareader</code> (pode ler) e <code>db_datawriter</code> (pode gravar). Ele não cria nem apaga tabela. <b>Deve aparecer:</b> <code>app_dashgamer</code> · <code>SQL_USER</code> · <code>DATABASE</code>.</div></div>
+<div class="porque"><b>Por que não usar o sqladmin no app:</b> é o mesmo princípio do <code>app_games</code> das VMs: privilégio mínimo. Se alguém roubar a senha do app, consegue mexer nas cartas, mas não consegue apagar o banco nem mexer no servidor.</div>
+<div class="pau">
+<div class="t"><p class="s">Password validation failed. The password does not meet policy requirements</p><p>A senha precisa ter 8+ caracteres com 3 destes 4 tipos: maiúscula, minúscula, número e símbolo.</p></div>
+<div class="t"><p class="s">Cannot insert explicit value for identity column ... when IDENTITY_INSERT is set to OFF</p><p><b>Causa:</b> você colou só um pedaço do <code>dados-azure.sql</code>. <b>Correção:</b> cole o arquivo <b>inteiro</b> (ele começa com <code>-- Dados exportados</code>). Pode rodar de novo: ele apaga e insere tudo outra vez.</p></div>
+<div class="t"><p class="s">The DELETE statement conflicted ... ou QUOTED_IDENTIFIER</p><p>A linha <code>SET QUOTED_IDENTIFIER ON;</code> do topo do arquivo ficou de fora. Cole o arquivo inteiro.</p></div>
+<div class="t"><p class="s">User, group, or role 'app_dashgamer' already exists</p><p>Já foi criado antes. Para trocar a senha: <code>ALTER USER app_dashgamer WITH PASSWORD = 'NovaSenha#2026';</code></p></div>
+</div>
+</article>
+
+<article class="etapa" id="ex3-6" data-m="Portal">
+<h3>Etapa X3.6 · Web App no plano F1 (Free)</h3>
+<ol>
+<li><b>App Services</b> → <b>+ Create</b> → <b>Web App</b>.</li>
+<li><b>Basics:</b> Resource group <code>RG-PROD</code> · Name <code>gobirudo-dashgamer</code> (único no mundo; desmarque "Secure unique default hostname" se aparecer, para o endereço ficar curto) · Publish <b>Code</b> · Runtime stack <b>PHP 8.3</b> · Operating System <b>Linux</b> · Region <b>Central US</b>.</li>
+<li><b>Pricing plan:</b> Linux Plan → <b>Create new</b> → <code>ASP-PROD-F1</code> → Pricing plan → <b>Explore pricing plans</b> → <b>Free F1</b> → Select.</li>
+<li><b>Deployment:</b> Continuous deployment <b>Disable</b> (o deploy é o zip da X3.8). <b>Monitoring:</b> Application Insights <b>No</b>.</li>
+<li><b>Review + create</b> → <b>Create</b> → <b>Go to resource</b>.</li>
+</ol>
+<div class="ler"><b>Deve aparecer:</b> no Overview, Status <b>Running</b>, App Service Plan <b>ASP-PROD-F1 (F1: 1)</b> e o <b>Default domain</b> <code>gobirudo-dashgamer.azurewebsites.net</code>. Abrindo esse endereço agora aparece a página padrão do Azure (ainda sem código).</div>
+<details class="aula"><summary>O que o F1 dá e o que ele não dá</summary><div>
+<p><b>Dá:</b> HTTPS pronto (certificado da Microsoft em <code>*.azurewebsites.net</code>), PHP gerenciado, 1 GB de disco em <code>/home</code> (que sobrevive a reinício), logs e um terminal SSH pelo navegador.</p>
+<p><b>Não dá:</b> 60 minutos de CPU por dia (passou, o site para até o dia seguinte), <b>sem Always On</b> (o app dorme depois de uns 20 minutos sem visita e demora para acordar), sem domínio próprio, sem VNet, sem slots de deploy e sem escala.</p>
+<p><b>Por que PHP 8.3:</b> é a mesma versão das VMs (Ubuntu 24.04). Mesma versão = menos surpresa. A imagem do App Service já traz o <code>pdo_sqlsrv</code> instalado.</p>
+</div></details>
+<div class="pau">
+<div class="t"><p class="s">Free F1 não aparece ou "quota exceeded"</p><p><b>Causa:</b> a região não tem F1 para Linux, ou a assinatura já tem um plano Free Linux nela. <b>Correção:</b> use o plano F1 que já existe, ou outra região (a mesma do banco, se possível. Se for outra, o app funciona, só fica um pouco mais lento).</p></div>
+<div class="t"><p class="s">PHP não aparece no Runtime stack</p><p>Confira se o Operating System está <b>Linux</b> e se Publish está <b>Code</b> (não Container).</p></div>
+</div>
+</article>
+
+<article class="etapa" id="ex3-7" data-m="Portal">
+<h3>Etapa X3.7 · Variáveis de ambiente e HTTPS Only</h3>
+<p>Web App → Settings → <b>Environment variables</b> → aba <b>App settings</b> → <b>+ Add</b> (uma por vez) → depois <b>Apply</b> → <b>Confirm</b>:</p>
+<table class="stack"><thead><tr><th>Name</th><th>Value</th><th>Para que</th></tr></thead><tbody>
+<tr><td><code>DB_DRIVER</code></td><td><code>sqlsrv</code></td><td>Liga o modo Azure SQL do <code>conexao.php</code></td></tr>
+<tr><td><code>DB_HOST</code></td><td><code>sqlsrvprodapp.database.windows.net</code></td><td>Endereço do servidor (Overview do banco → Server name)</td></tr>
+<tr><td><code>DB_NAME</code></td><td><code>free-sql-db-6206065</code></td><td>Nome do banco</td></tr>
+<tr><td><code>DB_USER</code></td><td><code>app_dashgamer</code></td><td>O usuário da X3.5</td></tr>
+<tr><td><code>DB_PASS</code></td><td>a senha da X3.5</td><td>Fica guardada no Azure, não no código</td></tr>
+<tr><td><code>UPLOADS_DIR</code></td><td><code>/home/site/wwwroot/uploads</code></td><td>Onde o admin grava capa nova</td></tr>
+<tr><td><code>CONFIAR_XFF</code></td><td><code>1</code></td><td>IP real do visitante no bloqueio de força bruta</td></tr>
+</tbody></table>
+<p>Depois: Settings → <b>Configuration</b> → <b>General settings</b> → <b>HTTPS Only: On</b> → <b>Save</b>.</p>
+<div class="ler"><b>Deve aparecer:</b> as 7 variáveis na lista (o valor fica escondido até clicar em <b>Show values</b>). Ao aplicar, o portal avisa que o app vai reiniciar: é normal.</div>
+<details class="aula"><summary>Application Settings = o Vault do PaaS</summary><div>
+<p>Nas VMs, a senha do banco morava no Ansible Vault e o Ansible escrevia o <code>db.php</code> no servidor. Aqui, a senha mora nas <b>Application Settings</b>. O App Service entrega cada uma ao PHP como <b>variável de ambiente</b>, e o código lê com <code>getenv('DB_PASS')</code>. A senha não entra no Git nem no zip.</p>
+<p><b>Próximo nível (produção):</b> guardar a senha no <b>Key Vault</b> e usar uma referência (<code>@Microsoft.KeyVault(...)</code>), ou nem usar senha: Managed Identity do App Service + usuário Entra no banco.</p>
+<p><b>Por que HTTPS Only:</b> o cookie de login do admin é <code>Secure</code>: só viaja em HTTPS. Com HTTP aberto, o login "não pega".</p>
+</div></details>
+<div class="pau">
+<div class="t"><p class="s">Salvei e nada mudou</p><p>Faltou clicar em <b>Apply</b> embaixo e depois <b>Confirm</b>. Sem isso, as variáveis ficam só na tela.</p></div>
+<div class="t"><p class="s">Espaço no fim do valor</p><p>Um espaço depois da senha ou do host quebra a conexão. Clique na variável, apague e digite de novo.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="ex3-8" data-m="Portal">
+<h3>Etapa X3.8 · Deploy do zip (Deployment Center)</h3>
+<p>Web App → <b>Deployment Center</b> → Source: <b>Manual Deployment (Push)</b> → <b>Publish files (new)</b> → arraste o <code>dashgamer.zip</code> da Área de Trabalho (ou <b>Browse files</b>) → confira a prévia (tem que mostrar <code>index.php</code>, <code>admin/</code>, <code>lib/</code> e <code>uploads/</code> na <b>raiz</b>) → <b>Deploy</b>.</p>
+<div class="ler"><b>Deve aparecer:</b> status <b>Success</b> no fim do log. Na aba <b>Logs</b> do Deployment Center aparece o deploy com data e hora.</div>
+<div class="porque"><b>Por que o zip leva as capas junto:</b> o deploy por zip troca os arquivos do deploy anterior. Se um deploy novo for <b>sem</b> a pasta <code>uploads/</code>, as capas que vieram no anterior somem. O <code>preparar_migracao.sh</code> sempre põe as capas dentro do zip. Capas novas, criadas pelo admin, ficam fora dessa troca.</div>
+<details class="aula"><summary>Onde o código vai parar e como conferir por dentro</summary><div>
+<p>O zip é aberto em <code>/home/site/wwwroot</code>. Tudo que está em <code>/home</code> sobrevive a reinício. O resto do contêiner, não.</p>
+<p><b>Conferir por dentro:</b> Web App → Development Tools → <b>SSH</b> → <b>Go</b>. Abre um terminal dentro do contêiner do App Service:</p>
+<pre><code>ls /home/site/wwwroot
+ls /home/site/wwwroot/uploads | wc -l
+php -m | grep -i sqlsrv
+env | grep DB_DRIVER</code></pre>
+<p><b>Deve aparecer:</b> os arquivos do app, o número de capas, <code>pdo_sqlsrv</code> e <code>sqlsrv</code>, e <code>DB_DRIVER=sqlsrv</code>.</p>
+</div></details>
+<div class="pau">
+<div class="t"><p class="s">Não existe a opção "Publish files (new)"</p><p><b>Correção:</b> abra o <b>Cloud Shell</b> (ícone <code>&gt;_</code> no topo do portal, modo Bash) → <b>Manage files → Upload</b> → escolha o <code>dashgamer.zip</code> → rode: <code>az webapp deploy -g RG-PROD -n gobirudo-dashgamer --src-path dashgamer.zip --type zip</code>. Deve terminar sem <code>ERROR</code>, com a mensagem de deploy concluído.</p></div>
+<div class="t"><p class="s">O site abre "Index of /" ou 403 em vez da home</p><p><b>Causa:</b> o zip foi montado com uma pasta por cima (ex.: <code>app/index.php</code>). <b>Correção:</b> use o zip do script (ele zipa de dentro da pasta). Conferir no PC: abrir o zip deve mostrar <code>index.php</code> direto.</p></div>
+<div class="t"><p class="s">Deploy falha com "Conflict" ou fica preso</p><p>Outro deploy ainda está rodando. Espere 2 minutos, reinicie o app (Overview → <b>Restart</b>) e tente de novo.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="ex3-9" data-m="Navegador + Portal">
+<h3>Etapa X3.9 · Validar (e o cold start)</h3>
+<table class="stack"><thead><tr><th>#</th><th>Abra</th><th>Deve aparecer</th></tr></thead><tbody>
+<tr><td>1</td><td><code>https://gobirudo-dashgamer.azurewebsites.net/health.php</code></td><td><code>{"status":"ok","cartas":N,"php":"8.3.x","banco":"sqlsrv"}</code></td></tr>
+<tr><td>2</td><td>a home, Coleção, Wishlist e Dropados</td><td>Mesmas cartas e capas das VMs; "Jogando agora" igual</td></tr>
+<tr><td>3</td><td><code>/admin/</code></td><td>Login com o <b>mesmo usuário e senha</b> das VMs (o hash veio na X3.5)</td></tr>
+<tr><td>4</td><td>Admin → edite um jogo → salve</td><td>"salvo"; a carta muda na home</td></tr>
+<tr><td>5</td><td>Admin → Jogo novo com capa</td><td>A capa aparece (gravou em <code>/home/site/wwwroot/uploads</code>)</td></tr>
+</tbody></table>
+<p><b>Teste do cold start:</b> não abra nada por <b>30 minutos</b>. Depois abra o <code>/health.php</code> e conte os segundos.</p>
+<div class="ler"><b>Como ler:</b> a primeira abertura pode levar de 20 a 60 segundos. São duas sonecas em sequência: o App Service F1 acorda o contêiner, depois o Azure SQL sai do auto-pause. O <code>conexao.php</code> tenta 4 vezes, com 5 s entre as tentativas, antes de desistir. A segunda abertura é rápida. Se ainda assim vier <code>banco indisponivel</code>, dê F5: o banco terminou de acordar.</div>
+<details class="aula"><summary>Cold start: por que acontece e como contar na entrevista</summary><div>
+<p><b>Cold start</b> é a demora da primeira requisição depois de um tempo parado. Aqui ele vem de duas escolhas de custo zero: F1 sem Always On, e banco serverless com auto-pause.</p>
+<p><b>Como resolver (pagando):</b> plano Basic com Always On (o app não dorme) e banco provisionado ou serverless com auto-pause desligado (o banco não dorme). <b>Como amenizar (de graça):</b> retry na conexão (já está no código) e uma página que avisa "acordando o banco...".</p>
+<p><b>Frase de entrevista:</b> "Troquei latência na primeira visita por custo zero. Para o meu portfólio, essa troca vale. Para um cliente, eu ligaria Always On e tiraria o auto-pause."</p>
+</div></details>
+<div class="pau">
+<div class="t"><p class="s">/health.php dá {"status":"erro","detalhe":"banco indisponivel"} sempre</p><p><b>Diagnóstico:</b> Web App → Monitoring → <b>App Service logs</b> → Application logging <b>File System</b> → Save. Depois <b>Log stream</b> e abra a <b>home</b> do site (o <code>/health.php</code> esconde o detalhe de propósito; a home deixa o erro completo no log). <b>Como ler:</b> <code>Login failed for user 'app_dashgamer'</code> = senha ou usuário errado na X3.7; <code>Cannot open server ... not allowed</code> = "Allow Azure services" desligado (servidor → Networking → marque <b>Allow Azure services and resources to access this server</b> → Save); <code>could not find driver</code> = <code>DB_DRIVER</code> errado.</p></div>
+<div class="t"><p class="s">HTTP 500 em todas as páginas</p><p>Veja o Log stream (como acima). <code>require(/etc/gobirudo-games/db.php): Failed to open stream</code> = a variável <code>DB_DRIVER</code> não chegou (nome com erro ou faltou o Apply).</p></div>
+<div class="t"><p class="s">Login no admin volta para a tela de login sem erro</p><p><b>Causa:</b> abriu por <code>http://</code>. O cookie é <code>Secure</code> e só vale em HTTPS. Ligue o <b>HTTPS Only</b> (X3.7) e use <code>https://</code>.</p></div>
+<div class="t"><p class="s">Cartas sem capa</p><p><b>Diagnóstico (SSH da X3.8):</b> <code>ls /home/site/wwwroot/uploads | wc -l</code>. Se der 0, o zip foi sem a pasta <code>uploads/</code>: rode de novo a X3.4 e a X3.8.</p></div>
+<div class="t"><p class="s">"Muitas tentativas. Aguarde 15 minutos." para todo mundo</p><p><code>CONFIAR_XFF</code> não está como <code>1</code>: todos os visitantes aparecem com o IP do balanceador da Azure e dividem o mesmo bloqueio. Corrija na X3.7. Para destravar na hora: <code>DELETE FROM login_tentativas;</code> no Query editor.</p></div>
+<div class="t"><p class="s">Site parou e voltou só no dia seguinte</p><p><b>Causa:</b> acabaram os 60 minutos de CPU do dia do F1. <b>Diagnóstico:</b> Web App → Overview → o aviso de quota, ou App Service plan → <b>Quotas</b>.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="ex3-10" data-m="Portal">
+<h3>Etapa X3.10 · FinOps: continuar em US$ 0,00</h3>
+<table class="stack"><thead><tr><th>Regra</th><th>Por quê</th></tr></thead><tbody>
+<tr><td><b>Não</b> ligue o Health check do App Service nem monitor externo (UptimeRobot etc.) batendo no <code>/health.php</code></td><td>Cada visita acorda o banco, e ele só volta a pausar 15 minutos depois. Um monitor de 5 em 5 minutos deixa o banco acordado o mês inteiro e acaba com a cota em poucos dias.</td></tr>
+<tr><td>Feche a aba do Query editor quando terminar</td><td>Uma conexão aberta segura o banco acordado.</td></tr>
+<tr><td>Acompanhe <b>Free amount remaining</b> (Overview do banco)</td><td>É o saldo de vCore-segundos do mês.</td></tr>
+<tr><td>Crie um orçamento de US$ 1 no RG-PROD</td><td>Cost Management → <b>Budgets</b> → + Add → Scope <code>RG-PROD</code> → Amount 1 → alerta em 50% no seu e-mail. Se algo começar a cobrar, você fica sabendo no primeiro centavo.</td></tr>
+</tbody></table>
+<div class="ler"><b>Deve aparecer:</b> no Overview do banco, o "Free amount remaining" descendo devagar (alguns milhares de vCore-segundos por dia de uso leve). Em Cost Management → Cost analysis, filtro <code>RG-PROD</code>: US$ 0,00.</div>
+<div class="porque"><b>Por que isto é FinOps:</b> FinOps é decidir o custo junto com a arquitetura, e não descobrir na fatura. Aqui você escolheu serviços com cota gratuita, configurou o que acontece quando a cota acaba (pausa em vez de cobrar), evitou o que gasta cota à toa (monitor, conexão aberta) e pôs um alarme de orçamento.</div>
+</article>
+
+<article class="etapa" id="ex3-11" data-m="Portal + Navegador">
+<h3>Etapa X3.11 · Quebre e conserte (3 cenários)</h3>
+<p>Faça um por vez. Antes de abrir a solução, use o "Deu pau?" da X3.9.</p>
+<table class="stack"><thead><tr><th>#</th><th>Quebre</th><th>Sintoma esperado</th></tr></thead><tbody>
+<tr><td>1</td><td>X3.7: troque o <code>DB_PASS</code> por uma senha errada → Apply</td><td><code>/health.php</code> com <code>banco indisponivel</code></td></tr>
+<tr><td>2</td><td>Servidor <code>sqlsrvprodapp</code> → Networking → desmarque <b>Allow Azure services</b> → Save</td><td>O mesmo sintoma, com outra causa</td></tr>
+<tr><td>3</td><td>Deployment Center: publique um zip feito <b>sem</b> a pasta <code>uploads/</code></td><td>Site no ar, mas as cartas sem capa</td></tr>
+</tbody></table>
+<details class="aula"><summary>Soluções (abra só depois de tentar)</summary><div>
+<p><b>1:</b> abra a home e o Log stream mostra <code>Login failed for user 'app_dashgamer'</code>. Volte a senha certa no <code>DB_PASS</code> → Apply.</p>
+<p><b>2:</b> o Log stream mostra <code>Client with IP address ... is not allowed to access the server</code>. Marque de novo <b>Allow Azure services</b> → Save. <b>Lição:</b> o mesmo sintoma no site pode ter causas diferentes. É o log que separa uma da outra.</p>
+<p><b>3:</b> publique de novo o <code>dashgamer.zip</code> da X3.4. <b>Lição:</b> no deploy por zip, o zip é a verdade. O que não está nele some.</p>
+</div></details>
+</article>
+
+<article class="etapa" id="ex3-12" data-m="Portal">
+<h3>Etapa X3.12 · Destruir e refazer do zero</h3>
+<p><b>Resource groups</b> → <code>RG-PROD</code> → <b>Delete resource group</b> → digite <code>RG-PROD</code> → Delete. Some tudo junto: Web App, plano, servidor e banco. As VMs não são afetadas.</p>
+<p><b>Refazer:</b> X3.1 → X3.2 → X3.3 → X3.4 (só o script e o download) → X3.5 → X3.6 → X3.7 → X3.8 → X3.9. Anote o tempo total: é o seu RTO do PaaS.</p>
+<div class="porque"><b>Por que dá para apagar sem medo:</b> o código e os scripts estão no Git, e os dados saem de novo das VMs pela X3.4. Quando as VMs não existirem mais, guarde um <code>dados-azure.sql</code> recente no PC: ele é o seu backup para recriar o banco.</div>
+<div class="pau">
+<div class="t"><p class="s">O nome do servidor ou do Web App "já está em uso" logo depois de apagar</p><p>O Azure demora alguns minutos para liberar nomes globais. Espere 10 minutos ou use outro nome (e troque no ⚙ Meu lab).</p></div>
+<div class="t"><p class="s">A oferta Free não aparece de novo</p><p>Confira em SQL databases se não ficou um banco free em outro RG. Apagado o RG, a oferta volta a aparecer.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="ex3-r" data-m="Revisão">
+<h3>Revisão da Extra 3 · Entrevista</h3>
+<details class="q"><summary>Qual a diferença entre IaaS e PaaS, no seu lab?</summary><p>No IaaS eu cuidava de 3 VMs: sistema, Nginx, PHP, MariaDB, patch e certificado. No PaaS eu entrego o código e as configurações, e a Microsoft cuida do resto. Ganhei custo zero e menos trabalho. Perdi controle, Always On e rede privada.</p></details>
+<details class="q"><summary>Como você migrou o banco de MariaDB para Azure SQL?</summary><p>Converti os scripts para T-SQL (IDENTITY, NVARCHAR, CHECK no lugar de ENUM, trigger no lugar de ON UPDATE, índice filtrado) e exportei os dados com um script que gera INSERTs com IDENTITY_INSERT, mantendo os ids. Testei antes num SQL Server em contêiner.</p></details>
+<details class="q"><summary>Como o app sabe qual banco usar?</summary><p>Por uma variável de ambiente, <code>DB_DRIVER</code>. O mesmo código roda nas VMs com MariaDB e no App Service com Azure SQL. As queries foram reescritas num SQL que serve aos dois.</p></details>
+<details class="q"><summary>Onde fica a senha do banco?</summary><p>Nas Application Settings do App Service, entregue ao PHP como variável de ambiente. Fora do Git e do zip. Em produção eu usaria Key Vault ou Managed Identity.</p></details>
+<details class="q"><summary>O que é cold start e como você lidou?</summary><p>É a demora da primeira visita depois de um tempo parado: o F1 dorme e o banco serverless pausa. Pus retry na conexão. Pagando, eu ligaria Always On e desligaria o auto-pause.</p></details>
+<details class="q"><summary>Como você garante que não vai pagar nada?</summary><p>Oferta Free com auto-pause no fim da cota, nada acordando o banco à toa (sem health check nem monitor externo) e um orçamento de US$ 1 com alerta no RG.</p></details>
+<ul class="apr"><li>IaaS x PaaS na prática</li><li>Azure SQL Free: serverless, vCore-segundo, auto-pause</li><li>T-SQL: IDENTITY, NVARCHAR, CHECK, trigger, índice filtrado</li><li>Contained user com privilégio mínimo</li><li>Application Settings como variáveis de ambiente</li><li>Deploy por zip no App Service</li><li>Cold start e retry</li><li>FinOps: cota, alertas e o que evitar</li></ul>
+</article>
+</section>

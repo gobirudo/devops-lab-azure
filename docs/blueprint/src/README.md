@@ -17,7 +17,7 @@ Se aparecer `UI EN nao encontrado`, um texto da interface mudou em PT e falta o 
 
 | Caminho | O que guarda |
 |---|---|
-| `parts/NN.html` | Cada Parte do guia em PT (00 = Parte 0 ... 13; 14 e 15 = extras) |
+| `parts/NN.html` | Cada Parte do guia em PT (00 = Parte 0 ... 13; 14, 15 e 16 = extras; 16 = modernizacao PaaS) |
 | `parts-en/NN.html` | A mesma Parte em ingles. Se faltar, a pagina EN usa a PT com um aviso |
 | `head.html`, `tail.html` | Topo (CSS, barra de botoes, regua) e fim (JavaScript da pagina) |
 | `lx/dict.py` | Dicionario do botao "Entender": comandos, opcoes, analogias, erro comum |
