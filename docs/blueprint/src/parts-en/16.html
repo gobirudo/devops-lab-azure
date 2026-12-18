@@ -74,6 +74,7 @@ environment variable.</p>
 <article class="etapa" id="ex3-1" data-m="Portal">
 <h3>Step X3.1 · Resource group RG-PROD</h3>
 <p><b>Resource groups</b> → <b>+ Create</b> → Subscription: the lab's · Resource group: <code>RG-PROD</code> · Region: <b>Central US</b> → <b>Review + create</b> → <b>Create</b>.</p>
+<div class="aviso"><b>Trial subscription? Find the region before creating the database.</b> On trials, the F1 plan often has <b>zero</b> quota in many regions (error <code>Current Limit (F1 App Service instances): 0</code>, see the "Broke?" panel in <a href="#ex3-6">X3.6</a>). Do <a href="#ex3-6">X3.6</a> <b>before</b> X3.2: create only the Web App, changing the region until one accepts it. Then create the RG, the database and the rest <b>in that same region</b>. Everything in one region = no extra latency between the app and the database.</div>
 <div class="porque"><b>Why an RG just for this:</b> everything in Extra 3 (database, server, plan and Web App) lives in this box. To test again from scratch, you delete the RG and everything goes with it, without touching the VMs (RG-001 to RG-006).</div>
 <div class="pau">
 <div class="t"><p class="s">Central US does not show up or gives a quota error</p><p><b>Cause:</b> some trial subscriptions limit regions. Use another one (e.g. East US 2), but use the <b>same</b> one for the database and the Web App, and change it in ⚙ My lab.</p></div>
@@ -184,17 +185,18 @@ SELECT name, type_desc, authentication_type_desc FROM sys.database_principals WH
 <li><b>App Services</b> → <b>+ Create</b> → <b>Web App</b>.</li>
 <li><b>Basics:</b> Resource group <code>RG-PROD</code> · Name <code>gobirudo-dashgamer</code> (globally unique; untick "Secure unique default hostname" if it shows up, to keep the address short) · Publish <b>Code</b> · Runtime stack <b>PHP 8.3</b> · Operating System <b>Linux</b> · Region <b>Central US</b>.</li>
 <li><b>Pricing plan:</b> Linux Plan → <b>Create new</b> → <code>ASP-PROD-F1</code> → Pricing plan → <b>Explore pricing plans</b> → <b>Free F1</b> → Select.</li>
-<li><b>Deployment:</b> Continuous deployment <b>Disable</b> (the deploy is the zip in X3.8). <b>Monitoring:</b> Application Insights <b>No</b>.</li>
+<li><b>Deployment:</b> Continuous deployment <b>Disable</b> (the deploy is the zip in X3.8). <b>Monitor + secure:</b> Application Insights <b>No</b>.</li>
 <li><b>Review + create</b> → <b>Create</b> → <b>Go to resource</b>.</li>
 </ol>
-<div class="ler"><b>You should see:</b> on the Overview, Status <b>Running</b>, App Service Plan <b>ASP-PROD-F1 (F1: 1)</b> and the <b>Default domain</b> <code>gobirudo-dashgamer.azurewebsites.net</code>. Opening that address now shows Azure's default page (no code yet).</div>
+<div class="ler"><b>You should see:</b> on the Overview, Status <b>Running</b>, App Service Plan <b>ASP-PROD-F1 (F1: 1)</b> and the <b>Default domain</b>, something like <code>gobirudo-dashgamer-xxxx.REGIAO-01.azurewebsites.net</code> (with "Secure unique default hostname" on, the default, Azure adds a random suffix and the region to the name). <b>Copy that address</b> and paste it into <b>⚙ My lab → PaaS → Web App address</b>: the links in the next steps then become yours. Opening that address now shows Azure's default page (no code yet).</div>
 <details class="aula"><summary>What F1 gives you and what it does not</summary><div>
 <p><b>Gives:</b> HTTPS built in (Microsoft's certificate on <code>*.azurewebsites.net</code>), managed PHP, 1 GB of disk in <code>/home</code> (which survives restarts), logs and an SSH terminal in the browser.</p>
 <p><b>Does not give:</b> more than 60 minutes of CPU per day (past that, the site stops until the next day), <b>no Always On</b> (the app sleeps after about 20 minutes without visits and takes a while to wake up), no custom domain, no VNet, no deployment slots and no scaling.</p>
 <p><b>Why PHP 8.3:</b> it is the same version as the VMs (Ubuntu 24.04). Same version = fewer surprises. The App Service image already ships with <code>pdo_sqlsrv</code>.</p>
 </div></details>
 <div class="pau">
-<div class="t"><p class="s">Free F1 does not show up or "quota exceeded"</p><p><b>Cause:</b> the region has no F1 for Linux, or the subscription already has a Free Linux plan there. <b>Fix:</b> use the existing F1 plan, or another region (the database's, if possible. If it is a different one, the app works, just a bit slower).</p></div>
+<div class="t"><p class="s">Operation cannot be completed without additional quota. Current Limit (F1 App Service instances): 0</p><p><b>Already happened (Dec 18, trial subscription: quota 0 in Central US and several others; it only worked in an Australian region).</b> <b>Cause:</b> the subscription has <b>zero</b> F1 quota in that region. It is not your mistake: Microsoft limits Free per region, even more on trials. <b>Fix:</b> click <b>&lt; Previous</b> back to the Basics tab, change only the <b>Region</b> and create again (the new plan is born in the new region). The app can live in a different region from the database: it works the same, just a few milliseconds slower per query. Write the region that worked in ⚙ My lab. <b>Alternative:</b> request quota in <b>Quotas</b> → Provider <b>App Service</b> → New Quota Request (usually denied on trials).</p></div>
+<div class="t"><p class="s">Free F1 does not show up in the plan list</p><p><b>Cause:</b> the subscription already has a Free Linux plan in that region (only one allowed). <b>Fix:</b> pick the existing F1 plan in the Linux Plan field.</p></div>
 <div class="t"><p class="s">PHP does not show up in Runtime stack</p><p>Check that Operating System is <b>Linux</b> and Publish is <b>Code</b> (not Container).</p></div>
 </div>
 </article>
@@ -248,7 +250,7 @@ env | grep DB_DRIVER</code></pre>
 <article class="etapa" id="ex3-9" data-m="Browser + Portal">
 <h3>Step X3.9 · Validate (and the cold start)</h3>
 <table class="stack"><thead><tr><th>#</th><th>Open</th><th>You should see</th></tr></thead><tbody>
-<tr><td>1</td><td><code>https://gobirudo-dashgamer.azurewebsites.net/health.php</code></td><td><code>{"status":"ok","cartas":N,"php":"8.3.x","banco":"sqlsrv"}</code></td></tr>
+<tr><td>1</td><td><code>https://gobirudo-dashgamer-xxxx.REGIAO-01.azurewebsites.net/health.php</code> (the X3.6 <b>Default domain</b>)</td><td><code>{"status":"ok","cartas":N,"php":"8.3.x","banco":"sqlsrv"}</code></td></tr>
 <tr><td>2</td><td>the home page, Coleção, Wishlist and Dropados</td><td>Same cards and covers as the VMs; same "Jogando agora"</td></tr>
 <tr><td>3</td><td><code>/admin/</code></td><td>Login with the <b>same user and password</b> as on the VMs (the hash came in X3.5)</td></tr>
 <tr><td>4</td><td>Admin → edit a game → save</td><td>"salvo"; the card changes on the home page</td></tr>
@@ -301,11 +303,64 @@ env | grep DB_DRIVER</code></pre>
 <article class="etapa" id="ex3-12" data-m="Portal">
 <h3>Step X3.12 · Destroy and rebuild from zero</h3>
 <p><b>Resource groups</b> → <code>RG-PROD</code> → <b>Delete resource group</b> → type <code>RG-PROD</code> → Delete. Everything goes together: Web App, plan, server and database. The VMs are not affected.</p>
+<p><b>Rebuilding in a single region:</b> the old free database must be <b>deleted</b> first (deleting the RG does it), or the Free offer will not show up again. Use the region where F1 worked.</p>
 <p><b>Rebuild:</b> X3.1 → X3.2 → X3.3 → X3.4 (just the script and the download) → X3.5 → X3.6 → X3.7 → X3.8 → X3.9. Write down the total time: it is your PaaS RTO.</p>
 <div class="porque"><b>Why you can delete without fear:</b> the code and the scripts are in Git, and the data comes out of the VMs again through X3.4. Once the VMs no longer exist, keep a recent <code>dados-azure.sql</code> on your PC: it is your backup to rebuild the database.</div>
 <div class="pau">
 <div class="t"><p class="s">The server or Web App name is "already in use" right after deleting</p><p>Azure takes a few minutes to release global names. Wait 10 minutes or use another name (and change it in ⚙ My lab).</p></div>
 <div class="t"><p class="s">The Free offer does not show up again</p><p>Check in SQL databases that no free database was left in another RG. Once the RG is deleted, the offer comes back.</p></div>
+</div>
+</article>
+
+<article class="etapa" id="ex3-13" data-m="Cloudflare + Registrar + SRV-MGMT">
+<h3>Step X3.13 · Your own domain for free (Cloudflare Worker in front)</h3>
+<p><b>The problem:</b> the F1 plan <b>does not accept a custom domain</b> (it starts at Basic B1). And a plain CNAME to <code>azurewebsites.net</code> does not work: App Service looks at the name the browser asked for (the <code>Host</code> header), does not know <code>paas.gobirudo.online</code> and answers 404. <b>The free way out:</b> a Cloudflare <b>Worker</b> receives the visit at <code>paas.gobirudo.online</code> and forwards it to the Azure address, already with the right name. Cloudflare takes care of HTTPS for your domain.</p>
+<div class="aviso"><b>This changes DNS for the whole domain.</b> The nameservers of <code>gobirudo.online</code> move to Cloudflare (X3.13.2). The other subdomains (blueprint, the VM sites) keep working, as long as their records are imported and stay <b>DNS only</b> (grey cloud). Take your time and check the list before switching.</div>
+<p><b>1. Account and domain on Cloudflare:</b> create the free account at <code>dash.cloudflare.com</code> → <b>Add a domain</b> (or Onboard a domain) → <code>gobirudo.online</code> → <b>Quick scan for DNS records</b> → <b>Free</b> plan.</p>
+<p><b>Check the imported records:</b> every subdomain you use today must show up (e.g. <code>blueprint</code>, <code>gamepage</code>, <code>financeiro</code>, <code>stats</code>) pointing to the EDGE IP. Leave them all as <b>DNS only</b> (click the orange cloud until it turns grey): the EDGE Nginx and certbot stay the same. Missing one? <b>+ Add record</b> → Type A → Name → EDGE IPv4 → DNS only.</p>
+<p><b>2. Nameservers at the registrar:</b> Cloudflare shows 2 nameservers (e.g. <code>ana.ns.cloudflare.com</code>). On the site where you bought the domain → DNS / Nameservers → <b>use custom nameservers</b> → paste the 2 → save. It can take from minutes to 24 h. Cloudflare e-mails you when the domain is <b>Active</b>.</p>
+<div class="cmd"><div class="lab">SRV-MGMT (to check the switch)</div><pre><code>dig +short NS gobirudo.online
+dig +short blueprint.gobirudo.online</code></pre>
+<div class="ler"><b>You should see:</b> Cloudflare's 2 nameservers and, on the second line, the EDGE IP (the blueprint stays where it was). If the old nameservers still show up, it is just propagation: wait.</div></div>
+<p><b>3. The Worker:</b> Cloudflare → <b>Compute (Workers)</b> → <b>Workers &amp; Pages</b> → <b>Create</b> → <b>Start with Hello World!</b> → name <code>dashgamer-proxy</code> → <b>Deploy</b> → <b>Edit code</b> → delete everything, paste the code below (change <code>ORIGEM</code> to your Default domain, or use ⚙ My lab) → <b>Deploy</b>.</p>
+<div class="cmd"><div class="lab">Cloudflare → Worker dashgamer-proxy → Edit code (worker.js)</div><pre><code>// Repassa paas.gobirudo.online para o Web App (o F1 nao aceita dominio proprio)
+const ORIGEM = 'gobirudo-dashgamer-xxxx.REGIAO-01.azurewebsites.net';
+
+export default {
+  async fetch(request) {
+    const url = new URL(request.url);
+    const dominio = url.hostname;          // paas.gobirudo.online
+    url.hostname = ORIGEM;                 // troca so o nome; caminho e ?busca ficam
+    const pedido = new Request(url, request);           // mesmo metodo, corpo e cabecalhos
+    pedido.headers.set('X-Forwarded-Host', dominio);
+    const resp = await fetch(pedido, { redirect: 'manual' });
+    // Se o app mandar redirecionar para o azurewebsites, devolve para o seu dominio
+    const loc = resp.headers.get('Location');
+    if (loc &amp;&amp; loc.includes(ORIGEM)) {
+      const nova = new Response(resp.body, resp);
+      nova.headers.set('Location', loc.replace(ORIGEM, dominio));
+      return nova;
+    }
+    return resp;
+  },
+};</code></pre>
+<div class="ler"><b>What it does:</b> every visit to <code>paas.gobirudo.online</code> becomes the same visit to the Azure address. <code>fetch</code> uses the name in <code>url</code>, so App Service gets a <code>Host</code> it knows. <code>redirect: 'manual'</code> hands the app's redirects (e.g. after login) back to the browser, and the <code>if</code> fixes the ones that point to <code>azurewebsites.net</code>. The admin cookies have no fixed domain: the browser stores them on your domain.</div></div>
+<p><b>4. Attach the domain to the Worker:</b> Worker <code>dashgamer-proxy</code> → <b>Settings</b> → <b>Domains &amp; Routes</b> → <b>+ Add</b> → <b>Custom domain</b> → <code>paas.gobirudo.online</code> → Add domain. Cloudflare creates the DNS record and the certificate by itself (a few minutes).</p>
+<div class="cmd"><div class="lab">SRV-MGMT</div><pre><code>curl -s https://paas.gobirudo.online/health.php
+curl -sI https://paas.gobirudo.online/admin/ | head -5</code></pre>
+<div class="ler"><b>You should see:</b> the same JSON as in X3.9 (<code>"banco":"sqlsrv"</code>) and <code>HTTP/2 200</code> or <code>302</code> on the admin. In the browser: <code>https://paas.gobirudo.online</code> with a padlock, the cards and the admin login working.</div></div>
+<details class="aula"><summary>Why a Worker and not just the "orange cloud" on Cloudflare</summary><div>
+<p>With the orange cloud (proxy) on a CNAME to Azure, Cloudflare forwards the visit but keeps <code>Host: paas.gobirudo.online</code>. App Service does not know that name on F1 and returns 404. Changing the Host in a rule (Origin Rules → Host header override) is an <b>Enterprise</b>-only feature. The Worker is code: it builds a new request to the Azure address, so the Host comes out right, and it runs on the free plan.</p>
+<p><b>Free Worker limits:</b> 100,000 requests per day (every page, CSS and image counts) and 10 ms of CPU per request (forwarding uses almost nothing). Past the limit, Cloudflare shows error 1027 until midnight UTC. Plenty for a portfolio.</p>
+<p><b>Known limitation:</b> App Service now sees Cloudflare's IP, not the visitor's. The login brute-force lock gets shared by everyone behind the same Cloudflare IP. Fine for a lab. In production: trust only <code>CF-Connecting-IP</code> and restrict App Service to Cloudflare's IPs (Access restrictions).</p>
+<p><b>Paying (Basic B1 plan):</b> the Worker goes away. In the portal: Web App → <b>Custom domains</b> → Add → TXT record <code>asuid</code> + CNAME in DNS → free <b>App Service Managed Certificate</b>. You also get Always On (no app cold start) and VNet Integration. In exchange, B1 charges monthly.</p>
+</div></details>
+<div class="pau">
+<div class="t"><p class="s">Error 1016 or 522/530 when opening paas.gobirudo.online</p><p><b>Cause:</b> <code>ORIGEM</code> in the code is wrong (typo or missing the suffix). <b>Fix:</b> copy the Default domain from the Web App Overview again, paste it in the code, <b>Deploy</b>.</p></div>
+<div class="t"><p class="s">404 "Web app not found" (Azure's blue page)</p><p><b>Cause:</b> the domain is a CNAME with the orange cloud pointing straight at Azure, without the Worker. <b>Fix:</b> delete that CNAME in Cloudflare DNS and do step 4 (Custom domain on the Worker).</p></div>
+<div class="t"><p class="s">The blueprint or a VM site stopped after the nameserver switch</p><p><b>Cause:</b> that subdomain's record was not imported, or it stayed with the orange cloud. <b>Diagnosis:</b> <code>dig +short blueprint.gobirudo.online</code> must give the EDGE IP. <b>Fix:</b> Cloudflare → DNS → create or fix the A record → <b>DNS only</b>.</p></div>
+<div class="t"><p class="s">Admin login goes back to the login screen</p><p><b>Cause:</b> opened over <code>http://</code>. <b>Fix:</b> Cloudflare → SSL/TLS → Edge Certificates → <b>Always Use HTTPS</b> = On.</p></div>
+<div class="t"><p class="s">Error 1027</p><p>The free Worker's 100,000 requests for the day ran out. It comes back by itself at midnight UTC (9 pm in Brasília).</p></div>
 </div>
 </article>
 

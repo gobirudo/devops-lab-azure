@@ -124,7 +124,7 @@ Regras: tudo do Azure pelo **portal**. Comandos só nas VMs. Use a mesma região
 
 ## Parte E: validação e cold start
 
-- **E.1** Abra `https://dashgamer-<algo-seu>.azurewebsites.net/health.php`. Esperado: `{"status":"ok","cartas":N,"php":"8.3.x","banco":"sqlsrv"}`.
+- **E.1** Abra `https://<Default domain do Web App>/health.php` (Overview do Web App; com "Secure unique default hostname" ligado o nome ganha sufixo e região, ex.: `gobirudo-dashgamer-xxxx.australiasoutheast-01.azurewebsites.net`). Esperado: `{"status":"ok","cartas":N,"php":"8.3.x","banco":"sqlsrv"}`.
 - **E.2** Abra a home, Coleção, Wishlist, Dropados. As capas devem aparecer.
 - **E.3** `/admin/` → login com o mesmo usuário e senha das VMs (os hashes vieram no B.4). Edite um jogo e confira.
 - **E.4** Teste do cold start: deixe tudo parado por mais de 20 minutos e abra o `/health.php` de novo. A 1ª abertura pode levar de 20 a 60 s (o App Service acorda, depois o banco acorda). O `conexao.php` tenta 4 vezes antes de desistir. Se ainda assim der `banco indisponivel`, dê F5.

@@ -51,4 +51,6 @@ K = {
           'The free database is a clerk who naps when the shop is empty and wakes up when a customer walks in. He has a set number of work hours per month. If they run out, he closes the shop until the month turns, but never sends a bill.'),
 'ex3-9': ('Quando você chama alguém que está dormindo, ele demora um pouco para responder. Na segunda pergunta, ele já está acordado e responde rápido. A primeira visita ao site é a que acorda.',
           'When you call someone who is asleep, they take a moment to answer. On the second question they are already awake and answer fast. The first visit to the site is the one that wakes it up.'),
+'ex3-13': ('O Azure de graça só atende quem chama ele pelo nome de batismo. O Worker é um recepcionista: você chega dizendo o apelido (seu domínio), ele vai lá dentro, chama pelo nome certo e traz a resposta para você.',
+           'Free Azure only answers when called by its birth name. The Worker is a receptionist: you arrive saying the nickname (your domain), he goes inside, calls it by the right name and brings the answer back to you.'),
 }

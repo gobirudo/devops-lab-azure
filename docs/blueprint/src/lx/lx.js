@@ -149,7 +149,7 @@ const ML=[
    ['stats','Subdomínio do painel de visitas (opcional)','stats','(?<![A-Za-z0-9_])stats(?=\\.gobirudo\\.online)']]],
  ['Banco de dados',[['dbg','Banco dos games','db_games','(?<![A-Za-z0-9])db_games(?![A-Za-z0-9])'],['dbf','Banco das finanças','db_financas','(?<![A-Za-z0-9])db_financas(?![A-Za-z0-9])'],['dbu','Usuário do banco dos games','app_games']]],
  ['Backup e login',[['mig','Pasta de migração no Blob','migracao'],['entra','Nome do app no Entra','gobirudo-login']]],
- ['PaaS (Extra 3)',[['rgp','RG do PaaS','RG-PROD'],['sqls','Servidor do Azure SQL','sqlsrvprodapp'],['sqldb','Banco do Azure SQL','free-sql-db-6206065'],['webapp','Web App (App Service)','gobirudo-dashgamer'],['asp','Plano do App Service','ASP-PROD-F1']]],
+ ['PaaS (Extra 3)',[['rgp','RG do PaaS','RG-PROD'],['sqls','Servidor do Azure SQL','sqlsrvprodapp'],['sqldb','Banco do Azure SQL','free-sql-db-6206065'],['webapp','Web App (App Service)','gobirudo-dashgamer'],['webdom','Endereço do Web App (Default domain)','gobirudo-dashgamer-xxxx.REGIAO-01.azurewebsites.net',null,'Copie do Overview do Web App (X3.6).'],['asp','Plano do App Service','ASP-PROD-F1'],['paassub','Subdomínio do PaaS (X3.13)','paas','(?<![A-Za-z0-9_])paas(?=\\.gobirudo\\.online)']]],
 ];
 let mv={};try{mv=JSON.parse(localStorage.getItem(MLK)||'{}')}catch(e){}
 const reEsc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
