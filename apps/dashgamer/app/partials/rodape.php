@@ -20,9 +20,9 @@ $deployEm  = (new DateTime('@' . (int) @filemtime(__DIR__ . '/../index.php')))
 
 <button type="button" class="subir" id="subir" aria-label="Voltar ao topo" title="Voltar ao topo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6 11l6-6 6 6"/></svg></button>
 
-<script src="/js/site.js"></script>
+<script src="<?= asset('/js/site.js') ?>"></script>
 <?php foreach ($jsExtra as $js): ?>
-    <script src="<?= e($js) ?>"></script>
+    <script src="<?= e(asset($js)) ?>"></script>
 <?php endforeach; ?>
 </body>
 </html>

@@ -18,12 +18,12 @@ $cssExtra = $cssExtra ?? [];
         } catch (e) {}
     </script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/css/cartas.css">
-    <link rel="stylesheet" href="/css/site.css">
-    <link rel="stylesheet" href="/css/temas.css">
-    <link rel="stylesheet" href="/css/molduras.css">
+    <link rel="stylesheet" href="<?= asset('/css/cartas.css') ?>">
+    <link rel="stylesheet" href="<?= asset('/css/site.css') ?>">
+    <link rel="stylesheet" href="<?= asset('/css/temas.css') ?>">
+    <link rel="stylesheet" href="<?= asset('/css/molduras.css') ?>">
     <?php foreach ($cssExtra as $css): ?>
-        <link rel="stylesheet" href="<?= e($css) ?>">
+        <link rel="stylesheet" href="<?= e(asset($css)) ?>">
     <?php endforeach; ?>
 </head>
 <body class="pagina-<?= e($ativo) ?>">
