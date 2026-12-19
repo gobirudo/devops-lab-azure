@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DevOps Blueprint v13.11</title>
+<title>DevOps Blueprint v13.12</title>
 <meta name="claude:search" content="Interactive study guide to build a DevOps lab on Azure from scratch: portal networking, Git and GitHub, Ansible, multibranch Jenkins, Nginx with HTTPS, Entra ID login, backup and security. Each step collapses, can be marked done and has a troubleshooting panel. Searchable index, back button and progress bar, in the style of a technical manual.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono:wght@400;600&display=swap">
@@ -369,7 +369,7 @@ details.est>summary::before{content:"Study";background:var(--ok)}
 </head>
 <body>
 <div id="bar"><div class="in">
-<b>Blueprint v13.11</b>
+<b>Blueprint v13.12</b>
 <button class="bt" id="bHome" title="Home: status, Parts and guides">⌂ Home</button>
 <button class="bt" id="bVolta" disabled title="Back to where you were before the last jump">← Back <span id="nVolta"></span></button>
 <a class="bt" id="bLang" data-l="pt" href="../index.html" title="Versão em português">PT</a>
@@ -381,7 +381,7 @@ details.est>summary::before{content:"Study";background:var(--ok)}
 </div><div id="prog"><i></i></div></div>
 
 <header class="top">
-<h1>DevOps lab on Azure, from zero to mid-level</h1>
+<h1>DevOps lab on Azure: starting from zero</h1>
 <p class="sub">One step open at a time. Tick the box when you finish and the next one opens by itself. Stuck? Every step has a <b>Broke?</b> button with symptom, cause, diagnostic command and fix. The dashed <b>Lesson</b> boxes are for deep study: open them when you want to understand the why.</p>
 <div id="home">
 <div class="hc hmain">
@@ -7873,6 +7873,6 @@ else if(saved&&document.getElementById(saved))openE(saved,{scroll:false});
 {const L=document.documentElement.lang==='en'?{'':'Default',light:'Light',dark:'Dark',tech:'Tech'}:{'':'Padrão',light:'Claro',dark:'Escuro',tech:'Tech'};const O=['','light','dark','tech'],b=document.getElementById('bTema'),n=document.getElementById('nTema');const show=()=>{n.textContent=L[document.documentElement.dataset.theme||'']};show();b&&b.addEventListener('click',()=>{const c=document.documentElement.dataset.theme||'',v=O[(O.indexOf(c)+1)%O.length];if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme;try{v?localStorage.setItem('bp13.tema',v):localStorage.removeItem('bp13.tema')}catch(e){}show()})}
 </script>
 <script>{const b=document.getElementById('bLang');b&&b.addEventListener('click',ev=>{ev.preventDefault();try{localStorage.setItem('bp13.lang',b.dataset.l)}catch(e){}location.href=b.getAttribute('href')+location.hash})}</script>
-<script>{const d=document.getElementById('bDown');d&&d.addEventListener('click',async()=>{let t;try{const r=await fetch(location.href.split('#')[0],{cache:'no-store'});if(!r.ok)throw 0;t=await r.text()}catch(e){t='<!DOCTYPE html>\n'+document.documentElement.outerHTML}t=t.replace(/<script id="lxRedir">[\s\S]*?<\/script>\n?/,'').replace('href="en/index.html"','href="https://blueprint.gobirudo.online/en/index.html"').replace('href="../index.html"','href="https://blueprint.gobirudo.online/index.html"');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/html'}));a.download='blueprint-v13.11-en.html';document.body.appendChild(a);a.click();a.remove()})}</script>
+<script>{const d=document.getElementById('bDown');d&&d.addEventListener('click',async()=>{let t;try{const r=await fetch(location.href.split('#')[0],{cache:'no-store'});if(!r.ok)throw 0;t=await r.text()}catch(e){t='<!DOCTYPE html>\n'+document.documentElement.outerHTML}t=t.replace(/<script id="lxRedir">[\s\S]*?<\/script>\n?/,'').replace('href="en/index.html"','href="https://blueprint.gobirudo.online/en/index.html"').replace('href="../index.html"','href="https://blueprint.gobirudo.online/index.html"');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/html'}));a.download='blueprint-v13.12-en.html';document.body.appendChild(a);a.click();a.remove()})}</script>
 </body>
 </html>

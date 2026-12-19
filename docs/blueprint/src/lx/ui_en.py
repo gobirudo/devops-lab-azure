@@ -12,7 +12,7 @@ UI = [
  ('title="Guias Linux, Ansible e Docker">🐧 Guias','title="Linux, Ansible and Docker guides">🐧 Guides'),
  ('title="Início: status, Partes e guias">⌂ Início','title="Home: status, Parts and guides">⌂ Home'),
  ('<button class="bt or" id="bCont">Continuar</button>','<button class="bt or" id="bCont">Continue</button>'),
- ('<h1>Lab DevOps no Azure, do zero ao pleno</h1>','<h1>DevOps lab on Azure, from zero to mid-level</h1>'),
+ ('<h1>Lab DevOps no Azure: saindo do zero</h1>','<h1>DevOps lab on Azure: starting from zero</h1>'),
  ('<p class="sub">Uma etapa aberta por vez. Marque a caixa quando terminar e a próxima abre sozinha. Travou? Cada etapa tem o botão <b>Deu pau?</b> com sintoma, causa, comando de diagnóstico e correção. As caixas tracejadas <b>Aula</b> são para estudar fundo: abra quando quiser entender o porquê.</p>',
   '<p class="sub">One step open at a time. Tick the box when you finish and the next one opens by itself. Stuck? Every step has a <b>Broke?</b> button with symptom, cause, diagnostic command and fix. The dashed <b>Lesson</b> boxes are for deep study: open them when you want to understand the why.</p>'),
  ('<small> / 0 etapas</small>','<small> / 0 steps</small>'),
