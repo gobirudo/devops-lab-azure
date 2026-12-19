@@ -81,6 +81,8 @@ UI = [
  ("['rgp','RG do PaaS'","['rgp','PaaS RG'"),
  ("['sqls','Servidor do Azure SQL'","['sqls','Azure SQL server'"),
  ("['sqldb','Banco do Azure SQL'","['sqldb','Azure SQL database'"),
+ ("['sqladm','Login admin do SQL (Server admin)'","['sqladm','SQL admin login (Server admin)'"),
+ ("'Overview do servidor SQL, campo Server admin (X3.2).'","'SQL server Overview, Server admin field (X3.2).'"),
  ("['asp','Plano do App Service'","['asp','App Service plan'"),
  ("['paassub','Subdomínio do PaaS (X3.13)'","['paassub','PaaS subdomain (X3.13)'"),
  ("['regp','Região do PaaS'","['regp','PaaS region'"),
