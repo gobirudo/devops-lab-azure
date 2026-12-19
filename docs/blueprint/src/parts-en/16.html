@@ -83,6 +83,7 @@ environment variable.</p>
 
 <article class="etapa" id="ex3-2" data-m="Portal">
 <h3>Step X3.2 · Azure SQL Database with the Free offer</h3>
+<div class="aviso"><b>WRITE THIS DOWN BEFORE YOU CLICK CREATE. These names do NOT change later:</b> the <b>SQL server</b> name, the <b>database</b> name, the <b>Server admin login</b> (e.g. <code>sqladmin</code>; in the real test it was <code>adminjuan</code>) and the <b>Resource group</b> cannot be renamed after they are created. Got one wrong? Only deleting and creating again fixes it. The admin <b>password</b> can be changed later (server → <b>Overview</b> → <b>Reset password</b>). Create a file on your PC now (e.g. <code>Documents\lab-paas.txt</code>, <b>never</b> inside the repo) and write down: RG, server, database, admin login and password. Fill in <b>My lab</b> too: the commands in the next steps (including the <a href="#ex3-16">X3.16</a> backup) then show your names.</div>
 <ol>
 <li><b>SQL databases</b> → <b>+ Create</b>. On the blue banner <i>"Want to try Azure SQL Database for free?"</i> click <b>Apply offer</b>. The summary on the right must show <b>Free</b> (estimated cost 0).</li>
 <li><b>Basics:</b> Resource group <code>RG-PROD</code> · Database name: keep the suggested one (in the lab: <code>free-sql-db-6206065</code>) · Server → <b>Create new</b>: name <code>sqlsrvprodapp</code> (globally unique), Location <b>Central US</b>, Authentication method <b>Use SQL authentication</b>, Server admin login <code>sqladmin</code> + a strong password → OK.</li>
@@ -181,6 +182,7 @@ SELECT name, type_desc, authentication_type_desc FROM sys.database_principals WH
 
 <article class="etapa" id="ex3-6" data-m="Portal">
 <h3>Step X3.6 · Web App on the F1 (Free) plan</h3>
+<div class="aviso"><b>WRITE THIS DOWN BEFORE YOU CLICK CREATE. The Web App name does NOT change later</b> (nor the RG or the plan): to change it you must delete and create again. Put in the same file as <a href="#ex3-2">X3.2</a> (e.g. <code>Documents\lab-paas.txt</code>) the Web App name, the plan, the region and, after creating it, the <b>Default domain</b> from the Overview. Fill it in <b>My lab</b> too.</div>
 <ol>
 <li><b>App Services</b> → <b>+ Create</b> → <b>Web App</b>.</li>
 <li><b>Basics:</b> Resource group <code>RG-PROD</code> · Name <code>gobirudo-dashgamer</code> (globally unique; untick "Secure unique default hostname" if it shows up, to keep the address short) · Publish <b>Code</b> · Runtime stack <b>PHP 8.3</b> · Operating System <b>Linux</b> · Region <b>Central US</b>.</li>
@@ -459,32 +461,53 @@ az webapp auth show -g RG-PROD -n gobirudo-dashgamer -o json | grep -A2 forwardP
 
 <article class="etapa" id="ex3-16" data-m="PC (PowerShell) + Portal">
 <h3>Step X3.16 · Free PaaS backup (database as .bacpac + covers)</h3>
-<div class="aviso"><b>Do this before deleting the subscription or the SQL server.</b> Azure SQL keeps automatic backups, but they live on the server itself: delete the server or let the trial end and they go with it. This backup stays on <b>your PC</b> and restores to any Azure SQL (even in another trial).</div>
+<div class="aviso"><b>Do this before deleting the subscription or the SQL server.</b> Azure SQL keeps automatic backups, but they live on the server itself: delete the server or let the trial end and they go with it. This backup stays on <b>your PC</b> and restores to any Azure SQL (even in another trial). It has <b>two pieces</b>: the database (<code>.bacpac</code>) and the covers (<code>uploads-....zip</code>). The <code>.bacpac</code> does <b>not</b> carry the covers: they are files on the Web App, not database data.</div>
+<p><b>0. Get the 3 right names</b> (written down in <a href="#ex3-2">X3.2</a>; the guide's are examples): portal → <b>SQL servers</b> → your server → <b>Overview</b>. There you find the <b>Server name</b> (e.g. <code>sqlsrvprodapp.database.windows.net</code>) and the <b>Server admin</b> (the login you created, e.g. <code>sqladmin</code>; in the real test it was <code>adminjuan</code>). The database name is under <b>SQL databases</b> (e.g. <code>free-sql-db-6206065</code>). Forgot the admin password? Same Overview → <b>Reset password</b>. Tip: fill these names in <b>My lab</b> and the commands below show yours.</p>
 <p><b>1. Allow your IP on the SQL server</b> (your home IP changes now and then): portal → server <code>sqlsrvprodapp</code> → <b>Security</b> → <b>Networking</b> → <b>Add your client IPv4 address</b> → <b>Save</b>.</p>
 <p><b>2. Install SqlPackage</b> (once; free official Microsoft tool): download the zip at <a href="https://aka.ms/sqlpackage-windows">aka.ms/sqlpackage-windows</a> → right click → <b>Extract All</b> → folder <code>C:\sqlpackage</code>.</p>
+<p><b>3. Export the database:</b> open PowerShell (no admin needed) and paste the block. Swap server, database and login for the ones from step 0 if you did not use My lab.</p>
 <div class="cmd"><div class="lab">PC PowerShell (no admin needed)</div><pre><code>New-Item -ItemType Directory -Force -Path C:\backup-paas | Out-Null
 cd C:\sqlpackage
-$s = Read-Host -AsSecureString "sqladmin password"
-$p = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+$p = Read-Host "SQL admin password"
 $d = Get-Date -Format yyyy-MM-dd
 .\sqlpackage.exe /a:Export /ssn:"sqlsrvprodapp.database.windows.net,1433" /sdn:"free-sql-db-6206065" /su:"sqladmin" /sp:"$p" /tf:"C:\backup-paas\dashgamer-$d.bacpac"
-Remove-Variable p, s
+Remove-Variable p
+Clear-Host
 dir C:\backup-paas</code></pre>
-<div class="ler"><b>What it did:</b> created the backup folder, asked for the <code>sqladmin</code> password without showing it (or saving it in history) and exported the whole database (tables, data, app user) to <b>one file</b> <code>.bacpac</code> with the date in its name. <b>You should see:</b> <code>Successfully exported database and saved it to file</code> and the file in the <code>dir</code> (a few hundred KB).</div></div>
-<p><b>3. Covers:</b> do step 1 of <a href="#ex3-15">X3.15</a> (Kudu → <code>/api/zip/site/wwwroot/uploads/</code>) and save the zip as <code>C:\backup-paas\uploads-YYYY-MM-DD.zip</code>.</p>
-<p><b>4. Keep it off the PC:</b> copy <code>C:\backup-paas</code> to an external drive or personal cloud (3-2-1 rule from <a href="#e10-1">10.1</a>). Do <b>not</b> push it to GitHub: the repo is public and the database has e-mails and password hashes.</p>
-<p><b>5. Restore (new lab or another trial):</b> create the Free database with <a href="#ex3-2">X3.2</a> (it starts empty) and, <b>instead of X3.3 and X3.5</b>, import the file:</p>
-<div class="cmd"><div class="lab">PC PowerShell (swap server, database and file for the new lab's)</div><pre><code>cd C:\sqlpackage
-$s = Read-Host -AsSecureString "sqladmin password"
-$p = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
+<div class="ler"><b>What it did:</b> created the backup folder, asked for the SQL admin password and exported the whole database (tables, data, app user) to <b>one file</b> <code>.bacpac</code> with the date in its name. At the end it removed the password from memory (<code>Remove-Variable p</code>) and cleared the screen (<code>Clear-Host</code>). <b>Heads up:</b> the password <b>shows on screen</b> while you type, so nobody watching and no screenshots. It does not go to PowerShell history (history only keeps commands). <b>You should see:</b> <code>Successfully exported database and saved it to file</code> and the file in the <code>dir</code>. The file is <b>small</b>: a few KB (13 KB in the real test with ~110 cards). It grows with the number of cards but carries no images.</div></div>
+<div class="porque"><b>Why the password is not hidden (asterisks):</b> the old version of this step hid it with <code>-AsSecureString</code> plus a <code>[Runtime.InteropServices.Marshal]::PtrToStringBSTR(...)</code> line to "open" it again. That line is the same one a lot of malware uses, so Windows antivirus (Defender/AMSI) blocks the command as <i>malicious content</i>. It was not your mistake. Plain <code>Read-Host</code> does not trigger the antivirus.</div>
+<p><b>4. Download the covers</b> (the <code>.bacpac</code> does not have them):</p>
+<ol>
+<li>Portal → your Web App (e.g. <code>gobirudo-dashgamer</code>) → <b>Development Tools</b> menu → <b>Advanced Tools</b> → <b>Go</b>. Kudu opens in a new tab, already signed in.</li>
+<li>In the <b>same Kudu tab</b>, delete everything after <code>.scm.azurewebsites.net</code> in the address and type <code>/api/zip/site/wwwroot/uploads/</code> (with the trailing slash). Enter. The browser downloads <code>uploads.zip</code>.</li>
+<li>Move the file to <code>C:\backup-paas</code> and rename it with the <code>.bacpac</code> date: <code>uploads-YYYY-MM-DD.zip</code>.</li>
+<li>Check: open the zip and see the cover images inside (<code>.jpg</code>/<code>.png</code>/<code>.webp</code> files).</li>
+</ol>
+<div class="ler"><b>It should look like this:</b> <code>C:\backup-paas</code> with <b>two files with the same date</b>: <code>dashgamer-YYYY-MM-DD.bacpac</code> and <code>uploads-YYYY-MM-DD.zip</code>. One without the other is half a backup.</div>
+<p><b>5. Keep a copy off the PC</b> (3-2-1 rule from <a href="#e10-1">10.1</a>): copy <code>C:\backup-paas</code> to a USB stick/external drive <b>and</b> to a personal cloud (OneDrive, Google Drive). If the PC dies or gets formatted, the backup still exists. Do <b>not</b> push it to GitHub: the repo is public and the database has e-mails and password hashes.</p>
+<p><b>6. Restore the database (new lab or another trial):</b> create the Free database with <a href="#ex3-2">X3.2</a> (it starts empty) and, <b>instead of X3.3 and X3.5</b>, import the file. Allow your IP on the new server (step 1) first.</p>
+<div class="cmd"><div class="lab">PC PowerShell (swap server, database, login and file date for the new lab's)</div><pre><code>cd C:\sqlpackage
+$p = Read-Host "SQL admin password"
 .\sqlpackage.exe /a:Import /tsn:"sqlsrvprodapp.database.windows.net,1433" /tdn:"free-sql-db-6206065" /tu:"sqladmin" /tp:"$p" /sf:"C:\backup-paas\dashgamer-YYYY-MM-DD.bacpac"
-Remove-Variable p, s</code></pre>
-<div class="ler"><b>You should see:</b> <code>Successfully imported database</code>. The <code>app_dashgamer</code> user comes back too: in the Query editor run <code>ALTER USER app_dashgamer WITH PASSWORD = 'the DB_PASS password';</code> to be sure it matches the Web App variable (<a href="#ex3-7">X3.7</a>). The covers come back in the deploy zip (<a href="#ex3-15">X3.15</a>, steps 2 to 4, using the <code>uploads-....zip</code>).</div></div>
-<div class="porque"><b>Why .bacpac and not the portal "Export":</b> the portal Export writes to a Storage account (costs money and dies with the trial). SqlPackage writes straight to your disk, for free. <b>Why not a scheduled GitHub Actions:</b> the repo is public, so the backup would become an artifact any logged-in GitHub user can download, and the SQL firewall would have to accept GitHub's IPs. For this lab, a manual backup before big changes is enough.<br><b>.bacpac vs .bak:</b> <code>.bak</code> is SQL Server's native backup (it does not exist in Azure SQL Database). <code>.bacpac</code> is a logical package: schema + data, portable across servers.</div>
+Remove-Variable p
+Clear-Host</code></pre>
+<div class="ler"><b>You should see:</b> <code>Successfully imported database</code>. The <code>app_dashgamer</code> user comes back too: in the Query editor run <code>ALTER USER app_dashgamer WITH PASSWORD = 'the DB_PASS password';</code> to be sure it matches the Web App variable (<a href="#ex3-7">X3.7</a>).</div></div>
+<p><b>7. Restore the covers:</b> the covers come back <b>inside the deploy zip</b> (Publish files replaces the whole <code>wwwroot</code>):</p>
+<ol>
+<li>On the repo's GitHub → right branch → <b>Code</b> → <b>Download ZIP</b>. Extract it and go into <code>apps/dashgamer/app/</code>.</li>
+<li>Create the <code>uploads</code> folder inside <code>app/</code> and extract <code>uploads-YYYY-MM-DD.zip</code> into it. The images must sit directly in <code>app\uploads\</code> (not <code>app\uploads\uploads\</code>).</li>
+<li>Select <b>everything inside</b> <code>app/</code> → right click → <b>Send to → Compressed folder</b> → <code>dashgamer.zip</code>.</li>
+<li>Publish as in <a href="#ex3-8">X3.8</a> and open the site: the covers show on the cards.</li>
+</ol>
+<div class="porque"><b>Why .bacpac and not the portal "Export":</b> the portal Export writes to a Storage account (costs money and dies with the trial). SqlPackage writes straight to your disk, for free. <b>Why not a scheduled GitHub Actions:</b> the repo is public, so the backup would become an artifact any logged-in GitHub user can download, and the SQL firewall would have to accept GitHub's IPs. For this lab, a manual backup before big changes is enough.<br><b>.bacpac vs .bak:</b> <code>.bak</code> is SQL Server's native backup (it does not exist in Azure SQL Database). <code>.bacpac</code> is a logical package: schema + data, portable across servers.<br><b>Why the covers live outside the database:</b> the database only stores the cover's <b>file name</b>; the image lives in the Web App's <code>/home/site/wwwroot/uploads</code>. That is why there are two backups.</div>
 <div class="pau">
+<div class="t"><p class="s">"This script contains malicious content and has been blocked by your antivirus software"</p><p><b>Cause:</b> you are using the old version of step 3 (with <code>-AsSecureString</code> and <code>[Runtime.InteropServices.Marshal]</code>). <b>Fix:</b> close PowerShell, open a new one and paste the current step 3 block (plain <code>Read-Host</code> only).</p></div>
 <div class="t"><p class="s">Cannot open server ... Client with IP address 'x.x.x.x' is not allowed</p><p><b>Cause:</b> your IP changed. <b>Fix:</b> redo step 1 (the IP in the message is the one to add) and wait 1 minute.</p></div>
 <div class="t"><p class="s">Database ... is not currently available / timeout on the first try</p><p><b>Cause:</b> the serverless database was paused (auto-pause) and is waking up. <b>Fix:</b> wait 1 minute and run <code>sqlpackage</code> again.</p></div>
-<div class="t"><p class="s">Login failed for user 'sqladmin'</p><p><b>Cause:</b> wrong password. <b>Fix:</b> portal → server → <b>Overview</b> → <b>Reset password</b>, and save it in your password manager.</p></div>
+<div class="t"><p class="s">Login failed for user '...'</p><p><b>Cause:</b> wrong login or password. The login is the server's <b>Server admin</b> (step 0), not <code>app_dashgamer</code> or your e-mail. <b>Fix:</b> check the login on the server <b>Overview</b>; forgot the password → <b>Reset password</b> in the same place, and write it down.</p></div>
+<div class="t"><p class="s">The server was not found or was not accessible</p><p><b>Cause:</b> wrong server name (still the example one?). <b>Fix:</b> copy the <b>Server name</b> from the Overview and keep <code>,1433</code> at the end.</p></div>
+<div class="t"><p class="s">/api/zip asks for user and password or returns 401</p><p><b>Cause:</b> you opened it in another tab or the Kudu sign-in expired. <b>Fix:</b> go back to Advanced Tools → <b>Go</b> and change the address in <b>that</b> tab.</p></div>
+<div class="t"><p class="s">uploads.zip came empty or returns 404</p><p><b>Cause:</b> missing trailing slash (<code>uploads/</code>) or the Web App has no covers yet. <b>Fix:</b> check the address; over the X3.8 SSH, <code>ls /home/site/wwwroot/uploads | wc -l</code> shows how many covers exist.</p></div>
 <div class="t"><p class="s">Import: "the target database is not empty" (or object already exists)</p><p><b>Cause:</b> you ran the X3.3 scripts before importing. <b>Fix:</b> delete the database, create it again with X3.2 (Free, empty) and import without running X3.3.</p></div>
 <div class="t"><p class="s">sqlpackage is not recognized as a command</p><p><b>Cause:</b> you ran it outside the folder. <b>Fix:</b> <code>cd C:\sqlpackage</code> and use <code>.\sqlpackage.exe</code> (with <code>.\</code> in front).</p></div>
 </div>
